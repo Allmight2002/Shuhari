@@ -1,0 +1,134 @@
+{
+  "ensemble": {
+    "encourageant": [
+      "je viens de finir ma séance. et toi, ça avance ?",
+      "on est ensemble sur « {etape} ». une séance aujourd'hui et on garde le rythme ?",
+      "petite séance aujourd'hui ? je la fais avec toi"
+    ],
+    "exigeant": [
+      "j'ai fait ma séance du jour. à toi.",
+      "on est au même endroit sur « {etape} ». on garde le rythme, une séance aujourd'hui ?",
+      "une séance aujourd'hui et on reste ensemble. tu la cales à quelle heure ?"
+    ]
+  },
+  "en_avance": {
+    "encourageant": [
+      "t'es déjà devant moi ? je suis encore sur « {etape} »",
+      "tu as {avance} d'avance sur moi. j'arrive",
+      "tu me distances. j'aime bien ça"
+    ],
+    "exigeant": [
+      "{avance} d'avance. garde ce rythme, c'est lui qui paie.",
+      "tu es devant de {avance}. reste régulier, l'épreuve arrive.",
+      "bien joué pour l'avance. on continue sans relâcher."
+    ]
+  },
+  "retard": {
+    "encourageant": [
+      "j'ai pris un peu d'avance, rien de grave. on se cale une séance demain ?",
+      "j'ai {ecart} de plus que toi. une petite aujourd'hui et on se rapproche ?",
+      "je ne suis pas loin devant. 20 minutes aujourd'hui et on se retrouve"
+    ],
+    "exigeant": [
+      "{ecart} de retard. tu m'as dit que c'était pour {motivation}. on rattrape ce soir ?",
+      "{ecart} d'écart entre nous. on en fait une aujourd'hui ?",
+      "le plan n'avance pas tout seul : {ecart} à rattraper. on commence ce soir ?"
+    ]
+  },
+  "attend": {
+    "encourageant": [
+      "je suis au jalon {jalon}, je t'attends là-bas. pas de pression",
+      "j'ai fini « {etape} ». prends ton temps, je reste là",
+      "je t'attends au jalon {jalon}. encore {restantes} et tu y es"
+    ],
+    "exigeant": [
+      "je t'attends au jalon {jalon} depuis {attente}. il te reste {restantes}. on les fait ?",
+      "il te reste {restantes} avant le jalon {jalon}. je suis déjà là. on termine cette semaine ?",
+      "le jalon {jalon} t'attend, moi aussi. {restantes} à faire. on s'y met aujourd'hui ?"
+    ]
+  },
+  "absence": {
+    "encourageant": [
+      "ça fait un moment. on reprend doucement ? 10 min aujourd'hui, ça suffit",
+      "{jours} sans nouvelles. pas grave. une toute petite séance pour reprendre ?",
+      "je suis toujours là. on repart quand tu veux, même 10 minutes"
+    ],
+    "exigeant": [
+      "{jours} sans rien. ton objectif, lui, n'a pas bougé. on s'y remet aujourd'hui ?",
+      "{jours} d'arrêt. tu voulais ça pour {motivation}. une séance aujourd'hui ?",
+      "{jours} sans séance. on reprend ce soir, même une courte ?"
+    ]
+  },
+  "epreuve_disponible": {
+    "encourageant": [
+      "on y est. on tente l'épreuve ensemble ?",
+      "toutes les séances de « {etape} » sont faites. l'épreuve nous attend, quand tu veux",
+      "c'est l'heure de l'épreuve du jalon {jalon}. je la passe avec toi"
+    ],
+    "exigeant": [
+      "séances terminées. l'épreuve du jalon {jalon} t'attend. aujourd'hui ?",
+      "tu as tout fait pour « {etape} ». reste l'épreuve. on la passe ce soir ?",
+      "l'épreuve est prête. on y va ?"
+    ]
+  },
+  "epreuve_reussie": {
+    "encourageant": [
+      "on l'a eu",
+      "jalon {jalon} validé. on passe à la suite ensemble",
+      "bien joué. un jalon de plus derrière nous"
+    ],
+    "exigeant": [
+      "validé. on enchaîne ?",
+      "jalon {jalon} réussi. garde cet élan pour la suite",
+      "c'est fait. on attaque la suite demain ?"
+    ]
+  },
+  "epreuve_echouee": {
+    "encourageant": [
+      "pas grave, moi aussi j'ai buté là-dessus. on revoit ça et on retente",
+      "pas cette fois. on revoit « {notion} » et on y retourne",
+      "ça arrive. une petite révision et on retente ensemble"
+    ],
+    "exigeant": [
+      "pas encore. on revoit « {notion} » et on retente demain ?",
+      "le critère n'est pas atteint. on travaille « {notion} », puis on y retourne",
+      "pas cette fois. une révision ciblée, puis on retente"
+    ]
+  },
+  "revision": {
+    "encourageant": [
+      "ça fait {depuis} qu'on n'a pas revu « {notion} ». 5 min dessus ce soir ?",
+      "petite révision de « {notion} » ? 5 minutes, pas plus",
+      "on revoit « {notion} » ? ça tient mieux après"
+    ],
+    "exigeant": [
+      "« {notion} » : pas revu depuis {depuis}. 5 minutes ce soir ?",
+      "révision du jour : « {notion} ». 5 minutes et c'est fait",
+      "si on ne revoit pas « {notion} », ça s'efface. 5 minutes ?"
+    ]
+  },
+  "seance_difficile": {
+    "encourageant": [
+      "la séance d'aujourd'hui m'a donné du fil à retordre. j'ai dû relire deux fois. et toi ?",
+      "j'ai bloqué un moment sur un exercice, puis ça a fini par passer",
+      "séance pas facile pour moi aujourd'hui. si c'est pareil pour toi, c'est normal"
+    ],
+    "exigeant": [
+      "séance difficile pour moi aujourd'hui. j'ai refait l'exercice trois fois. ça passe en insistant",
+      "j'ai buté sur un exercice. j'ai relu le cours et je l'ai refait. c'est comme ça que ça rentre",
+      "pas simple aujourd'hui, mais j'ai fini la séance. toi aussi tu peux"
+    ]
+  },
+  "replanification": {
+    "encourageant": [
+      "je crois que le plan est un peu serré. on décale les dates ou on allège le rythme ? c'est toi qui choisis",
+      "on peut revoir le plan ensemble : plus de temps, ou moins de séances par semaine. ça te dit ?",
+      "le rythme prévu ne colle plus trop. on l'ajuste ?"
+    ],
+    "exigeant": [
+      "à ce rythme, on arrive après ta date. on décale ou on allège ? à toi de trancher",
+      "le plan ne tient plus. deux options : décaler les dates ou alléger le rythme. tu choisis ?",
+      "il faut ajuster le plan. décaler ou alléger ?"
+    ]
+  }
+}

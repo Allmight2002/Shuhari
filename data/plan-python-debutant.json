@@ -1,0 +1,964 @@
+{
+  "version_format": 1,
+  "objectif": "Apprendre à programmer en Python depuis zéro",
+  "date_cible": "2027-04-17",
+  "rythme": {
+    "seances_par_semaine": 4
+  },
+  "competences": [
+    {
+      "titre": "Écrire ses premiers programmes",
+      "capacites": [
+        "Écrire un programme qui demande des valeurs, calcule et affiche un résultat."
+      ],
+      "etapes": [
+        {
+          "titre": "Installer Python et lancer un programme",
+          "notions": [
+            "interpréteur",
+            "print",
+            "fichier .py"
+          ],
+          "seances": [
+            {
+              "titre": "Premiers pas dans le navigateur",
+              "duree_min": 30,
+              "ressource": "fc-debut"
+            },
+            {
+              "titre": "Installer Python",
+              "duree_min": 30,
+              "ressource": "zds-1-2"
+            },
+            {
+              "titre": "Découvrir l'interpréteur",
+              "duree_min": 25,
+              "ressource": "zds-1-3"
+            },
+            {
+              "titre": "Écrire un programme dans un fichier",
+              "duree_min": 25,
+              "ressource": "zds-1-4"
+            },
+            {
+              "titre": "Exercices : afficher du texte",
+              "duree_min": 45,
+              "ressource": "ioi-642"
+            }
+          ],
+          "jalon": {
+            "date": "2027-01-15",
+            "epreuve": {
+              "type": "sortie",
+              "consigne": "Écris un programme dans un fichier .py qui affiche Bonjour sur une ligne, puis Python sur la ligne suivante. Lance-le et recopie sa sortie.",
+              "critere_reussite": "La sortie est exactement celle attendue.",
+              "sortie_attendue": "Bonjour\nPython"
+            }
+          }
+        },
+        {
+          "titre": "Calculs et variables",
+          "notions": [
+            "opérateurs",
+            "variable",
+            "division entière",
+            "modulo"
+          ],
+          "seances": [
+            {
+              "titre": "Python, une calculatrice",
+              "duree_min": 30,
+              "ressource": "zds-2-1"
+            },
+            {
+              "titre": "Les variables",
+              "duree_min": 30,
+              "ressource": "zds-2-2"
+            },
+            {
+              "titre": "Exercices : calculs et variables",
+              "duree_min": 45,
+              "ressource": "ioi-644"
+            }
+          ],
+          "jalon": {
+            "date": "2027-01-23",
+            "epreuve": {
+              "type": "quiz",
+              "consigne": "5 questions sur les calculs et les variables",
+              "critere_reussite": "4 bonnes réponses sur 5",
+              "seuil": 0.8,
+              "questions": [
+                {
+                  "notion": "opérateurs",
+                  "question": "Que vaut 2 + 3 * 4 ?",
+                  "choix": [
+                    "20",
+                    "14",
+                    "24"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "division entière",
+                  "question": "Que vaut 7 // 2 ?",
+                  "choix": [
+                    "3",
+                    "3.5",
+                    "4"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "modulo",
+                  "question": "Que vaut 17 % 5 ?",
+                  "choix": [
+                    "3",
+                    "2",
+                    "3.4"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "variable",
+                  "question": "Après x = 5 puis x = x + 2, que vaut x ?",
+                  "choix": [
+                    "5",
+                    "7",
+                    "2"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "opérateurs",
+                  "question": "Que vaut 2 ** 3 ?",
+                  "choix": [
+                    "6",
+                    "8",
+                    "9"
+                  ],
+                  "reponse": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "titre": "Texte et saisie",
+          "notions": [
+            "chaîne de caractères",
+            "input",
+            "conversion de type"
+          ],
+          "seances": [
+            {
+              "titre": "Manipuler du texte",
+              "duree_min": 30,
+              "ressource": "zds-2-3"
+            },
+            {
+              "titre": "Interagir avec l'utilisateur",
+              "duree_min": 30,
+              "ressource": "zds-2-4"
+            },
+            {
+              "titre": "Exercices : lire une saisie",
+              "duree_min": 45,
+              "ressource": "ioi-843"
+            }
+          ],
+          "jalon": {
+            "date": "2027-01-31",
+            "epreuve": {
+              "type": "quiz",
+              "consigne": "5 questions sur le texte et la saisie",
+              "critere_reussite": "4 bonnes réponses sur 5",
+              "seuil": 0.8,
+              "questions": [
+                {
+                  "notion": "chaîne de caractères",
+                  "question": "Que vaut 'ab' * 3 ?",
+                  "choix": [
+                    "'ababab'",
+                    "'ab3'",
+                    "une erreur"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "input",
+                  "question": "Quel est le type de la valeur renvoyée par input() ?",
+                  "choix": [
+                    "int",
+                    "str",
+                    "float"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "conversion de type",
+                  "question": "Que vaut int('12') + 3 ?",
+                  "choix": [
+                    "'123'",
+                    "15",
+                    "une erreur"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "chaîne de caractères",
+                  "question": "Que vaut len('python') ?",
+                  "choix": [
+                    "5",
+                    "6",
+                    "7"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "conversion de type",
+                  "question": "Que vaut '4' + '2' ?",
+                  "choix": [
+                    "'42'",
+                    "6",
+                    "une erreur"
+                  ],
+                  "reponse": 0
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "titre": "Faire décider et répéter",
+      "capacites": [
+        "Écrire un programme qui réagit aux données avec des conditions.",
+        "Répéter une action avec une boucle et parcourir une liste."
+      ],
+      "etapes": [
+        {
+          "titre": "Conditions",
+          "notions": [
+            "if / elif / else",
+            "comparaison",
+            "opérateurs booléens"
+          ],
+          "seances": [
+            {
+              "titre": "Les conditions",
+              "duree_min": 30,
+              "ressource": "zds-3-1"
+            },
+            {
+              "titre": "Expressions booléennes",
+              "duree_min": 30,
+              "ressource": "zds-3-2"
+            },
+            {
+              "titre": "Exercices : tests et conditions",
+              "duree_min": 45,
+              "ressource": "ioi-646"
+            },
+            {
+              "titre": "Exercices : conditions avancées",
+              "duree_min": 45,
+              "ressource": "ioi-648"
+            }
+          ],
+          "jalon": {
+            "date": "2027-02-09",
+            "epreuve": {
+              "type": "quiz",
+              "consigne": "5 questions sur les conditions",
+              "critere_reussite": "4 bonnes réponses sur 5",
+              "seuil": 0.8,
+              "questions": [
+                {
+                  "notion": "comparaison",
+                  "question": "Que vaut 3 == 3.0 ?",
+                  "choix": [
+                    "True",
+                    "False",
+                    "une erreur"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "opérateurs booléens",
+                  "question": "Que vaut True and not False ?",
+                  "choix": [
+                    "True",
+                    "False"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "if / elif / else",
+                  "question": "x = 7\nif x > 10:\n    print('a')\nelif x > 5:\n    print('b')\nelse:\n    print('c')\nQu'affiche ce programme ?",
+                  "choix": [
+                    "a",
+                    "b",
+                    "c"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "comparaison",
+                  "question": "Que vaut 'abc' < 'abd' ?",
+                  "choix": [
+                    "True",
+                    "False",
+                    "une erreur"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "opérateurs booléens",
+                  "question": "Que vaut not (2 > 1) ?",
+                  "choix": [
+                    "True",
+                    "False"
+                  ],
+                  "reponse": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "titre": "Listes et boucle for",
+          "notions": [
+            "liste",
+            "boucle for",
+            "range"
+          ],
+          "seances": [
+            {
+              "titre": "Les listes",
+              "duree_min": 30,
+              "ressource": "zds-3-4"
+            },
+            {
+              "titre": "La boucle for",
+              "duree_min": 30,
+              "ressource": "zds-3-5"
+            },
+            {
+              "titre": "Exercices : répétitions",
+              "duree_min": 45,
+              "ressource": "ioi-643"
+            },
+            {
+              "titre": "Exercices : tableaux",
+              "duree_min": 45,
+              "ressource": "ioi-651"
+            }
+          ],
+          "jalon": {
+            "date": "2027-02-18",
+            "epreuve": {
+              "type": "quiz",
+              "consigne": "5 questions sur les listes et la boucle for",
+              "critere_reussite": "4 bonnes réponses sur 5",
+              "seuil": 0.8,
+              "questions": [
+                {
+                  "notion": "liste",
+                  "question": "L = [4, 7, 9]. Que vaut L[1] ?",
+                  "choix": [
+                    "4",
+                    "7",
+                    "9"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "liste",
+                  "question": "L = [4, 7, 9]. Que vaut L[-1] ?",
+                  "choix": [
+                    "9",
+                    "4",
+                    "une erreur"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "range",
+                  "question": "Que contient list(range(3)) ?",
+                  "choix": [
+                    "[1, 2, 3]",
+                    "[0, 1, 2]",
+                    "[0, 1, 2, 3]"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "boucle for",
+                  "question": "Combien de fois s'exécute le corps de la boucle for i in range(2, 6) ?",
+                  "choix": [
+                    "4",
+                    "5",
+                    "6"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "liste",
+                  "question": "Que vaut len([1, [2, 3], 4]) ?",
+                  "choix": [
+                    "3",
+                    "4",
+                    "2"
+                  ],
+                  "reponse": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "titre": "Boucle while et petits algorithmes",
+          "notions": [
+            "boucle while",
+            "compteur",
+            "accumulateur"
+          ],
+          "seances": [
+            {
+              "titre": "La boucle while",
+              "duree_min": 30,
+              "ressource": "zds-3-6"
+            },
+            {
+              "titre": "Premiers algorithmes",
+              "duree_min": 30,
+              "ressource": "zds-3-7"
+            },
+            {
+              "titre": "Exercices : répétitions conditionnées",
+              "duree_min": 45,
+              "ressource": "ioi-649"
+            },
+            {
+              "titre": "TP : les boucles",
+              "duree_min": 60,
+              "ressource": "zds-3-8"
+            }
+          ],
+          "jalon": {
+            "date": "2027-02-27",
+            "epreuve": {
+              "type": "sortie",
+              "consigne": "Écris un programme qui calcule avec une boucle while la somme des entiers de 1 à 100, puis l'affiche. Lance-le et recopie sa sortie.",
+              "critere_reussite": "Le programme affiche exactement 5050.",
+              "sortie_attendue": "5050"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "titre": "Organiser ses données",
+      "capacites": [
+        "Choisir la bonne structure pour ranger des informations.",
+        "Manipuler du texte avec les méthodes des chaînes."
+      ],
+      "etapes": [
+        {
+          "titre": "Chaînes et méthodes",
+          "notions": [
+            "méthode",
+            "découpage de chaîne",
+            "split et join"
+          ],
+          "seances": [
+            {
+              "titre": "Objets et méthodes",
+              "duree_min": 30,
+              "ressource": "zds-2-5"
+            },
+            {
+              "titre": "Exercices : chaînes de caractères",
+              "duree_min": 45,
+              "ressource": "ioi-595"
+            }
+          ],
+          "jalon": {
+            "date": "2027-03-05",
+            "epreuve": {
+              "type": "quiz",
+              "consigne": "5 questions sur les chaînes et leurs méthodes",
+              "critere_reussite": "4 bonnes réponses sur 5",
+              "seuil": 0.8,
+              "questions": [
+                {
+                  "notion": "méthode",
+                  "question": "Que vaut 'Bonjour'.upper() ?",
+                  "choix": [
+                    "'BONJOUR'",
+                    "'bonjour'",
+                    "'Bonjour'"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "découpage de chaîne",
+                  "question": "Que vaut 'python'[1:4] ?",
+                  "choix": [
+                    "'pyt'",
+                    "'yth'",
+                    "'ytho'"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "split et join",
+                  "question": "Que vaut 'a,b,c'.split(',') ?",
+                  "choix": [
+                    "['a', 'b', 'c']",
+                    "'abc'",
+                    "['a,b,c']"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "split et join",
+                  "question": "Que vaut '-'.join(['a', 'b']) ?",
+                  "choix": [
+                    "'a-b'",
+                    "'-ab'",
+                    "['a', '-', 'b']"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "méthode",
+                  "question": "Que vaut 'banane'.count('a') ?",
+                  "choix": [
+                    "2",
+                    "3",
+                    "1"
+                  ],
+                  "reponse": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "titre": "Dictionnaires et tuples",
+          "notions": [
+            "dictionnaire",
+            "tuple",
+            "parcours d'un dictionnaire"
+          ],
+          "seances": [
+            {
+              "titre": "Les dictionnaires",
+              "duree_min": 30,
+              "ressource": "zds-4-2"
+            },
+            {
+              "titre": "Parcourir un dictionnaire",
+              "duree_min": 30,
+              "ressource": "zds-4-3"
+            },
+            {
+              "titre": "Les tuples",
+              "duree_min": 30,
+              "ressource": "zds-4-4"
+            },
+            {
+              "titre": "TP : les types",
+              "duree_min": 60,
+              "ressource": "zds-4-5"
+            }
+          ],
+          "jalon": {
+            "date": "2027-03-14",
+            "epreuve": {
+              "type": "quiz",
+              "consigne": "5 questions sur les dictionnaires et les tuples",
+              "critere_reussite": "4 bonnes réponses sur 5",
+              "seuil": 0.8,
+              "questions": [
+                {
+                  "notion": "dictionnaire",
+                  "question": "d = {'a': 1, 'b': 2}. Que vaut d['b'] ?",
+                  "choix": [
+                    "1",
+                    "2",
+                    "'b'"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "dictionnaire",
+                  "question": "d = {'a': 1}. Que vaut d.get('z', 0) ?",
+                  "choix": [
+                    "0",
+                    "None",
+                    "une erreur"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "tuple",
+                  "question": "t = (1, 2, 3). Que se passe-t-il avec t[0] = 5 ?",
+                  "choix": [
+                    "t devient (5, 2, 3)",
+                    "une erreur : un tuple ne se modifie pas",
+                    "rien"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "parcours d'un dictionnaire",
+                  "question": "d = {'a': 1, 'b': 2}. Que contient list(d.items()) ?",
+                  "choix": [
+                    "[('a', 1), ('b', 2)]",
+                    "['a', 'b']",
+                    "[1, 2]"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "dictionnaire",
+                  "question": "d = {'a': 1}. Que vaut 'a' in d ?",
+                  "choix": [
+                    "True",
+                    "False"
+                  ],
+                  "reponse": 0
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "titre": "Structurer avec des fonctions",
+      "capacites": [
+        "Découper un programme en fonctions réutilisables.",
+        "Comprendre un message d'erreur et le corriger."
+      ],
+      "etapes": [
+        {
+          "titre": "Fonctions",
+          "notions": [
+            "def",
+            "paramètre",
+            "return"
+          ],
+          "seances": [
+            {
+              "titre": "Factoriser avec des fonctions",
+              "duree_min": 30,
+              "ressource": "zds-5-1"
+            },
+            {
+              "titre": "Fonctions paramétrées",
+              "duree_min": 30,
+              "ressource": "zds-5-2"
+            },
+            {
+              "titre": "Les retours de fonctions",
+              "duree_min": 30,
+              "ressource": "zds-5-3"
+            },
+            {
+              "titre": "Exercices : fonctions",
+              "duree_min": 45,
+              "ressource": "ioi-509"
+            }
+          ],
+          "jalon": {
+            "date": "2027-03-23",
+            "epreuve": {
+              "type": "quiz",
+              "consigne": "5 questions sur les fonctions",
+              "critere_reussite": "4 bonnes réponses sur 5",
+              "seuil": 0.8,
+              "questions": [
+                {
+                  "notion": "return",
+                  "question": "def f(x):\n    return x * 2\nQue vaut f(3) + 1 ?",
+                  "choix": [
+                    "7",
+                    "8",
+                    "6"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "return",
+                  "question": "Que renvoie une fonction qui n'a pas d'instruction return ?",
+                  "choix": [
+                    "0",
+                    "None",
+                    "une erreur"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "paramètre",
+                  "question": "def f(a, b=10):\n    return a + b\nQue vaut f(1) ?",
+                  "choix": [
+                    "1",
+                    "11",
+                    "une erreur"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "def",
+                  "question": "Quel mot-clé sert à définir une fonction ?",
+                  "choix": [
+                    "function",
+                    "def",
+                    "fun"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "paramètre",
+                  "question": "def f(a, b):\n    return a - b\nQue vaut f(b=1, a=5) ?",
+                  "choix": [
+                    "4",
+                    "-4",
+                    "une erreur"
+                  ],
+                  "reponse": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "titre": "Modules, erreurs et débogage",
+          "notions": [
+            "import",
+            "exception",
+            "try / except",
+            "débogage"
+          ],
+          "seances": [
+            {
+              "titre": "Les modules",
+              "duree_min": 30,
+              "ressource": "zds-6-1"
+            },
+            {
+              "titre": "Les exceptions",
+              "duree_min": 30,
+              "ressource": "zds-6-6"
+            },
+            {
+              "titre": "Le débogage",
+              "duree_min": 30,
+              "ressource": "zds-7-7"
+            }
+          ],
+          "jalon": {
+            "date": "2027-03-31",
+            "epreuve": {
+              "type": "quiz",
+              "consigne": "5 questions sur les modules et les erreurs",
+              "critere_reussite": "4 bonnes réponses sur 5",
+              "seuil": 0.8,
+              "questions": [
+                {
+                  "notion": "import",
+                  "question": "Après import math, comment calculer la racine carrée de 16 ?",
+                  "choix": [
+                    "math.sqrt(16)",
+                    "sqrt(16)",
+                    "math(16).sqrt"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "exception",
+                  "question": "Quelle exception lève int('abc') ?",
+                  "choix": [
+                    "TypeError",
+                    "ValueError",
+                    "NameError"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "try / except",
+                  "question": "try:\n    print(1 / 0)\nexcept ZeroDivisionError:\n    print('oups')\nQu'affiche ce programme ?",
+                  "choix": [
+                    "oups",
+                    "0",
+                    "rien"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "exception",
+                  "question": "Quelle exception lève [1, 2][5] ?",
+                  "choix": [
+                    "IndexError",
+                    "KeyError",
+                    "ValueError"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "débogage",
+                  "question": "Que signifie le plus souvent une erreur NameError ?",
+                  "choix": [
+                    "un nom de variable inconnu ou mal écrit",
+                    "une division par zéro",
+                    "un fichier introuvable"
+                  ],
+                  "reponse": 0
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "titre": "Réaliser un premier projet",
+      "capacites": [
+        "Lire et écrire des fichiers depuis un programme.",
+        "Écrire de A à Z un petit programme complet qui lit et enregistre des données."
+      ],
+      "etapes": [
+        {
+          "titre": "Lire et écrire des fichiers",
+          "notions": [
+            "open",
+            "lecture de fichier",
+            "écriture de fichier",
+            "f-string"
+          ],
+          "seances": [
+            {
+              "titre": "Lire un fichier",
+              "duree_min": 30,
+              "ressource": "zds-6-2"
+            },
+            {
+              "titre": "Écrire dans un fichier",
+              "duree_min": 30,
+              "ressource": "zds-6-4"
+            },
+            {
+              "titre": "Les f-strings",
+              "duree_min": 30,
+              "ressource": "zds-6-5"
+            },
+            {
+              "titre": "Exercices : programmer sur son ordinateur",
+              "duree_min": 45,
+              "ressource": "ioi-561"
+            }
+          ],
+          "jalon": {
+            "date": "2027-04-09",
+            "epreuve": {
+              "type": "quiz",
+              "consigne": "5 questions sur les fichiers et les f-strings",
+              "critere_reussite": "4 bonnes réponses sur 5",
+              "seuil": 0.8,
+              "questions": [
+                {
+                  "notion": "f-string",
+                  "question": "nom = 'Ada'. Que vaut f'Salut {nom}' ?",
+                  "choix": [
+                    "'Salut Ada'",
+                    "'Salut {nom}'",
+                    "'Salut nom'"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "écriture de fichier",
+                  "question": "Quel mode ouvre un fichier pour y écrire en effaçant son contenu ?",
+                  "choix": [
+                    "'r'",
+                    "'w'",
+                    "'a'"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "écriture de fichier",
+                  "question": "Quel mode ajoute du texte à la fin d'un fichier existant ?",
+                  "choix": [
+                    "'a'",
+                    "'w'",
+                    "'r'"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "open",
+                  "question": "Pourquoi écrire with open(...) as f: ?",
+                  "choix": [
+                    "le fichier est fermé automatiquement à la fin du bloc",
+                    "le fichier est lu plus vite",
+                    "le fichier est créé s'il n'existe pas"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "f-string",
+                  "question": "x = 3.14159. Que vaut f'{x:.2f}' ?",
+                  "choix": [
+                    "'3.14'",
+                    "'3.1'",
+                    "'3.14159'"
+                  ],
+                  "reponse": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "titre": "Projet guidé",
+          "notions": [
+            "structure d'un programme",
+            "découpage en fonctions",
+            "fichiers"
+          ],
+          "seances": [
+            {
+              "titre": "TP : combat au tour par tour",
+              "duree_min": 60,
+              "ressource": "zds-2-6"
+            },
+            {
+              "titre": "TP : les fonctions",
+              "duree_min": 60,
+              "ressource": "zds-5-6"
+            },
+            {
+              "titre": "TP : entrées et sorties",
+              "duree_min": 60,
+              "ressource": "zds-6-10"
+            }
+          ],
+          "jalon": {
+            "date": "2027-04-17",
+            "epreuve": {
+              "type": "production",
+              "consigne": "Épreuve finale : écris un programme qui lit un fichier notes.txt (un nombre par ligne), calcule la moyenne et l'écrit dans resultat.txt. Découpe-le en au moins deux fonctions.",
+              "critere_reussite": "Le programme tourne sans erreur sur un fichier d'exemple, écrit la bonne moyenne et utilise au moins deux fonctions."
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

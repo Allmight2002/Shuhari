@@ -1,0 +1,684 @@
+[
+  {
+    "id": "fc-debut",
+    "source": "futurecoder",
+    "titre": "Premiers pas dans le navigateur, sans installation",
+    "url": "https://fr.futurecoder.io/course/",
+    "type": "interactif",
+    "duree_min": 30,
+    "notions": [
+      "print",
+      "variable"
+    ],
+    "prerequis": [],
+    "licence": "MIT (à vérifier)",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-1-2",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Installer Python",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/1-premiers-pas/2-installation/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "installation"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-1-3",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "L'interpréteur interactif",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/1-premiers-pas/3-interpreteur/",
+    "type": "cours",
+    "duree_min": 25,
+    "notions": [
+      "interpréteur"
+    ],
+    "prerequis": [
+      "zds-1-2"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-1-4",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Écrire un programme dans un fichier",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/1-premiers-pas/4-fichiers/",
+    "type": "cours",
+    "duree_min": 25,
+    "notions": [
+      "fichier .py",
+      "print"
+    ],
+    "prerequis": [
+      "zds-1-3"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-2-1",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Python, une calculatrice",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/2-manipulations/1-calculatrice/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "opérateurs",
+      "division entière",
+      "modulo"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-2-2",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Les variables",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/2-manipulations/2-variables/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "variable"
+    ],
+    "prerequis": [
+      "zds-2-1"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-2-3",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Manipuler du texte",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/2-manipulations/3-texte/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "chaîne de caractères"
+    ],
+    "prerequis": [
+      "zds-2-2"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-2-4",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Interagir avec l'utilisateur",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/2-manipulations/4-interactions/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "input",
+      "conversion de type"
+    ],
+    "prerequis": [
+      "zds-2-3"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-2-5",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Objets et méthodes",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/2-manipulations/5-objets-methodes/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "méthode"
+    ],
+    "prerequis": [
+      "zds-2-3"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-2-6",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "TP : combat au tour par tour",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/2-manipulations/6-tp/",
+    "type": "exercices",
+    "duree_min": 60,
+    "notions": [
+      "structure d'un programme"
+    ],
+    "prerequis": [
+      "zds-2-5"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-3-1",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Les conditions",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/3-structures-conditionnelles/1-conditions/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "if / elif / else",
+      "comparaison"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-3-2",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Expressions booléennes",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/3-structures-conditionnelles/2-expressions-booleennes/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "opérateurs booléens"
+    ],
+    "prerequis": [
+      "zds-3-1"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-3-4",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Les listes",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/3-structures-conditionnelles/4-listes/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "liste"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-3-5",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Itérations : la boucle for",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/3-structures-conditionnelles/5-iterations/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "boucle for",
+      "range"
+    ],
+    "prerequis": [
+      "zds-3-4"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-3-6",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "La boucle while",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/3-structures-conditionnelles/6-boucles/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "boucle while"
+    ],
+    "prerequis": [
+      "zds-3-5"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-3-7",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Premiers algorithmes",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/3-structures-conditionnelles/7-algorithmes/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "compteur",
+      "accumulateur"
+    ],
+    "prerequis": [
+      "zds-3-6"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-3-8",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "TP : les boucles",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/3-structures-conditionnelles/8-tp-boucles/",
+    "type": "exercices",
+    "duree_min": 60,
+    "notions": [
+      "boucle while",
+      "boucle for"
+    ],
+    "prerequis": [
+      "zds-3-6"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-4-2",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Les dictionnaires",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/4-types/2-dictionnaires/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "dictionnaire"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-4-3",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Parcourir un dictionnaire",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/4-types/3-iteration-dictionnaire/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "parcours d'un dictionnaire"
+    ],
+    "prerequis": [
+      "zds-4-2"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-4-4",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Les tuples",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/4-types/4-tuples/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "tuple"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-4-5",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "TP : les types",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/4-types/5-tp/",
+    "type": "exercices",
+    "duree_min": 60,
+    "notions": [
+      "dictionnaire",
+      "tuple"
+    ],
+    "prerequis": [
+      "zds-4-2"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-5-1",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Factoriser avec des fonctions",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/5-fonctions/1-fonctions-factoriser/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "def"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-5-2",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Fonctions paramétrées",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/5-fonctions/2-fonctions-parametrees/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "paramètre"
+    ],
+    "prerequis": [
+      "zds-5-1"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-5-3",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Les retours de fonctions",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/5-fonctions/3-retours/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "return"
+    ],
+    "prerequis": [
+      "zds-5-2"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-5-6",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "TP : les fonctions",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/5-fonctions/6-tp/",
+    "type": "exercices",
+    "duree_min": 60,
+    "notions": [
+      "def",
+      "return"
+    ],
+    "prerequis": [
+      "zds-5-3"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-6-1",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Les modules",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/6-entrees-sorties/1-modules/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "import"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-6-2",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Lire un fichier",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/6-entrees-sorties/2-lecture-fichier/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "open",
+      "lecture de fichier"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-6-4",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Écrire dans un fichier",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/6-entrees-sorties/4-ecriture-fichier/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "écriture de fichier"
+    ],
+    "prerequis": [
+      "zds-6-2"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-6-5",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Les f-strings",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/6-entrees-sorties/5-fstrings/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "f-string"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-6-6",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Les exceptions",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/6-entrees-sorties/6-exceptions/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "exception",
+      "try / except"
+    ],
+    "prerequis": [],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-6-10",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "TP : entrées et sorties",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/6-entrees-sorties/10-tp/",
+    "type": "exercices",
+    "duree_min": 60,
+    "notions": [
+      "lecture de fichier",
+      "écriture de fichier"
+    ],
+    "prerequis": [
+      "zds-6-4"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "zds-7-7",
+    "source": "Un zeste de Python (Zeste de Savoir)",
+    "titre": "Le débogage",
+    "url": "https://zestedesavoir.com/tutoriels/2514/un-zeste-de-python/7-perfectionnement/7-debogage/",
+    "type": "cours",
+    "duree_min": 30,
+    "notions": [
+      "débogage"
+    ],
+    "prerequis": [
+      "zds-6-6"
+    ],
+    "licence": "CC BY-SA",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-642",
+    "source": "France-IOI",
+    "titre": "Affichage de texte, suite d'instructions",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=642",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "print"
+    ],
+    "prerequis": [],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-643",
+    "source": "France-IOI",
+    "titre": "Répétitions d'instructions",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=643",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "boucle for"
+    ],
+    "prerequis": [
+      "ioi-642"
+    ],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-644",
+    "source": "France-IOI",
+    "titre": "Calculs et découverte des variables",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=644",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "variable",
+      "opérateurs"
+    ],
+    "prerequis": [
+      "ioi-642"
+    ],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-843",
+    "source": "France-IOI",
+    "titre": "Lecture de l'entrée",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=843",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "input",
+      "conversion de type"
+    ],
+    "prerequis": [
+      "ioi-644"
+    ],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-646",
+    "source": "France-IOI",
+    "titre": "Tests et conditions",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=646",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "if / elif / else",
+      "comparaison"
+    ],
+    "prerequis": [
+      "ioi-644"
+    ],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-648",
+    "source": "France-IOI",
+    "titre": "Conditions avancées, opérateurs booléens",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=648",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "opérateurs booléens"
+    ],
+    "prerequis": [
+      "ioi-646"
+    ],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-649",
+    "source": "France-IOI",
+    "titre": "Répétitions conditionnées",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=649",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "boucle while"
+    ],
+    "prerequis": [
+      "ioi-646"
+    ],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-651",
+    "source": "France-IOI",
+    "titre": "Découverte des tableaux",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=651",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "liste"
+    ],
+    "prerequis": [
+      "ioi-643"
+    ],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-595",
+    "source": "France-IOI",
+    "titre": "Chaînes de caractères",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=595",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "chaîne de caractères",
+      "méthode"
+    ],
+    "prerequis": [
+      "ioi-651"
+    ],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-509",
+    "source": "France-IOI",
+    "titre": "Fonctions",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=509",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "def",
+      "paramètre",
+      "return"
+    ],
+    "prerequis": [
+      "ioi-651"
+    ],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  },
+  {
+    "id": "ioi-561",
+    "source": "France-IOI",
+    "titre": "Programmer sur son ordinateur",
+    "url": "https://www.france-ioi.org/algo/chapter.php?idChapter=561",
+    "type": "exercices",
+    "duree_min": 45,
+    "notions": [
+      "fichier .py"
+    ],
+    "prerequis": [
+      "ioi-509"
+    ],
+    "licence": "à vérifier (lien seulement)",
+    "verifie_le": null
+  }
+]

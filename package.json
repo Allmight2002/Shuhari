@@ -1,0 +1,17 @@
+{
+  "name": "shuhari-moteur",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Moteur de progression hors ligne de Shuhari : plan, trajectoire, compagnon, épreuves, révisions et messages.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "verifier": "npm run typecheck && npm run test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
