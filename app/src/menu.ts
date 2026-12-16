@@ -16,4 +16,5 @@ export interface EntreeMenu {
 export const MENU: readonly EntreeMenu[] = [
   // Lots suivants : une entrée par ligne, ajoutée à la fin.
   { libelle: 'Sauvegarde', route: '/sauvegarde' },
+  { libelle: 'Je suis bloqué', route: '/bloque' },
 ];
