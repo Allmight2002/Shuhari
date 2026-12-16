@@ -120,7 +120,7 @@ ligne à la fin, rien d'autre.
 ses tests dans tests/app-<sujet>.test.ts. Données fictives seulement.
 
 Terminé = npm run verifier vert à la racine, npx tsc --noEmit vert dans app/, et le bundle
-Android construit (cd app && npx expo export:embed --platform android --dev false
+Android construit (cd app && PATH=/opt/node24/bin:$PATH npx expo export:embed --platform android --dev false
 --entry-file index.ts --bundle-output /tmp/bundle.js). Rapporte les contrôles exécutés et
 ceux qui ne l'ont pas été (aucun test sur téléphone n'est fait par toi). Ne committe que
 sur ta branche ; ne pousse, ne fusionne et ne modifie le journal de suivi que sur demande
