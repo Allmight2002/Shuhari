@@ -1,3 +1,4 @@
+import { ajouterJours } from "./dates.js";
 import type { Etape, Plan, QuestionQuiz } from "./types.js";
 
 /** Une étape avec sa place dans le parcours, comptée en séances. */
@@ -53,4 +54,15 @@ export function questionsPourNotion(plan: Plan, notion: string): QuestionQuiz[] 
     }
   }
   return questions;
+}
+
+/**
+ * Décale toutes les dates du plan (jalons et date visée) de `jours` jours,
+ * sans modifier le plan reçu. Sert à dater un plan écrit pour un autre départ.
+ */
+export function decalerPlan(plan: Plan, jours: number): Plan {
+  const copie = structuredClone(plan);
+  for (const x of indexerEtapes(copie)) x.etape.jalon.date = ajouterJours(x.etape.jalon.date, jours);
+  copie.date_cible = ajouterJours(copie.date_cible, jours);
+  return copie;
 }

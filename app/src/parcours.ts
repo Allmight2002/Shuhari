@@ -1,0 +1,182 @@
+import {
+  type CleMessage,
+  type DateJour,
+  type ErreurAction,
+  type Etat,
+  type Instant,
+  type NotificationProgrammee,
+  type Reglages,
+  type Resultat,
+  type Situation,
+  type Suivi,
+  calculerEtat,
+  decalerPlan,
+  declarerSeance,
+  demarrerSuivi,
+  ecartJours,
+  estHeureValide,
+  fileDeNotifications,
+  jourDe,
+  noterNotificationsPassees,
+  pluriel,
+} from '../../src/index.js';
+import { CATALOGUE, DEPART_DU_PLAN, PLAN, TEXTES } from './moteur';
+
+/**
+ * Logique de l'application, sans React Native : elle se teste avec le moteur.
+ * Tout passe par les actions du moteur ; une action refusée ne change rien.
+ */
+
+export interface Parcours {
+  suivi: Suivi;
+  reglages: Reglages;
+  /** Notifications programmées sur le téléphone lors du dernier calcul. */
+  file: NotificationProgrammee[];
+}
+
+export const REGLAGES_PAR_DEFAUT: Reglages = {
+  ton: 'encourageant',
+  registre: 'personnage',
+  plage: { debut: '08:00', fin: '21:00' },
+};
+
+/** Réponses possibles depuis une notification de séance. */
+export type ActionNotification = 'avance' | 'retiens' | 'demain';
+
+/** Messages après lesquels on peut déclarer une séance depuis la notification. */
+const CLES_AVEC_SEANCE = new Set<CleMessage>(['ensemble', 'en_avance', 'retard', 'absence', 'seance_difficile']);
+
+export function categorieDe(cle: CleMessage): 'seance' | null {
+  return CLES_AVEC_SEANCE.has(cle) ? 'seance' : null;
+}
+
+export function erreursReglages(r: Reglages): string[] {
+  const erreurs: string[] = [];
+  if (!estHeureValide(r.plage.debut) || !estHeureValide(r.plage.fin)) erreurs.push('Les heures s’écrivent HH:MM, par exemple 08:00.');
+  else if (r.plage.debut === r.plage.fin) erreurs.push('Le début et la fin de la plage doivent être différents.');
+  return erreurs;
+}
+
+/** Démarre le parcours aujourd'hui : le plan Python est daté à partir d'aujourd'hui. */
+export function nouveauParcours(reglages: Reglages, aujourdhui: DateJour): Resultat<Parcours, string> {
+  const erreurs = erreursReglages(reglages);
+  if (erreurs.length > 0) return { ok: false, erreur: erreurs.join(' ') };
+  const plan = decalerPlan(PLAN, ecartJours(DEPART_DU_PLAN, aujourdhui));
+  const suivi = demarrerSuivi(plan, aujourdhui);
+  if (!suivi.ok) return { ok: false, erreur: 'Le plan n’a pas pu être daté.' };
+  return { ok: true, valeur: { suivi: suivi.valeur, reglages, file: [] } };
+}
+
+/**
+ * À chaque ouverture, et après chaque action : note les notifications déjà
+ * parties, puis recalcule celles des 7 prochains jours.
+ */
+export function actualiser(p: Parcours, quand: Instant): Parcours {
+  const suivi = noterNotificationsPassees(p.suivi, p.file, quand);
+  return { ...p, suivi, file: fileDeNotifications(suivi, p.reglages, quand, TEXTES) };
+}
+
+const MESSAGES_ERREUR: Partial<Record<ErreurAction, string>> = {
+  epreuve_requise: 'Toutes les séances de l’étape sont faites : l’épreuve t’attend.',
+  parcours_termine: 'Le parcours est terminé.',
+  ordre_chronologique: 'L’heure du téléphone semble avoir reculé.',
+  avant_le_depart: 'Le parcours n’a pas encore commencé.',
+};
+
+export function messageErreur(e: ErreurAction): string {
+  return MESSAGES_ERREUR[e] ?? 'Action refusée.';
+}
+
+/** « J'ai avancé » depuis l'application, avec ce que l'utilisateur retient (facultatif). */
+export function avancer(p: Parcours, quand: Instant, note?: string): Resultat<Parcours, string> {
+  const base = actualiser(p, quand);
+  const texte = note?.trim();
+  const r = texte ? declarerSeance(base.suivi, quand, texte) : declarerSeance(base.suivi, quand);
+  if (!r.ok) return { ok: false, erreur: messageErreur(r.erreur) };
+  return { ok: true, valeur: actualiser({ ...base, suivi: r.valeur }, quand) };
+}
+
+/** Réponse donnée depuis une notification ; renvoie le parcours et le texte de confirmation. */
+export function repondre(
+  p: Parcours,
+  action: ActionNotification,
+  quand: Instant,
+  texte?: string,
+): { parcours: Parcours; confirmation: string } {
+  if (action === 'demain') return { parcours: actualiser(p, quand), confirmation: 'À demain.' };
+  const r = avancer(p, quand, action === 'retiens' ? texte : undefined);
+  if (!r.ok) return { parcours: actualiser(p, quand), confirmation: `Pas noté : ${r.erreur}` };
+  const phrase = texte?.trim();
+  return {
+    parcours: r.valeur,
+    confirmation: action === 'retiens' && phrase ? `Séance notée, avec « ${phrase} ».` : 'Séance notée.',
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Ce que montre l'écran « Aujourd'hui »
+// ---------------------------------------------------------------------------
+
+export interface VueDuJour {
+  etat: Etat;
+  objectif: string;
+  situation: string;
+  etape: { titre: string; competence: string; numero: number; total: number } | null;
+  prochaineSeance: { titre: string; duree: number; numero: number; sur: number; ressource: string; url: string | null } | null;
+  peutAvancer: boolean;
+}
+
+function phraseSituation(s: Situation, etat: Etat): string {
+  switch (s) {
+    case 'termine':
+      return 'Parcours terminé : tous les jalons sont validés.';
+    case 'epreuve_disponible':
+      return 'Toutes les séances de l’étape sont faites : l’épreuve du jalon t’attend.';
+    case 'absence':
+      return `Aucune activité depuis ${pluriel(etat.joursSansActivite, 'jour')}. Une séance suffit pour reprendre.`;
+    case 'attend':
+      return `Ton soi idéal est au jalon et t’attend depuis ${pluriel(etat.joursAttenteCompagnon, 'jour')}.`;
+    case 'retard':
+      return `Ton soi idéal a ${pluriel(etat.ecart, 'séance')} d’avance sur toi.`;
+    case 'en_avance':
+      return `Tu as ${pluriel(-etat.ecart, 'séance')} d’avance sur ton soi idéal.`;
+    case 'ensemble':
+      return 'Vous avancez ensemble.';
+  }
+}
+
+export function vueDuJour(p: Parcours, aujourdhui: DateJour): VueDuJour {
+  const etat = calculerEtat(p.suivi, aujourdhui);
+  const courante = etat.etapeCourante;
+  const indexSeance = etat.seancesUtilisateur - (courante?.debut ?? 0);
+  const seance = courante && etat.seancesUtilisateur < courante.fin ? courante.etape.seances[indexSeance] : undefined;
+  const ressource = seance ? CATALOGUE.find((c) => c.id === seance.ressource) : undefined;
+  const competence = courante ? p.suivi.plan.competences[courante.competence] : undefined;
+  return {
+    etat,
+    objectif: p.suivi.plan.objectif,
+    situation: phraseSituation(etat.situation, etat),
+    etape:
+      courante && competence
+        ? { titre: courante.etape.titre, competence: competence.titre, numero: courante.index + 1, total: indexerTotalEtapes(p) }
+        : null,
+    prochaineSeance:
+      seance && courante
+        ? {
+            titre: seance.titre,
+            duree: seance.duree_min,
+            numero: indexSeance + 1,
+            sur: courante.fin - courante.debut,
+            ressource: ressource ? `${ressource.titre} · ${ressource.source}` : seance.ressource,
+            url: ressource?.url ?? null,
+          }
+        : null,
+    peutAvancer: !etat.termine && !etat.epreuveDisponible,
+  };
+}
+
+function indexerTotalEtapes(p: Parcours): number {
+  return p.suivi.plan.competences.reduce((n, c) => n + c.etapes.length, 0);
+}
+
+export { jourDe };

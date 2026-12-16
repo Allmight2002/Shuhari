@@ -10,12 +10,12 @@ import {
   type Resultat,
   type Suivi,
   type TextesMessages,
-  ajouterJours,
   allegerRythme,
   calculerEtat,
   choisirMessageDuJour,
   comparerEvaluations,
   decalerDates,
+  decalerPlan,
   declarerSeance,
   demarrerSuivi,
   dureeEnMots,
@@ -39,6 +39,8 @@ import {
   revisionsDues,
   rythmeNecessaire,
 } from "../../src/index.js";
+
+export { decalerPlan };
 
 /**
  * Outil du test Magicien d'Oz : l'animateur saisit les déclarations des
@@ -79,12 +81,6 @@ export function idValide(id: string): boolean {
 }
 
 /** Décale toutes les dates d'un plan (jalons et date visée) de `jours`. */
-export function decalerPlan(plan: Plan, jours: number): Plan {
-  const copie = structuredClone(plan);
-  for (const x of indexerEtapes(copie)) x.etape.jalon.date = ajouterJours(x.etape.jalon.date, jours);
-  copie.date_cible = ajouterJours(copie.date_cible, jours);
-  return copie;
-}
 
 export interface OptionsTesteur {
   /** Date de départ pour laquelle le plan a été écrit : ses dates sont décalées vers `dateDebut`. */
