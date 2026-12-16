@@ -1,9 +1,24 @@
 import { type DateJour, type Instant, estDateValide, jourDe } from "./dates.js";
-import { type Evaluation, type ReponseEpreuve, evaluerEpreuve } from "./epreuves.js";
+import {
+  type Evaluation,
+  type ReponseEpreuve,
+  evaluerEpreuve,
+  numeroTentative,
+  questionsDeTentative,
+} from "./epreuves.js";
 import { calculerEtat } from "./etat.js";
 import { type ErreurAction, ajouter, verifierInstant } from "./journal.js";
 import { fileDeRevision } from "./revisions.js";
-import type { CleMessage, Evenement, Plan, Resultat, Suivi } from "./types.js";
+import type { CleMessage, Etape, Evenement, Plan, Resultat, Suivi } from "./types.js";
+
+/** La réponse a le type de l'épreuve et, pour un quiz, une réponse par question posée. */
+function reponseConforme(etape: Etape, reponse: ReponseEpreuve, tentative: number): boolean {
+  const type = etape.jalon.epreuve.type;
+  if (type === "quiz") {
+    return reponse.type === "quiz" && reponse.reponses.length === questionsDeTentative(etape, tentative).length;
+  }
+  return type === "sortie" ? reponse.type === "sortie" : reponse.type === "auto";
+}
 
 /**
  * Actions de l'utilisateur. Chacune renvoie un nouveau suivi (rien n'est
@@ -29,7 +44,10 @@ export function declarerSeance(suivi: Suivi, quand: Instant, note?: string): Res
   return { ok: true, valeur: ajouter(suivi, evenement) };
 }
 
-/** Passe l'épreuve de l'étape en cours. Un échec n'a aucune pénalité : on peut retenter. */
+/**
+ * Passe l'épreuve de l'étape en cours. Un échec n'a aucune pénalité : on peut
+ * retenter, et la tentative suivante pose d'autres questions.
+ */
 export function passerEpreuve(
   suivi: Suivi,
   quand: Instant,
@@ -39,7 +57,9 @@ export function passerEpreuve(
   if (erreur) return { ok: false, erreur };
   const etat = calculerEtat(suivi, jourDe(quand));
   if (!etat.epreuveDisponible || !etat.etapeCourante) return { ok: false, erreur: "epreuve_indisponible" };
-  const evaluation = evaluerEpreuve(etat.etapeCourante.etape, reponse);
+  const tentative = numeroTentative(suivi, etat.etapeCourante.index);
+  if (!reponseConforme(etat.etapeCourante.etape, reponse, tentative)) return { ok: false, erreur: "reponses_invalides" };
+  const evaluation = evaluerEpreuve(etat.etapeCourante.etape, reponse, tentative);
   const nouveau = ajouter(suivi, {
     type: "epreuve",
     quand,

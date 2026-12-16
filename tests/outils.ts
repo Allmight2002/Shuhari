@@ -17,7 +17,9 @@ import {
   declarerSeance,
   demarrerSuivi,
   jourDe,
+  numeroTentative,
   passerEpreuve,
+  questionsDeTentative,
 } from "../src/index.js";
 
 /** Banque de messages réelle : l'affectation vérifie à la compilation qu'aucune clé ni aucun ton ne manque. */
@@ -42,7 +44,7 @@ function seances(n: number, ressource: string) {
 }
 
 function question(notion: string, reponse: number) {
-  return { notion, question: `Question sur ${notion}`, choix: ["a", "b", "c"], reponse };
+  return { notion, niveau: "prediction" as const, question: `Question ${reponse} sur ${notion}`, choix: ["a", "b", "c"], reponse };
 }
 
 const quizEtape1: Epreuve = {
@@ -175,19 +177,22 @@ export function avancer(suivi: Suivi, ...quands: Instant[]): Suivi {
   return quands.reduce((s, q) => ok(declarerSeance(s, q)), suivi);
 }
 
-/** Bonne réponse à l'épreuve d'une étape. */
-export function bonneReponse(etape: Etape): ReponseEpreuve {
+/** Bonne réponse à l'épreuve d'une étape, pour la tentative donnée (à partir de 0). */
+export function bonneReponse(etape: Etape, tentative = 0): ReponseEpreuve {
   const ep = etape.jalon.epreuve;
-  if (ep.type === "quiz") return { type: "quiz", reponses: (ep.questions ?? []).map((q) => q.reponse) };
+  if (ep.type === "quiz") return { type: "quiz", reponses: questionsDeTentative(etape, tentative).map((q) => q.reponse) };
   if (ep.type === "sortie") return { type: "sortie", sortie: ep.sortie_attendue ?? "" };
   return { type: "auto", reussie: true };
 }
 
 /** Mauvaise réponse : toutes les questions fausses, une autre sortie, ou un échec déclaré. */
-export function mauvaiseReponse(etape: Etape): ReponseEpreuve {
+export function mauvaiseReponse(etape: Etape, tentative = 0): ReponseEpreuve {
   const ep = etape.jalon.epreuve;
   if (ep.type === "quiz") {
-    return { type: "quiz", reponses: (ep.questions ?? []).map((q) => (q.reponse + 1) % q.choix.length) };
+    return {
+      type: "quiz",
+      reponses: questionsDeTentative(etape, tentative).map((q) => (q.reponse + 1) % q.choix.length),
+    };
   }
   if (ep.type === "sortie") return { type: "sortie", sortie: "autre chose" };
   return { type: "auto", reussie: false };
@@ -197,14 +202,14 @@ export function mauvaiseReponse(etape: Etape): ReponseEpreuve {
 export function reussir(suivi: Suivi, quand: Instant): Suivi {
   const etape = calculerEtat(suivi, jourDe(quand)).etapeCourante;
   if (!etape) throw new Error("Aucune étape en cours");
-  return ok(passerEpreuve(suivi, quand, bonneReponse(etape.etape))).suivi;
+  return ok(passerEpreuve(suivi, quand, bonneReponse(etape.etape, numeroTentative(suivi, etape.index)))).suivi;
 }
 
 /** Échoue à l'épreuve de l'étape en cours. */
 export function echouer(suivi: Suivi, quand: Instant): Suivi {
   const etape = calculerEtat(suivi, jourDe(quand)).etapeCourante;
   if (!etape) throw new Error("Aucune étape en cours");
-  return ok(passerEpreuve(suivi, quand, mauvaiseReponse(etape.etape))).suivi;
+  return ok(passerEpreuve(suivi, quand, mauvaiseReponse(etape.etape, numeroTentative(suivi, etape.index)))).suivi;
 }
 
 /**

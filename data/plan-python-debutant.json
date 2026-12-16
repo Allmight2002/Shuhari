@@ -5,6 +5,233 @@
   "rythme": {
     "seances_par_semaine": 4
   },
+  "echeance": "souple",
+  "evaluation": {
+    "depart": [
+      {
+        "notion": "variable",
+        "niveau": "prediction",
+        "question": "x = 4\nx = x * 2\nQue vaut x ?",
+        "choix": [
+          "8",
+          "4",
+          "16"
+        ],
+        "reponse": 0
+      },
+      {
+        "notion": "conversion de type",
+        "niveau": "prediction",
+        "question": "Que vaut int('7') * 2 ?",
+        "choix": [
+          "'77'",
+          "une erreur",
+          "14"
+        ],
+        "reponse": 2
+      },
+      {
+        "notion": "if / elif / else",
+        "niveau": "prediction",
+        "question": "n = 3\nif n > 5:\n    print('grand')\nelse:\n    print('petit')\nQu'affiche ce programme ?",
+        "choix": [
+          "rien",
+          "petit",
+          "grand"
+        ],
+        "reponse": 1
+      },
+      {
+        "notion": "boucle for",
+        "niveau": "prediction",
+        "question": "for i in range(3):\n    print(i)\nCombien de lignes ce programme affiche-t-il ?",
+        "choix": [
+          "2",
+          "4",
+          "3"
+        ],
+        "reponse": 2
+      },
+      {
+        "notion": "liste",
+        "niveau": "prediction",
+        "question": "L = [5, 6, 7]\nL.append(8)\nQue vaut len(L) ?",
+        "choix": [
+          "8",
+          "4",
+          "3"
+        ],
+        "reponse": 1
+      },
+      {
+        "notion": "boucle while",
+        "niveau": "prediction",
+        "question": "n = 0\nwhile n < 3:\n    n = n + 1\nQue vaut n à la fin ?",
+        "choix": [
+          "3",
+          "2",
+          "4"
+        ],
+        "reponse": 0
+      },
+      {
+        "notion": "dictionnaire",
+        "niveau": "prediction",
+        "question": "d = {'x': 1}\nd['y'] = 2\nCombien de clés contient d ?",
+        "choix": [
+          "1",
+          "3",
+          "2"
+        ],
+        "reponse": 2
+      },
+      {
+        "notion": "return",
+        "niveau": "prediction",
+        "question": "def double(n):\n    return n * 2\nQue vaut double(5) ?",
+        "choix": [
+          "52",
+          "10",
+          "25"
+        ],
+        "reponse": 1
+      },
+      {
+        "notion": "try / except",
+        "niveau": "prediction",
+        "question": "try:\n    int('a')\nexcept ValueError:\n    print('non')\nQu'affiche ce programme ?",
+        "choix": [
+          "non",
+          "a",
+          "rien"
+        ],
+        "reponse": 0
+      },
+      {
+        "notion": "écriture de fichier",
+        "niveau": "comprehension",
+        "question": "Quelle méthode écrit du texte dans un fichier ouvert en écriture ?",
+        "choix": [
+          "f.print(...)",
+          "f.read(...)",
+          "f.write(...)"
+        ],
+        "reponse": 2
+      }
+    ],
+    "finale": [
+      {
+        "notion": "variable",
+        "niveau": "prediction",
+        "question": "a = 2\nb = a + 3\na = 10\nQue vaut b ?",
+        "choix": [
+          "13",
+          "10",
+          "5"
+        ],
+        "reponse": 2
+      },
+      {
+        "notion": "conversion de type",
+        "niveau": "application",
+        "question": "s = '7'. Quelle expression vaut 10 ?",
+        "choix": [
+          "s + 3",
+          "int(s) + 3",
+          "s + '3'"
+        ],
+        "reponse": 1
+      },
+      {
+        "notion": "if / elif / else",
+        "niveau": "application",
+        "question": "Quelle condition est vraie exactement quand x est compris entre 1 et 10, bornes incluses ?",
+        "choix": [
+          "1 <= x <= 10",
+          "1 < x < 10",
+          "x >= 1 or x <= 10"
+        ],
+        "reponse": 0
+      },
+      {
+        "notion": "boucle for",
+        "niveau": "prediction",
+        "question": "s = ''\nfor c in 'abc':\n    s = c + s\nQue vaut s ?",
+        "choix": [
+          "'abc'",
+          "'c'",
+          "'cba'"
+        ],
+        "reponse": 2
+      },
+      {
+        "notion": "liste",
+        "niveau": "prediction",
+        "question": "L = [1, 2, 3]\nQue vaut L[0] + L[-1] ?",
+        "choix": [
+          "5",
+          "4",
+          "3"
+        ],
+        "reponse": 1
+      },
+      {
+        "notion": "boucle while",
+        "niveau": "prediction",
+        "question": "n = 10\nwhile n > 1:\n    n = n // 2\nQue vaut n à la fin ?",
+        "choix": [
+          "1",
+          "0",
+          "2"
+        ],
+        "reponse": 0
+      },
+      {
+        "notion": "dictionnaire",
+        "niveau": "prediction",
+        "question": "stock = {'pommes': 3}\nstock['pommes'] = stock['pommes'] + 2\nQue vaut stock['pommes'] ?",
+        "choix": [
+          "3",
+          "2",
+          "5"
+        ],
+        "reponse": 2
+      },
+      {
+        "notion": "return",
+        "niveau": "prediction",
+        "question": "def f(n):\n    if n > 0:\n        return 'positif'\n    return 'autre'\nQue vaut f(-2) ?",
+        "choix": [
+          "None",
+          "'autre'",
+          "'positif'"
+        ],
+        "reponse": 1
+      },
+      {
+        "notion": "try / except",
+        "niveau": "comprehension",
+        "question": "Quand le code du bloc try lève l'exception indiquée après except, quel bloc s'exécute ensuite ?",
+        "choix": [
+          "le bloc except",
+          "le bloc try, depuis le début",
+          "aucun"
+        ],
+        "reponse": 0
+      },
+      {
+        "notion": "écriture de fichier",
+        "niveau": "prediction",
+        "question": "with open('log.txt', 'a') as f:\n    f.write('fin')\nOù le texte 'fin' est-il écrit ?",
+        "choix": [
+          "au début du fichier, en effaçant le reste",
+          "nulle part",
+          "à la fin du fichier"
+        ],
+        "reponse": 2
+      }
+    ]
+  },
   "competences": [
     {
       "titre": "Écrire ses premiers programmes",
@@ -85,12 +312,13 @@
             "date": "2027-01-23",
             "epreuve": {
               "type": "quiz",
-              "consigne": "5 questions sur les calculs et les variables",
-              "critere_reussite": "4 bonnes réponses sur 5",
+              "consigne": "Réponds aux 4 questions, une par notion de l'étape.",
+              "critere_reussite": "4 bonnes réponses sur 4",
               "seuil": 0.8,
               "questions": [
                 {
                   "notion": "opérateurs",
+                  "niveau": "prediction",
                   "question": "Que vaut 2 + 3 * 4 ?",
                   "choix": [
                     "20",
@@ -101,6 +329,7 @@
                 },
                 {
                   "notion": "division entière",
+                  "niveau": "prediction",
                   "question": "Que vaut 7 // 2 ?",
                   "choix": [
                     "3",
@@ -111,6 +340,7 @@
                 },
                 {
                   "notion": "modulo",
+                  "niveau": "prediction",
                   "question": "Que vaut 17 % 5 ?",
                   "choix": [
                     "3",
@@ -121,6 +351,7 @@
                 },
                 {
                   "notion": "variable",
+                  "niveau": "prediction",
                   "question": "Après x = 5 puis x = x + 2, que vaut x ?",
                   "choix": [
                     "5",
@@ -131,11 +362,45 @@
                 },
                 {
                   "notion": "opérateurs",
+                  "niveau": "prediction",
                   "question": "Que vaut 2 ** 3 ?",
                   "choix": [
                     "6",
                     "8",
                     "9"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "variable",
+                  "niveau": "prediction",
+                  "question": "a = 3\nb = a\na = 10\nQue vaut b ?",
+                  "choix": [
+                    "3",
+                    "10",
+                    "une erreur"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "division entière",
+                  "niveau": "application",
+                  "question": "On partage 17 bonbons entre 5 personnes, sans couper de bonbon. Quelle expression donne le nombre de bonbons par personne ?",
+                  "choix": [
+                    "17 / 5",
+                    "17 % 5",
+                    "17 // 5"
+                  ],
+                  "reponse": 2
+                },
+                {
+                  "notion": "modulo",
+                  "niveau": "application",
+                  "question": "Quelle condition est vraie quand le nombre entier n est pair ?",
+                  "choix": [
+                    "n / 2 == 0",
+                    "n % 2 == 0",
+                    "n // 2 == 0"
                   ],
                   "reponse": 1
                 }
@@ -171,12 +436,13 @@
             "date": "2027-01-31",
             "epreuve": {
               "type": "quiz",
-              "consigne": "5 questions sur le texte et la saisie",
-              "critere_reussite": "4 bonnes réponses sur 5",
+              "consigne": "Réponds aux 3 questions, une par notion de l'étape.",
+              "critere_reussite": "3 bonnes réponses sur 3",
               "seuil": 0.8,
               "questions": [
                 {
                   "notion": "chaîne de caractères",
+                  "niveau": "prediction",
                   "question": "Que vaut 'ab' * 3 ?",
                   "choix": [
                     "'ababab'",
@@ -187,6 +453,7 @@
                 },
                 {
                   "notion": "input",
+                  "niveau": "comprehension",
                   "question": "Quel est le type de la valeur renvoyée par input() ?",
                   "choix": [
                     "int",
@@ -197,6 +464,7 @@
                 },
                 {
                   "notion": "conversion de type",
+                  "niveau": "prediction",
                   "question": "Que vaut int('12') + 3 ?",
                   "choix": [
                     "'123'",
@@ -207,6 +475,7 @@
                 },
                 {
                   "notion": "chaîne de caractères",
+                  "niveau": "prediction",
                   "question": "Que vaut len('python') ?",
                   "choix": [
                     "5",
@@ -217,6 +486,7 @@
                 },
                 {
                   "notion": "conversion de type",
+                  "niveau": "prediction",
                   "question": "Que vaut '4' + '2' ?",
                   "choix": [
                     "'42'",
@@ -224,6 +494,17 @@
                     "une erreur"
                   ],
                   "reponse": 0
+                },
+                {
+                  "notion": "input",
+                  "niveau": "application",
+                  "question": "age = input('Âge ? ')\nQuelle expression ajoute 1 à l'âge saisi ?",
+                  "choix": [
+                    "age + 1",
+                    "str(age) + 1",
+                    "int(age) + 1"
+                  ],
+                  "reponse": 2
                 }
               ]
             }
@@ -271,12 +552,13 @@
             "date": "2027-02-09",
             "epreuve": {
               "type": "quiz",
-              "consigne": "5 questions sur les conditions",
-              "critere_reussite": "4 bonnes réponses sur 5",
+              "consigne": "Réponds aux 3 questions, une par notion de l'étape.",
+              "critere_reussite": "3 bonnes réponses sur 3",
               "seuil": 0.8,
               "questions": [
                 {
                   "notion": "comparaison",
+                  "niveau": "prediction",
                   "question": "Que vaut 3 == 3.0 ?",
                   "choix": [
                     "True",
@@ -287,6 +569,7 @@
                 },
                 {
                   "notion": "opérateurs booléens",
+                  "niveau": "prediction",
                   "question": "Que vaut True and not False ?",
                   "choix": [
                     "True",
@@ -296,6 +579,7 @@
                 },
                 {
                   "notion": "if / elif / else",
+                  "niveau": "prediction",
                   "question": "x = 7\nif x > 10:\n    print('a')\nelif x > 5:\n    print('b')\nelse:\n    print('c')\nQu'affiche ce programme ?",
                   "choix": [
                     "a",
@@ -306,6 +590,7 @@
                 },
                 {
                   "notion": "comparaison",
+                  "niveau": "prediction",
                   "question": "Que vaut 'abc' < 'abd' ?",
                   "choix": [
                     "True",
@@ -316,10 +601,22 @@
                 },
                 {
                   "notion": "opérateurs booléens",
+                  "niveau": "prediction",
                   "question": "Que vaut not (2 > 1) ?",
                   "choix": [
                     "True",
                     "False"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "if / elif / else",
+                  "niveau": "comprehension",
+                  "question": "Dans une suite if / elif / else, combien de blocs s'exécutent au plus ?",
+                  "choix": [
+                    "deux",
+                    "un seul",
+                    "tous ceux dont la condition est vraie"
                   ],
                   "reponse": 1
                 }
@@ -360,12 +657,13 @@
             "date": "2027-02-18",
             "epreuve": {
               "type": "quiz",
-              "consigne": "5 questions sur les listes et la boucle for",
-              "critere_reussite": "4 bonnes réponses sur 5",
+              "consigne": "Réponds aux 3 questions, une par notion de l'étape.",
+              "critere_reussite": "3 bonnes réponses sur 3",
               "seuil": 0.8,
               "questions": [
                 {
                   "notion": "liste",
+                  "niveau": "prediction",
                   "question": "L = [4, 7, 9]. Que vaut L[1] ?",
                   "choix": [
                     "4",
@@ -376,6 +674,7 @@
                 },
                 {
                   "notion": "liste",
+                  "niveau": "prediction",
                   "question": "L = [4, 7, 9]. Que vaut L[-1] ?",
                   "choix": [
                     "9",
@@ -386,6 +685,7 @@
                 },
                 {
                   "notion": "range",
+                  "niveau": "prediction",
                   "question": "Que contient list(range(3)) ?",
                   "choix": [
                     "[1, 2, 3]",
@@ -396,6 +696,7 @@
                 },
                 {
                   "notion": "boucle for",
+                  "niveau": "prediction",
                   "question": "Combien de fois s'exécute le corps de la boucle for i in range(2, 6) ?",
                   "choix": [
                     "4",
@@ -406,6 +707,7 @@
                 },
                 {
                   "notion": "liste",
+                  "niveau": "prediction",
                   "question": "Que vaut len([1, [2, 3], 4]) ?",
                   "choix": [
                     "3",
@@ -413,6 +715,28 @@
                     "2"
                   ],
                   "reponse": 0
+                },
+                {
+                  "notion": "boucle for",
+                  "niveau": "prediction",
+                  "question": "total = 0\nfor x in [1, 2, 3]:\n    total = total + x\nQue vaut total ?",
+                  "choix": [
+                    "123",
+                    "6",
+                    "3"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "range",
+                  "niveau": "application",
+                  "question": "Quelle expression produit les nombres 1, 3, 5, 7 ?",
+                  "choix": [
+                    "range(1, 7, 2)",
+                    "range(1, 7)",
+                    "range(1, 8, 2)"
+                  ],
+                  "reponse": 2
                 }
               ]
             }
@@ -489,12 +813,13 @@
             "date": "2027-03-05",
             "epreuve": {
               "type": "quiz",
-              "consigne": "5 questions sur les chaînes et leurs méthodes",
-              "critere_reussite": "4 bonnes réponses sur 5",
+              "consigne": "Réponds aux 3 questions, une par notion de l'étape.",
+              "critere_reussite": "3 bonnes réponses sur 3",
               "seuil": 0.8,
               "questions": [
                 {
                   "notion": "méthode",
+                  "niveau": "prediction",
                   "question": "Que vaut 'Bonjour'.upper() ?",
                   "choix": [
                     "'BONJOUR'",
@@ -505,6 +830,7 @@
                 },
                 {
                   "notion": "découpage de chaîne",
+                  "niveau": "prediction",
                   "question": "Que vaut 'python'[1:4] ?",
                   "choix": [
                     "'pyt'",
@@ -515,6 +841,7 @@
                 },
                 {
                   "notion": "split et join",
+                  "niveau": "prediction",
                   "question": "Que vaut 'a,b,c'.split(',') ?",
                   "choix": [
                     "['a', 'b', 'c']",
@@ -525,6 +852,7 @@
                 },
                 {
                   "notion": "split et join",
+                  "niveau": "prediction",
                   "question": "Que vaut '-'.join(['a', 'b']) ?",
                   "choix": [
                     "'a-b'",
@@ -535,6 +863,7 @@
                 },
                 {
                   "notion": "méthode",
+                  "niveau": "prediction",
                   "question": "Que vaut 'banane'.count('a') ?",
                   "choix": [
                     "2",
@@ -542,6 +871,17 @@
                     "1"
                   ],
                   "reponse": 0
+                },
+                {
+                  "notion": "découpage de chaîne",
+                  "niveau": "application",
+                  "question": "Quelle expression donne les 3 premiers caractères de la chaîne mot ?",
+                  "choix": [
+                    "mot[3:]",
+                    "mot[0:2]",
+                    "mot[:3]"
+                  ],
+                  "reponse": 2
                 }
               ]
             }
@@ -580,12 +920,13 @@
             "date": "2027-03-14",
             "epreuve": {
               "type": "quiz",
-              "consigne": "5 questions sur les dictionnaires et les tuples",
-              "critere_reussite": "4 bonnes réponses sur 5",
+              "consigne": "Réponds aux 3 questions, une par notion de l'étape.",
+              "critere_reussite": "3 bonnes réponses sur 3",
               "seuil": 0.8,
               "questions": [
                 {
                   "notion": "dictionnaire",
+                  "niveau": "prediction",
                   "question": "d = {'a': 1, 'b': 2}. Que vaut d['b'] ?",
                   "choix": [
                     "1",
@@ -596,6 +937,7 @@
                 },
                 {
                   "notion": "dictionnaire",
+                  "niveau": "prediction",
                   "question": "d = {'a': 1}. Que vaut d.get('z', 0) ?",
                   "choix": [
                     "0",
@@ -606,6 +948,7 @@
                 },
                 {
                   "notion": "tuple",
+                  "niveau": "comprehension",
                   "question": "t = (1, 2, 3). Que se passe-t-il avec t[0] = 5 ?",
                   "choix": [
                     "t devient (5, 2, 3)",
@@ -616,6 +959,7 @@
                 },
                 {
                   "notion": "parcours d'un dictionnaire",
+                  "niveau": "prediction",
                   "question": "d = {'a': 1, 'b': 2}. Que contient list(d.items()) ?",
                   "choix": [
                     "[('a', 1), ('b', 2)]",
@@ -626,12 +970,35 @@
                 },
                 {
                   "notion": "dictionnaire",
+                  "niveau": "prediction",
                   "question": "d = {'a': 1}. Que vaut 'a' in d ?",
                   "choix": [
                     "True",
                     "False"
                   ],
                   "reponse": 0
+                },
+                {
+                  "notion": "tuple",
+                  "niveau": "comprehension",
+                  "question": "Laquelle de ces écritures crée un tuple ?",
+                  "choix": [
+                    "{1, 2}",
+                    "(1, 2)",
+                    "[1, 2]"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "parcours d'un dictionnaire",
+                  "niveau": "prediction",
+                  "question": "d = {'a': 1, 'b': 2}\nfor k in d:\n    print(k)\nQu'affiche ce programme ?",
+                  "choix": [
+                    "1 puis 2",
+                    "('a', 1) puis ('b', 2)",
+                    "a puis b"
+                  ],
+                  "reponse": 2
                 }
               ]
             }
@@ -679,12 +1046,13 @@
             "date": "2027-03-23",
             "epreuve": {
               "type": "quiz",
-              "consigne": "5 questions sur les fonctions",
-              "critere_reussite": "4 bonnes réponses sur 5",
+              "consigne": "Réponds aux 3 questions, une par notion de l'étape.",
+              "critere_reussite": "3 bonnes réponses sur 3",
               "seuil": 0.8,
               "questions": [
                 {
                   "notion": "return",
+                  "niveau": "prediction",
                   "question": "def f(x):\n    return x * 2\nQue vaut f(3) + 1 ?",
                   "choix": [
                     "7",
@@ -695,6 +1063,7 @@
                 },
                 {
                   "notion": "return",
+                  "niveau": "comprehension",
                   "question": "Que renvoie une fonction qui n'a pas d'instruction return ?",
                   "choix": [
                     "0",
@@ -705,6 +1074,7 @@
                 },
                 {
                   "notion": "paramètre",
+                  "niveau": "prediction",
                   "question": "def f(a, b=10):\n    return a + b\nQue vaut f(1) ?",
                   "choix": [
                     "1",
@@ -715,6 +1085,7 @@
                 },
                 {
                   "notion": "def",
+                  "niveau": "comprehension",
                   "question": "Quel mot-clé sert à définir une fonction ?",
                   "choix": [
                     "function",
@@ -725,6 +1096,7 @@
                 },
                 {
                   "notion": "paramètre",
+                  "niveau": "prediction",
                   "question": "def f(a, b):\n    return a - b\nQue vaut f(b=1, a=5) ?",
                   "choix": [
                     "4",
@@ -732,6 +1104,17 @@
                     "une erreur"
                   ],
                   "reponse": 0
+                },
+                {
+                  "notion": "def",
+                  "niveau": "application",
+                  "question": "Quelle ligne commence la définition d'une fonction carre qui prend un paramètre n ?",
+                  "choix": [
+                    "carre(n) = def:",
+                    "def carre(n):",
+                    "def carre n:"
+                  ],
+                  "reponse": 1
                 }
               ]
             }
@@ -766,12 +1149,13 @@
             "date": "2027-03-31",
             "epreuve": {
               "type": "quiz",
-              "consigne": "5 questions sur les modules et les erreurs",
-              "critere_reussite": "4 bonnes réponses sur 5",
+              "consigne": "Réponds aux 4 questions, une par notion de l'étape.",
+              "critere_reussite": "4 bonnes réponses sur 4",
               "seuil": 0.8,
               "questions": [
                 {
                   "notion": "import",
+                  "niveau": "application",
                   "question": "Après import math, comment calculer la racine carrée de 16 ?",
                   "choix": [
                     "math.sqrt(16)",
@@ -782,6 +1166,7 @@
                 },
                 {
                   "notion": "exception",
+                  "niveau": "prediction",
                   "question": "Quelle exception lève int('abc') ?",
                   "choix": [
                     "TypeError",
@@ -792,6 +1177,7 @@
                 },
                 {
                   "notion": "try / except",
+                  "niveau": "prediction",
                   "question": "try:\n    print(1 / 0)\nexcept ZeroDivisionError:\n    print('oups')\nQu'affiche ce programme ?",
                   "choix": [
                     "oups",
@@ -802,6 +1188,7 @@
                 },
                 {
                   "notion": "exception",
+                  "niveau": "prediction",
                   "question": "Quelle exception lève [1, 2][5] ?",
                   "choix": [
                     "IndexError",
@@ -812,6 +1199,7 @@
                 },
                 {
                   "notion": "débogage",
+                  "niveau": "comprehension",
                   "question": "Que signifie le plus souvent une erreur NameError ?",
                   "choix": [
                     "un nom de variable inconnu ou mal écrit",
@@ -819,6 +1207,39 @@
                     "un fichier introuvable"
                   ],
                   "reponse": 0
+                },
+                {
+                  "notion": "import",
+                  "niveau": "application",
+                  "question": "Quelle ligne permet ensuite d'écrire sqrt(16) sans préfixe ?",
+                  "choix": [
+                    "import sqrt",
+                    "import math.sqrt",
+                    "from math import sqrt"
+                  ],
+                  "reponse": 2
+                },
+                {
+                  "notion": "try / except",
+                  "niveau": "comprehension",
+                  "question": "À quoi sert un bloc try / except ?",
+                  "choix": [
+                    "répéter un bloc",
+                    "réagir à une erreur sans arrêter le programme",
+                    "accélérer le programme"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "débogage",
+                  "niveau": "application",
+                  "question": "x = 10\nprint('x vaut ' + x)\nCe programme lève une erreur. Quelle ligne le corrige ?",
+                  "choix": [
+                    "print('x vaut ' + int(x))",
+                    "print(x + 'x vaut ')",
+                    "print('x vaut ' + str(x))"
+                  ],
+                  "reponse": 2
                 }
               ]
             }
@@ -867,12 +1288,13 @@
             "date": "2027-04-09",
             "epreuve": {
               "type": "quiz",
-              "consigne": "5 questions sur les fichiers et les f-strings",
-              "critere_reussite": "4 bonnes réponses sur 5",
+              "consigne": "Réponds aux 4 questions, une par notion de l'étape.",
+              "critere_reussite": "4 bonnes réponses sur 4",
               "seuil": 0.8,
               "questions": [
                 {
                   "notion": "f-string",
+                  "niveau": "prediction",
                   "question": "nom = 'Ada'. Que vaut f'Salut {nom}' ?",
                   "choix": [
                     "'Salut Ada'",
@@ -883,6 +1305,7 @@
                 },
                 {
                   "notion": "écriture de fichier",
+                  "niveau": "comprehension",
                   "question": "Quel mode ouvre un fichier pour y écrire en effaçant son contenu ?",
                   "choix": [
                     "'r'",
@@ -893,6 +1316,7 @@
                 },
                 {
                   "notion": "écriture de fichier",
+                  "niveau": "comprehension",
                   "question": "Quel mode ajoute du texte à la fin d'un fichier existant ?",
                   "choix": [
                     "'a'",
@@ -903,6 +1327,7 @@
                 },
                 {
                   "notion": "open",
+                  "niveau": "comprehension",
                   "question": "Pourquoi écrire with open(...) as f: ?",
                   "choix": [
                     "le fichier est fermé automatiquement à la fin du bloc",
@@ -913,11 +1338,45 @@
                 },
                 {
                   "notion": "f-string",
+                  "niveau": "prediction",
                   "question": "x = 3.14159. Que vaut f'{x:.2f}' ?",
                   "choix": [
                     "'3.14'",
                     "'3.1'",
                     "'3.14159'"
+                  ],
+                  "reponse": 0
+                },
+                {
+                  "notion": "open",
+                  "niveau": "application",
+                  "question": "Quelle expression ouvre le fichier notes.txt en lecture ?",
+                  "choix": [
+                    "read('notes.txt')",
+                    "open('notes.txt', 'r')",
+                    "open('notes.txt', 'w')"
+                  ],
+                  "reponse": 1
+                },
+                {
+                  "notion": "lecture de fichier",
+                  "niveau": "comprehension",
+                  "question": "Quelle méthode lit tout le contenu d'un fichier ouvert, en une seule chaîne ?",
+                  "choix": [
+                    "f.readline()",
+                    "f.write()",
+                    "f.read()"
+                  ],
+                  "reponse": 2
+                },
+                {
+                  "notion": "lecture de fichier",
+                  "niveau": "application",
+                  "question": "Fichier ouvert dans f. Quelle ligne commence une boucle qui lit le fichier ligne par ligne ?",
+                  "choix": [
+                    "for ligne in f:",
+                    "for ligne in f.write():",
+                    "while f:"
                   ],
                   "reponse": 0
                 }

@@ -9,6 +9,11 @@
       "j'ai fait ma séance du jour. à toi.",
       "on est au même endroit sur « {etape} ». on garde le rythme, une séance aujourd'hui ?",
       "une séance aujourd'hui et on reste ensemble. tu la cales à quelle heure ?"
+    ],
+    "sobre": [
+      "séance du jour prévue sur « {etape} ».",
+      "rythme tenu sur « {etape} ». prochaine séance : aujourd'hui.",
+      "le plan prévoit une séance aujourd'hui."
     ]
   },
   "en_avance": {
@@ -21,6 +26,11 @@
       "{avance} d'avance. garde ce rythme, c'est lui qui paie.",
       "tu es devant de {avance}. reste régulier, l'épreuve arrive.",
       "bien joué pour l'avance. on continue sans relâcher."
+    ],
+    "sobre": [
+      "{avance} d'avance sur le plan.",
+      "en avance sur le plan, étape « {etape} ».",
+      "avance sur le plan. le rythme prévu reste le même."
     ]
   },
   "retard": {
@@ -33,6 +43,11 @@
       "{ecart} de retard. tu m'as dit que c'était pour {motivation}. on rattrape ce soir ?",
       "{ecart} d'écart entre nous. on en fait une aujourd'hui ?",
       "le plan n'avance pas tout seul : {ecart} à rattraper. on commence ce soir ?"
+    ],
+    "sobre": [
+      "{ecart} de retard sur le plan.",
+      "écart avec le plan : {ecart}. une séance aujourd'hui le réduit.",
+      "retard sur le plan, étape « {etape} »."
     ]
   },
   "attend": {
@@ -45,6 +60,11 @@
       "je t'attends au jalon {jalon} depuis {attente}. il te reste {restantes}. on les fait ?",
       "il te reste {restantes} avant le jalon {jalon}. je suis déjà là. on termine cette semaine ?",
       "le jalon {jalon} t'attend, moi aussi. {restantes} à faire. on s'y met aujourd'hui ?"
+    ],
+    "sobre": [
+      "jalon {jalon} : encore {restantes} avant l'épreuve.",
+      "il reste {restantes} dans « {etape} ».",
+      "le plan est au jalon {jalon}. il te reste {restantes}."
     ]
   },
   "absence": {
@@ -57,6 +77,11 @@
       "{jours} sans rien. ton objectif, lui, n'a pas bougé. on s'y remet aujourd'hui ?",
       "{jours} d'arrêt. tu voulais ça pour {motivation}. une séance aujourd'hui ?",
       "{jours} sans séance. on reprend ce soir, même une courte ?"
+    ],
+    "sobre": [
+      "{jours} sans séance. une séance courte suffit pour reprendre.",
+      "dernière activité il y a {jours}.",
+      "{jours} sans activité. 10 minutes suffisent pour reprendre."
     ]
   },
   "epreuve_disponible": {
@@ -69,6 +94,11 @@
       "séances terminées. l'épreuve du jalon {jalon} t'attend. aujourd'hui ?",
       "tu as tout fait pour « {etape} ». reste l'épreuve. on la passe ce soir ?",
       "l'épreuve est prête. on y va ?"
+    ],
+    "sobre": [
+      "épreuve du jalon {jalon} disponible.",
+      "séances de « {etape} » terminées. l'épreuve est disponible.",
+      "l'épreuve du jalon {jalon} peut être passée."
     ]
   },
   "epreuve_reussie": {
@@ -81,11 +111,16 @@
       "validé. on enchaîne ?",
       "jalon {jalon} réussi. garde cet élan pour la suite",
       "c'est fait. on attaque la suite demain ?"
+    ],
+    "sobre": [
+      "jalon {jalon} validé.",
+      "épreuve réussie. l'étape suivante est ouverte.",
+      "« {etape} » validée."
     ]
   },
   "epreuve_echouee": {
     "encourageant": [
-      "pas grave, moi aussi j'ai buté là-dessus. on revoit ça et on retente",
+      "pas grave, c'est souvent là que ça accroche. on revoit ça et on retente",
       "pas cette fois. on revoit « {notion} » et on y retourne",
       "ça arrive. une petite révision et on retente ensemble"
     ],
@@ -93,6 +128,11 @@
       "pas encore. on revoit « {notion} » et on retente demain ?",
       "le critère n'est pas atteint. on travaille « {notion} », puis on y retourne",
       "pas cette fois. une révision ciblée, puis on retente"
+    ],
+    "sobre": [
+      "critère non atteint. à revoir : « {notion} ».",
+      "pas encore validé. une révision de « {notion} », puis une nouvelle tentative.",
+      "épreuve non validée. la prochaine tentative aura d'autres questions."
     ]
   },
   "revision": {
@@ -105,18 +145,28 @@
       "« {notion} » : pas revu depuis {depuis}. 5 minutes ce soir ?",
       "révision du jour : « {notion} ». 5 minutes et c'est fait",
       "si on ne revoit pas « {notion} », ça s'efface. 5 minutes ?"
+    ],
+    "sobre": [
+      "révision due : « {notion} ».",
+      "« {notion} » : dernière révision il y a {depuis}.",
+      "5 minutes de révision sur « {notion} »."
     ]
   },
   "seance_difficile": {
     "encourageant": [
-      "la séance d'aujourd'hui m'a donné du fil à retordre. j'ai dû relire deux fois. et toi ?",
-      "j'ai bloqué un moment sur un exercice, puis ça a fini par passer",
-      "séance pas facile pour moi aujourd'hui. si c'est pareil pour toi, c'est normal"
+      "une séance de « {etape} » est souvent plus dure que les autres. si ça résiste, c'est normal",
+      "cette étape a souvent une séance qui accroche. relire le cours une fois de plus, ça aide",
+      "si un exercice bloque aujourd'hui, c'est attendu à ce stade. on le reprend tranquillement"
     ],
     "exigeant": [
-      "séance difficile pour moi aujourd'hui. j'ai refait l'exercice trois fois. ça passe en insistant",
-      "j'ai buté sur un exercice. j'ai relu le cours et je l'ai refait. c'est comme ça que ça rentre",
-      "pas simple aujourd'hui, mais j'ai fini la séance. toi aussi tu peux"
+      "une séance de « {etape} » est réputée dure. relis le cours et refais l'exercice, ça passe",
+      "un exercice qui résiste se travaille : relire, refaire. c'est comme ça que ça rentre",
+      "étape exigeante. garde le rythme, même si une séance accroche"
+    ],
+    "sobre": [
+      "une séance de « {etape} » est souvent jugée difficile. relire le cours aide.",
+      "cette étape contient souvent une séance plus dure que les autres.",
+      "si un exercice résiste, relire la ressource puis le refaire suffit souvent."
     ]
   },
   "replanification": {
@@ -129,6 +179,28 @@
       "à ce rythme, on arrive après ta date. on décale ou on allège ? à toi de trancher",
       "le plan ne tient plus. deux options : décaler les dates ou alléger le rythme. tu choisis ?",
       "il faut ajuster le plan. décaler ou alléger ?"
+    ],
+    "sobre": [
+      "le plan actuel semble trop serré. options : décaler les dates ou alléger le rythme.",
+      "au rythme actuel, l'arrivée dépasse la date visée. le plan peut être ajusté.",
+      "replanification possible : décaler les dates ou alléger le rythme."
+    ]
+  },
+  "replanification_date_fixe": {
+    "encourageant": [
+      "ta date ne bouge pas. pour la tenir, il faudrait {rythme} par semaine. on essaie ?",
+      "le plan est serré pour ta date. avec {rythme} par semaine, on y arrive. ça te va ?",
+      "pour arriver à temps, on peut ajouter un peu de travail chaque semaine. on en parle ?"
+    ],
+    "exigeant": [
+      "ta date est fixe. il faut passer à {rythme} par semaine. on s'y met ?",
+      "pour tenir la date : {rythme} par semaine. tu valides ?",
+      "la date ne recule pas. on intensifie le rythme ?"
+    ],
+    "sobre": [
+      "la date est fixe. pour la tenir : {rythme} par semaine.",
+      "rythme nécessaire pour tenir la date : {rythme} par semaine.",
+      "le plan peut passer à un rythme plus soutenu pour tenir la date."
     ]
   }
 }

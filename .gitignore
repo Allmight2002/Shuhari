@@ -1,3 +1,6 @@
 node_modules/
 coverage/
 *.log
+dist/
+# Données réelles des testeurs : elles restent sur l'ordinateur de l'animateur.
+oz-donnees/
