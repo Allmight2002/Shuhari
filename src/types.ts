@@ -157,6 +157,8 @@ export interface Reglages {
   registre?: Registre;
   /** Plage horaire des messages, « HH:MM ». Si debut > fin, la plage passe minuit. */
   plage: { debut: string; fin: string };
+  /** Heure d'envoi des notifications, « HH:MM », dans la plage. Début de la plage par défaut. */
+  heureEnvoi?: string;
   /** Motivation donnée au diagnostic ; utilisée par certains messages exigeants. */
   motivation?: string;
 }

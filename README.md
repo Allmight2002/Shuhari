@@ -2,7 +2,7 @@
 
 Shuhari (守破離) recrée autour d'un objectif personnel le cadre qu'offre une formation : un programme, un rythme, des échéances, des épreuves et un compagnon qui avance avec l'utilisateur.
 
-Ce dépôt contient le **lot 1** et la **partie A du lot 1 bis** : le moteur de progression, en TypeScript, sans dépendance, qui tourne entièrement sur l'appareil. L'IA ne sert qu'une fois, pour découper l'objectif en plan (lot 3). Ici, le plan est écrit à la main.
+Ce dépôt contient le **lot 1** et le **lot 1 bis** : le moteur de progression, en TypeScript, sans dépendance, qui tourne entièrement sur l'appareil. L'IA ne sert qu'une fois, pour découper l'objectif en plan (lot 3). Ici, le plan est écrit à la main.
 
 ## Commandes
 
@@ -22,7 +22,7 @@ npm run oz         # outil du test Magicien d'Oz (aide sans argument)
 | `data/plan-python-debutant.json` | Plan écrit à la main : Python pour débutant complet, 5 compétences, 12 étapes, 43 séances, du 4 janvier au 17 avril 2027 ; 62 questions d'épreuve et 10 + 10 questions d'évaluation de départ et finale. |
 | `data/messages-fr.json` | Messages du compagnon : 12 situations × 3 formulations, dans 2 tons pour le personnage et 1 registre sobre. |
 | `outils/oz/` | Outil du test Magicien d'Oz (voir plus bas). |
-| `tests/` | 263 tests automatisés, dont un parcours complet et 40 parcours aléatoires. |
+| `tests/` | 283 tests automatisés, dont un parcours complet et 40 parcours aléatoires. |
 | `docs/regles-et-tests.md` | Chaque règle de gestion et les tests qui la couvrent. |
 
 ## Le moteur en bref
@@ -49,6 +49,8 @@ const message = choisirMessageDuJour(suivi.valeur, reglages, "2027-01-07T09:00",
 | `revisions.ts` | Répétition espacée à intervalles fixes (1, 3, 7, 14, 30, 60 jours) à partir des notions des jalons validés. |
 | `replanification.ts` | Date souple : décaler les dates ou alléger le rythme. Date fixe : intensifier, avec le rythme nécessaire. Sans IA. |
 | `messages.ts` | Choix du message du jour : priorité, fréquence, plage horaire, ton, formulations. |
+| `notifications.ts` | File des messages des 7 prochains jours, à programmer sur le téléphone et à recalculer à chaque ouverture. |
+| `sauvegarde.ts` | Export du journal en JSON et import vérifié, pour changer de téléphone sans perdre le parcours. |
 | `seuils.ts` | Tous les seuils des règles (2 séances, 4 jours, 7 jours…), à ajuster après les tests utilisateurs. |
 
 Les fonctions ne modifient jamais leurs arguments et renvoient une erreur explicite plutôt que d'écrire un état partiel.

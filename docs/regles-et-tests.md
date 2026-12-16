@@ -9,6 +9,7 @@ Légende de la colonne « Origine » :
 
 - **CdC** : règle écrite dans le cahier des charges ;
 - **Interprétation** : le cahier des charges laisse un choix ; celui retenu est à valider ;
+- **validé** : choix d'interprétation validé le 16 décembre 2026 ;
 - **Ajout** : règle absente du cahier des charges, ajoutée pour un défaut constaté en test ;
 - **Revue n** : décision n de l'onglet « Revue critique ».
 
@@ -32,7 +33,7 @@ Légende de la colonne « Origine » :
 | Le critère de réussite est fixé dans le plan, avant le début. | CdC | V6 |
 | Quiz : réussi si bonnes réponses ≥ seuil × questions posées, arrondi au supérieur ; seuil de 80 % par défaut, ou champ `seuil` du plan. | Ajout au format (`seuil`) | P1, V7 |
 | Chaque tentative de quiz pose une question par notion de l'étape ; la tentative k pose la question k modulo n de la notion. Avec 2 questions par notion au moins, deux tentatives successives n'ont aucune question en commun. | Revue 16 (une question par notion : interprétation) | P1, A4, OZ2 |
-| Avec une question par notion et 3 ou 4 notions, le seuil de 80 % exige toutes les bonnes réponses : chaque notion doit être sue. | Interprétation, à valider | P1 |
+| Avec une question par notion et 3 ou 4 notions, le seuil de 80 % exige toutes les bonnes réponses : chaque notion doit être sue. | Interprétation, validé | P1 |
 | La réponse doit avoir le type de l'épreuve et une réponse par question posée ; sinon refus sans rien écrire. | Ajout | A4 |
 | Programme à sortie attendue : comparaison exacte après normalisation des fins de ligne, des espaces en fin de ligne et des lignes vides finales. | CdC (normalisation : interprétation) | P2 |
 | Épreuves « mesure » et « production » : auto-évaluation face au critère en V1. | Interprétation | P3 |
@@ -42,7 +43,7 @@ Légende de la colonne « Origine » :
 
 | Règle | Origine | Tests |
 |---|---|---|
-| Évaluation de départ facultative, une seule fois, avant la première séance déclarée. | Revue 18 (moment : interprétation) | EV1 |
+| Évaluation de départ facultative, une seule fois, avant la première séance déclarée. | Revue 18 (moment : interprétation, validé) | EV1 |
 | Évaluation finale, une seule fois, quand tous les jalons sont validés. | Revue 19 | EV2 |
 | Une évaluation ne valide aucun jalon, ne déplace personne et ne compte pas comme activité ; c'est une réaction (elle remet à zéro le compteur de messages sans réponse). | Interprétation | EV1 |
 | Bilan : scores de départ et de fin, et comparaison notion par notion, les questions d'une même notion appariées dans l'ordre. | Revue 19 | EV3, OZ2 |
@@ -92,12 +93,29 @@ Légende de la colonne « Origine » :
 | Pas de relance « ensemble » ou « en avance » le jour où une séance est déjà déclarée. | Interprétation | M5 |
 | Au plus une fois par étape, le compagnon signale qu'une séance est souvent difficile, sans prétendre l'avoir vécue ; sa position ne change pas. | CdC, revue 21 | M6 |
 | Le compagnon ne prétend jamais avoir vécu une expérience ou une difficulté (« moi aussi j'ai buté »…). | Revue 21 | M11 |
-| Registre sobre : une série unique de formulations factuelles, sans première personne ; même choix de clé que le personnage. | Revue 5 (une seule série : interprétation, à valider) | M11, M13, OZ3 |
+| Registre sobre : une série unique de formulations factuelles, sans première personne ; même choix de clé que le personnage. | Revue 5 (une seule série : interprétation, validé) | M11, M13, OZ3 |
 | Date fixe : la proposition de replanification annonce le rythme nécessaire pour tenir la date. | Revue 6 | M12, OZ3 |
 | Plusieurs formulations par état, jamais la même deux fois de suite ; une formulation dont une variable manque est sautée. | CdC | M7 |
 | Ton choisi par l'utilisateur ; après 14 jours d'absence, ton encourageant quel que soit le réglage. | CdC | M8, S2 |
 | Réaction du compagnon après une épreuve, réussie ou échouée (avec la notion à revoir). | CdC | M9 |
 | Banque de messages : registre familier, minuscule en tête, aucun point d'exclamation, pas de série perdue, d'urgence ni de culpabilisation, formulations neutres en genre, aucun mot propre à un thème, variables disponibles. | CdC (neutralité et thèmes : ajout) | M10, M11 |
+
+## File de notifications
+
+| Règle | Origine | Tests |
+|---|---|---|
+| Les messages des 7 prochains jours sont calculés à l'avance, en supposant que l'utilisateur ne fait rien d'ici là, et recalculés à chaque ouverture. | Revue 7 | NT1, NT2 |
+| La file applique les règles des messages : un par jour au plus, ralentissement après 3 messages sans réaction, rotation des formulations ; elle donne les mêmes messages qu'un envoi jour par jour. | Revue 7 | NT1 |
+| Heure d'envoi choisie dans les réglages si elle est dans la plage, sinon le début de la plage. Aujourd'hui compte seulement si l'heure d'envoi n'est pas passée et qu'aucun message n'est déjà parti. | Interprétation | NT2 |
+| À l'ouverture, les notifications parties depuis la dernière ouverture sont notées dans le journal, une seule fois, dans l'ordre ; celles antérieures au dernier événement avaient été annulées et ne sont pas notées. | Interprétation | NT3 |
+
+## Export et import du journal
+
+| Règle | Origine | Tests |
+|---|---|---|
+| L'export contient le plan en cours (replanifications appliquées), la date de départ, le journal et les réglages, avec un format et une version. | Revue 14, 20 | IM1 |
+| L'import restitue exactement le suivi et les réglages ; l'état recalculé est le même. | Revue 20 | IM1 |
+| Un fichier illisible, d'un autre format ou d'une autre version, un plan invalide pour le catalogue, un événement mal formé, hors d'ordre ou avant le départ, des réglages invalides : refusés, avec la liste des erreurs ; rien n'est remplacé. | Revue 20 | IM2 |
 
 ## Données et format
 
@@ -124,9 +142,9 @@ Légende de la colonne « Origine » :
 | Le rapport du jour donne le message à envoyer, les questions d'épreuve de la tentative en cours, les évaluations disponibles, une question de révision et la replanification proposée ; le message n'est noté qu'avec `--noter`. | Revue 15 | OZ3 |
 | Le plan daté du testeur liste les étapes, les jalons et les séances numérotées. | Revue 15 | OZ4 |
 
-## Hors du lot 1 bis, partie A
+## Hors du lot 1 bis
 
-- La file de notifications calculée à l'avance et l'import du journal : lot 1 bis, partie B.
+- La programmation réelle des notifications sur le téléphone et le bouton d'import : lot 2, avec l'interface.
 - Le bilan de compétence (texte affiché à chaque soleil) : lot 2, avec l'interface.
 - La correction des épreuves « production » par l'IA : plus tard.
 - FSRS à la place des intervalles fixes (F32, plus tard) : le module `revisions.ts` peut être remplacé sans toucher au reste.
