@@ -34,6 +34,16 @@ Applications balayées des récentes, sans démarrage automatique ni levée des 
 
 Conclusion provisoire : seul Expo sait traiter une réponse application fermée sans l'ouvrir. La livraison application fermée reste irrégulière sur MIUI sans réglage ; essai suivant avec démarrage automatique et sans restriction de batterie.
 
+## Troisième essai (16 décembre 2026, batterie sans restriction, sans démarrage automatique)
+
+Batterie réglée sur « Aucune restriction », démarrage automatique non activé, applications fermées :
+
+- Les deux notifications « Point du jour » arrivent à l'heure, avec les trois libellés lisibles en entier.
+- **Capacitor** : le bouton « Demain » est enregistré, mais l'application s'ouvre (état : à l'écran). La notification devient « Noté ».
+- **Expo** : la réponse écrite « Je retiens » est enregistrée **par la tâche en arrière-plan, application fermée et non ouverte** (état : background).
+
+**Choix : Expo.** Lui seul permet de répondre depuis la notification sans ouvrir l'application (décision 9). À l'installation, l'application guidera vers le réglage de batterie « Aucune restriction ».
+
 ## Ce que dit déjà le code
 
 - **Capacitor** (`@capacitor/local-notifications` 9) : chaque bouton d'action ouvre l'application (`PendingIntent.getActivity`). La réponse est enregistrée, mais l'application passe au premier plan. Répondre sans ouvrir demanderait du code natif Android en plus.
