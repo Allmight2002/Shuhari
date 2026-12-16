@@ -3,6 +3,7 @@ import type { DateJour } from '../../src/index.js';
 import { Epreuve } from './cartes/Epreuve';
 import { Revision } from './cartes/Revision';
 import { Seance } from './cartes/Seance';
+import { Retard } from './cartes/Retard';
 import type { Parcours, VueDuJour } from './parcours';
 
 /**
@@ -33,4 +34,5 @@ export const CARTES: readonly Carte[] = [
   // Lots suivants : une entrée par ligne, ajoutée à la fin.
   { id: 'epreuve', Composant: Epreuve },
   { id: 'revision', Composant: Revision },
+  { id: 'retard', Composant: Retard },
 ];
