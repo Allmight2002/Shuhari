@@ -97,7 +97,23 @@ describe("A4 · passage d'épreuve", () => {
       0,
     ]);
     expect(apres.epreuveDisponible).toBe(true);
-    expect(ok(passerEpreuve(r.suivi, "2027-01-04T19:00", bonneReponse(etape))).evaluation.reussie).toBe(true);
+    expect(ok(passerEpreuve(r.suivi, "2027-01-04T19:00", bonneReponse(etape, 1))).evaluation.reussie).toBe(true);
+  });
+  it("la nouvelle tentative pose d'autres questions : les bonnes réponses de la première ne suffisent plus", () => {
+    const s = avancer(suiviTest(), "2027-01-02T19:00", "2027-01-03T19:00");
+    const etape = etapeCourante(s, "2027-01-03");
+    const r = ok(passerEpreuve(s, "2027-01-03T20:00", mauvaiseReponse(etape, 0)));
+    expect(ok(passerEpreuve(r.suivi, "2027-01-04T19:00", bonneReponse(etape, 0))).evaluation.reussie).toBe(false);
+  });
+  it("refusée sans rien écrire si le nombre de réponses ou le type ne correspond pas à l'épreuve", () => {
+    const s = avancer(suiviTest(), "2027-01-02T19:00", "2027-01-03T19:00");
+    for (const reponse of [
+      { type: "quiz" as const, reponses: [0] },
+      { type: "quiz" as const, reponses: [0, 2, 1] },
+      { type: "auto" as const, reussie: true },
+    ]) {
+      expect(passerEpreuve(s, "2027-01-03T20:00", reponse)).toEqual({ ok: false, erreur: "reponses_invalides" });
+    }
   });
 });
 

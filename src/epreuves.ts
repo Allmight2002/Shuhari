@@ -1,5 +1,5 @@
 import { SEUILS } from "./seuils.js";
-import type { Etape } from "./types.js";
+import type { Etape, QuestionQuiz, Suivi } from "./types.js";
 
 /**
  * Réponse de l'utilisateur à une épreuve :
@@ -32,16 +32,40 @@ export function normaliserSortie(sortie: string): string {
     .replace(/^\n+|\n+$/g, "");
 }
 
+/** Numéro de la prochaine tentative sur une étape, à partir de 0 : le nombre de tentatives déjà passées. */
+export function numeroTentative(suivi: Suivi, indexEtape: number): number {
+  return suivi.journal.filter((e) => e.type === "epreuve" && e.etape === indexEtape).length;
+}
+
 /**
- * Évalue une tentative selon le critère fixé dans le plan, avant le début.
+ * Questions posées à la tentative `tentative` (à partir de 0) d'un quiz : une
+ * question par notion, dans l'ordre des notions de l'étape. Pour une notion
+ * qui a n questions dans la banque, la tentative k pose sa question k modulo n :
+ * avec au moins 2 questions par notion, deux tentatives successives n'ont
+ * aucune question en commun. Liste vide si l'épreuve n'est pas un quiz.
+ */
+export function questionsDeTentative(etape: Etape, tentative: number): QuestionQuiz[] {
+  const banque = etape.jalon.epreuve.questions ?? [];
+  const posees: QuestionQuiz[] = [];
+  for (const notion of etape.notions) {
+    const candidates = banque.filter((q) => q.notion === notion);
+    const q = candidates[tentative % Math.max(1, candidates.length)];
+    if (q) posees.push(q);
+  }
+  return posees;
+}
+
+/**
+ * Évalue une tentative selon le critère fixé dans le plan, avant le début. Pour
+ * un quiz, les réponses suivent l'ordre de `questionsDeTentative(etape, tentative)`.
  * Une erreur de programmation (réponse d'un autre type que l'épreuve) lève une exception.
  */
-export function evaluerEpreuve(etape: Etape, reponse: ReponseEpreuve): Evaluation {
+export function evaluerEpreuve(etape: Etape, reponse: ReponseEpreuve, tentative = 0): Evaluation {
   const epreuve = etape.jalon.epreuve;
 
   if (epreuve.type === "quiz") {
     if (reponse.type !== "quiz") throw new Error("Réponse de quiz attendue");
-    const questions = epreuve.questions ?? [];
+    const questions = questionsDeTentative(etape, tentative);
     if (reponse.reponses.length !== questions.length) {
       throw new Error(`${questions.length} réponses attendues, ${reponse.reponses.length} reçues`);
     }

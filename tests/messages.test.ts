@@ -282,8 +282,11 @@ const CLES: CleMessage[] = [
   "revision",
   "seance_difficile",
   "replanification",
+  "replanification_date_fixe",
 ];
 const TONS: Ton[] = ["encourageant", "exigeant"];
+/** Les deux tons du personnage, puis la série unique du registre sobre. */
+const COLONNES = [...TONS, "sobre"] as const;
 const BASE = ["etape", "jalon", "restantes", "jours"];
 /** Variables toujours disponibles dans la situation de chaque clé. */
 const GARANTIES: Record<CleMessage, string[]> = {
@@ -298,6 +301,8 @@ const GARANTIES: Record<CleMessage, string[]> = {
   revision: ["notion", "depuis"],
   seance_difficile: BASE,
   replanification: BASE,
+  // Le rythme nécessaire manque seulement si toutes les séances sont faites : l'épreuve passe alors avant.
+  replanification_date_fixe: [...BASE, "rythme"],
 };
 /** Variables possibles, selon la situation. */
 const POSSIBLES: Record<CleMessage, string[]> = {
@@ -312,6 +317,7 @@ const POSSIBLES: Record<CleMessage, string[]> = {
   revision: [...BASE, "notion", "depuis", "motivation"],
   seance_difficile: [...BASE, "motivation"],
   replanification: [...BASE, "attente", "motivation"],
+  replanification_date_fixe: [...BASE, "attente", "rythme", "motivation"],
 };
 const INTERDITS = [
   /\bsérie\b/,
@@ -327,6 +333,14 @@ const INTERDITS = [
   // Mots propres à un thème : le moteur est commun à tous les thèmes.
   /galaxie|planète|soleil|étoile|mage|chevalier/,
 ];
+/** Vécu inventé : le compagnon est le soi idéal, il ne raconte pas de difficulté qu'il aurait eue. */
+const VECU = [
+  /moi aussi,? (j'|je )|pour moi|m'a donné|m'a pris/,
+  /\bj'ai (buté|bloqué|galéré|eu du mal|dû|refait|relu|eu peur|douté|hésité|ramé)/,
+  /\bje (bloque|bute|galère|n'y arrive|n'arrive)/,
+];
+/** Première personne, interdite dans le registre sobre. */
+const PREMIERE_PERSONNE = /(^|[\s«(])(je|j'|me|m'|moi|mon|ma|mes|nous|on|notre|nos)(?=[\s',.?»]|$)/i;
 /** « je suis » ou « tu es » suivi d'un adjectif ou participe qui s'accorde : les personnages sont de genres différents. */
 const GENRE =
   /\b(je suis|tu es|t'es)\s+((déjà|encore|un peu|pas|toujours|bien|trop)\s+)*(arrivée?|prête?|contente?|fatiguée?|restée?|allée?|venue?|bloquée?|perdue?|partie?|seule?|déçue?|fière?|fier|motivée?|désolée?|sûre?|heureux|heureuse|lente?|prêts?)(?=[\s.,;:?»]|$)/;
@@ -334,12 +348,14 @@ const GENRE =
 const variablesDe = (modele: string) => [...modele.matchAll(/\{(\w+)\}/g)].map((x) => x[1]!);
 
 describe("M11 · banque de messages", () => {
-  it("chaque clé a au moins 3 formulations dans chaque ton", () => {
+  it("chaque clé a au moins 3 formulations dans chaque ton et dans le registre sobre", () => {
     expect(Object.keys(TEXTES).sort()).toEqual([...CLES].sort());
-    for (const cle of CLES) for (const ton of TONS) expect(TEXTES[cle][ton].length, `${cle}/${ton}`).toBeGreaterThanOrEqual(3);
+    for (const cle of CLES) {
+      for (const ton of COLONNES) expect(TEXTES[cle][ton].length, `${cle}/${ton}`).toBeGreaterThanOrEqual(3);
+    }
   });
 
-  const tous = CLES.flatMap((cle) => TONS.flatMap((ton) => TEXTES[cle][ton].map((texte) => ({ cle, ton, texte }))));
+  const tous = CLES.flatMap((cle) => COLONNES.flatMap((ton) => TEXTES[cle][ton].map((texte) => ({ cle, ton, texte }))));
 
   it("registre familier : minuscule en tête, aucun point d'exclamation, phrases courtes", () => {
     for (const { cle, ton, texte } of tous) {
@@ -367,9 +383,23 @@ describe("M11 · banque de messages", () => {
     }
   });
 
+  it("le compagnon ne prétend jamais avoir vécu une expérience ou une difficulté", () => {
+    for (const { cle, ton, texte } of tous) {
+      for (const motif of VECU) expect(texte.toLowerCase(), `${cle}/${ton} : ${texte}`).not.toMatch(motif);
+    }
+    expect("pas grave, moi aussi j'ai buté là-dessus").toMatch(VECU[0]!); // le contrôle détecte bien un vécu inventé
+  });
+
+  it("registre sobre : factuel, sans première personne", () => {
+    for (const cle of CLES) {
+      for (const texte of TEXTES[cle].sobre) expect(texte, `${cle}/sobre`).not.toMatch(PREMIERE_PERSONNE);
+    }
+    expect("je t'attends au jalon").toMatch(PREMIERE_PERSONNE);
+  });
+
   it("au moins 2 formulations par clé et par ton n'ont besoin que des variables toujours disponibles", () => {
     for (const cle of CLES) {
-      for (const ton of TONS) {
+      for (const ton of COLONNES) {
         const sures = TEXTES[cle][ton].filter((t) => variablesDe(t).every((v) => GARANTIES[cle].includes(v)));
         expect(sures.length, `${cle}/${ton}`).toBeGreaterThanOrEqual(2);
       }

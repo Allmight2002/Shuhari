@@ -2,20 +2,23 @@ import { type DateJour, type Instant, ecartJours, estHeureValide, heureDe, jourD
 import { type Etat, calculerEtat } from "./etat.js";
 import { estReaction } from "./journal.js";
 import { indexerEtapes } from "./plan.js";
+import { rythmeNecessaire } from "./replanification.js";
 import { revisionsDues } from "./revisions.js";
 import { SEUILS } from "./seuils.js";
-import type { CleMessage, Reglages, Suivi, Ton } from "./types.js";
+import type { CleMessage, Registre, Reglages, Suivi, Ton } from "./types.js";
 
 /**
  * Choix des messages du compagnon. Les textes sont externalisés (fichier de
  * messages par langue) : le moteur choisit une clé, un ton et une formulation,
- * puis remplit les variables entre accolades.
+ * puis remplit les variables entre accolades. Le registre sobre (repère en
+ * cercle) a une seule série de formulations, factuelles, sans « je ».
  */
-export type TextesMessages = Record<CleMessage, Record<Ton, string[]>>;
+export type TextesMessages = Record<CleMessage, Record<Ton | "sobre", string[]>>;
 
 export interface MessageChoisi {
   cle: CleMessage;
   ton: Ton;
+  registre: Registre;
   variante: number;
   texte: string;
 }
@@ -64,17 +67,18 @@ function formuler(
   suivi: Suivi,
   cle: CleMessage,
   ton: Ton,
+  registre: Registre,
   variables: Variables,
   textes: TextesMessages,
 ): MessageChoisi | null {
-  const modeles = textes[cle][ton];
+  const modeles = textes[cle][registre === "sobre" ? "sobre" : ton];
   const derniere = [...suivi.journal].reverse().find((e) => e.type === "message" && e.cle === cle);
   const precedente = derniere?.type === "message" ? derniere.variante : -1;
   for (let pas = 1; pas <= modeles.length; pas += 1) {
     const variante = (precedente + pas) % modeles.length;
     if (variante === precedente && modeles.length > 1) continue;
     const texte = remplir(modeles[variante] ?? "", variables);
-    if (texte !== null) return { cle, ton, variante, texte };
+    if (texte !== null) return { cle, ton, registre, variante, texte };
   }
   return null;
 }
@@ -93,7 +97,7 @@ function variablesDeBase(etat: Etat, reglages: Reglages): Variables {
   return v;
 }
 
-/** Le compagnon peut raconter une séance difficile au plus une fois par étape. */
+/** Le compagnon peut signaler une séance difficile au plus une fois par étape, sans prétendre l'avoir vécue. */
 function seanceDifficilePossible(suivi: Suivi, etat: Etat): boolean {
   if (!etat.etapeCourante || etat.seancesCompagnon <= etat.etapeCourante.debut) return false;
   const debutEtape = [...suivi.journal].reverse().find((e) => e.type === "epreuve" && e.reussie)?.quand ?? "";
@@ -132,14 +136,20 @@ export function choisirMessageDuJour(
   const etat = calculerEtat(suivi, aujourdhui);
   if (etat.termine) return null;
   const ton = tonEffectif(reglages, etat);
+  const registre = reglages.registre ?? "personnage";
   const v = variablesDeBase(etat, reglages);
   const essayer = (cle: CleMessage, extra: Variables = {}) =>
-    formuler(suivi, cle, ton, { ...v, ...extra }, textes);
+    formuler(suivi, cle, ton, registre, { ...v, ...extra }, textes);
+  const proposerReplanification = () => {
+    if (suivi.plan.echeance !== "fixe") return essayer("replanification");
+    const rythme = rythmeNecessaire(suivi, aujourdhui);
+    return essayer("replanification_date_fixe", rythme ? { rythme: pluriel(rythme.seancesParSemaine, "séance") } : {});
+  };
 
   const candidats: (() => MessageChoisi | null)[] = [
     () => (etat.situation === "epreuve_disponible" ? essayer("epreuve_disponible") : null),
     () => (etat.situation === "absence" ? essayer("absence") : null),
-    () => (etat.replanificationProposee ? essayer("replanification") : null),
+    () => (etat.replanificationProposee ? proposerReplanification() : null),
     () => (etat.situation === "attend" ? essayer("attend") : null),
     () => (etat.situation === "retard" ? essayer("retard") : null),
     () => {
@@ -190,6 +200,7 @@ export function messageApresEpreuve(
     suivi,
     tentative.reussie ? "epreuve_reussie" : "epreuve_echouee",
     tonEffectif(reglages, etat),
+    reglages.registre ?? "personnage",
     variables,
     textes,
   );

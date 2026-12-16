@@ -6,9 +6,13 @@ import type { DateJour, Instant } from "./dates.js";
 
 export type TypeEpreuve = "quiz" | "sortie" | "mesure" | "production";
 
+/** Niveau d'une question : comprendre une notion, prédire un résultat, ou appliquer la notion. */
+export type NiveauQuestion = "comprehension" | "prediction" | "application";
+
 export interface QuestionQuiz {
   /** Notion vérifiée ; doit figurer dans les notions de l'étape. */
   notion: string;
+  niveau: NiveauQuestion;
   question: string;
   choix: string[];
   /** Index de la bonne réponse dans `choix`. */
@@ -22,7 +26,10 @@ export interface Epreuve {
   critere_reussite: string;
   /** Quiz seulement : part de bonnes réponses exigée, entre 0 et 1 (0,8 par défaut). */
   seuil?: number;
-  /** Quiz seulement. */
+  /**
+   * Quiz seulement : la banque de l'épreuve, au moins 2 questions par notion.
+   * Chaque tentative pose une question par notion, différente de la tentative précédente.
+   */
   questions?: QuestionQuiz[];
   /** Épreuve « sortie » seulement : sortie exacte attendue du programme. */
   sortie_attendue?: string;
@@ -58,6 +65,17 @@ export interface Plan {
   objectif: string;
   date_cible: DateJour;
   rythme: { seances_par_semaine: number };
+  /**
+   * « fixe » : la date visée ne peut pas reculer (examen, concours) ; la
+   * replanification propose d'intensifier le rythme. « souple » (par défaut) :
+   * décaler les dates ou alléger le rythme.
+   */
+  echeance?: "fixe" | "souple";
+  /**
+   * Évaluation de départ, facultative pour l'utilisateur, et évaluation finale :
+   * au plus 10 questions chacune, sur les mêmes notions, avec des questions différentes.
+   */
+  evaluation?: { depart: QuestionQuiz[]; finale: QuestionQuiz[] };
   competences: Competence[];
 }
 
@@ -96,9 +114,15 @@ export type CleMessage =
   | "epreuve_echouee"
   | "revision"
   | "seance_difficile"
-  | "replanification";
+  | "replanification"
+  | "replanification_date_fixe";
 
 export type Ton = "encourageant" | "exigeant";
+
+/** « personnage » : le compagnon parle à la première personne ; « sobre » : repère en cercle, messages factuels. */
+export type Registre = "personnage" | "sobre";
+
+export type MomentEvaluation = "depart" | "finale";
 
 export type Evenement =
   /** L'utilisateur déclare la séance suivante du plan (« J'ai avancé »). */
@@ -106,13 +130,18 @@ export type Evenement =
   /** Tentative d'épreuve sur l'étape `etape` (index global, à partir de 0). */
   | { type: "epreuve"; quand: Instant; etape: number; reussie: boolean }
   | { type: "revision"; quand: Instant; notion: string; reussie: boolean }
+  /** Évaluation de départ ou finale : le résultat de chaque question, dans l'ordre du plan. */
+  | { type: "evaluation"; quand: Instant; moment: MomentEvaluation; resultats: boolean[] }
   | { type: "message"; quand: Instant; cle: CleMessage; variante: number }
   /** L'utilisateur accepte une replanification ; le plan du suivi est remplacé par le plan replanifié. */
   | { type: "replanification"; quand: Instant; option: OptionReplanification; valeur: number }
   | { type: "replanification_refusee"; quand: Instant };
 
-/** « decaler » : valeur = jours de décalage ; « alleger » : valeur = séances par semaine. */
-export type OptionReplanification = "decaler" | "alleger";
+/**
+ * « decaler » : valeur = jours de décalage ; « alleger » et « intensifier » :
+ * valeur = séances par semaine.
+ */
+export type OptionReplanification = "decaler" | "alleger" | "intensifier";
 
 export interface Suivi {
   plan: Plan;
@@ -124,6 +153,8 @@ export interface Suivi {
 
 export interface Reglages {
   ton: Ton;
+  /** « personnage » par défaut. */
+  registre?: Registre;
   /** Plage horaire des messages, « HH:MM ». Si debut > fin, la plage passe minuit. */
   plage: { debut: string; fin: string };
   /** Motivation donnée au diagnostic ; utilisée par certains messages exigeants. */

@@ -11,6 +11,13 @@ import type { EntreeCatalogue, Plan, Resultat } from "./types.js";
 
 const TYPES_EPREUVE = ["quiz", "sortie", "mesure", "production"] as const;
 const TYPES_RESSOURCE = ["cours", "exercices", "interactif"] as const;
+const NIVEAUX = ["comprehension", "prediction", "application"] as const;
+/** Une question se répond depuis une notification : Android affiche 3 boutons au plus. */
+export const CHOIX_MAX = 3;
+/** Questions par notion dans la banque d'un quiz, pour qu'une nouvelle tentative pose d'autres questions. */
+export const QUESTIONS_PAR_NOTION_MIN = 2;
+/** Questions d'une évaluation de départ ou finale. */
+export const QUESTIONS_EVALUATION_MAX = 10;
 
 type Objet = Record<string, unknown>;
 
@@ -63,6 +70,9 @@ export function validerPlan(
   if (!estObjet(rythme) || !estEntier(rythme["seances_par_semaine"], 1, 14)) {
     e.ajouter("plan.rythme.seances_par_semaine", "entier entre 1 et 14 attendu");
   }
+  if (p["echeance"] !== undefined && p["echeance"] !== "fixe" && p["echeance"] !== "souple") {
+    e.ajouter("plan.echeance", "« fixe » ou « souple » attendu");
+  }
 
   const competences = p["competences"];
   if (!Array.isArray(competences) || competences.length === 0) {
@@ -74,6 +84,7 @@ export function validerPlan(
   const ressourcesVues = new Map<string, number>(); // id -> ordre de première apparition
   const placements: { id: string; ordre: number; chemin: string }[] = [];
   let ordreSeance = 0;
+  const toutesNotions: unknown[] = [];
 
   competences.forEach((c, ic) => {
     const cc = `competences[${ic}]`;
@@ -89,6 +100,7 @@ export function validerPlan(
       e.texte(et, "titre", ce);
       e.listeTextes(et, "notions", ce);
       const notions = Array.isArray(et["notions"]) ? (et["notions"] as unknown[]) : [];
+      toutesNotions.push(...notions);
 
       const seances = et["seances"];
       if (!Array.isArray(seances) || seances.length === 0) {
@@ -130,6 +142,8 @@ export function validerPlan(
     });
   });
 
+  validerEvaluation(p["evaluation"], toutesNotions, e);
+
   for (const { id, ordre, chemin } of placements) {
     for (const requis of prerequis.get(id) ?? []) {
       const vu = ressourcesVues.get(requis);
@@ -156,20 +170,13 @@ function validerEpreuve(ep: unknown, chemin: string, notions: unknown[], e: Erre
     if (!Array.isArray(questions) || questions.length === 0) {
       e.ajouter(`${chemin}.questions`, "liste non vide attendue pour un quiz");
     } else {
-      questions.forEach((q, iq) => {
-        const cq = `${chemin}.questions[${iq}]`;
-        if (!estObjet(q)) return e.ajouter(cq, "objet attendu");
-        e.texte(q, "question", cq);
-        if (!estTexte(q["notion"]) || !notions.includes(q["notion"])) {
-          e.ajouter(`${cq}.notion`, "doit être une des notions de l'étape");
+      questions.forEach((q, iq) => validerQuestion(q, `${chemin}.questions[${iq}]`, notions, e));
+      for (const notion of notions) {
+        const n = questions.filter((q) => estObjet(q) && q["notion"] === notion).length;
+        if (n < QUESTIONS_PAR_NOTION_MIN) {
+          e.ajouter(`${chemin}.questions`, `au moins ${QUESTIONS_PAR_NOTION_MIN} questions attendues pour « ${String(notion)} »`);
         }
-        const choix = q["choix"];
-        if (!Array.isArray(choix) || choix.length < 2 || !choix.every(estTexte)) {
-          e.ajouter(`${cq}.choix`, "au moins deux textes attendus");
-        } else if (!estEntier(q["reponse"], 0, choix.length - 1)) {
-          e.ajouter(`${cq}.reponse`, "index d'un des choix attendu");
-        }
-      });
+      }
     }
     const seuil = ep["seuil"];
     if (seuil !== undefined && !(typeof seuil === "number" && seuil > 0 && seuil <= 1)) {
@@ -237,4 +244,55 @@ export function validerPlanAvecCatalogue(donnees: unknown, catalogue: readonly E
     new Set(catalogue.map((x) => x.id)),
     new Map(catalogue.map((x) => [x.id, x.prerequis])),
   );
+}
+
+function validerQuestion(q: unknown, cq: string, notions: unknown[], e: Erreurs): void {
+  if (!estObjet(q)) return e.ajouter(cq, "objet attendu");
+  e.texte(q, "question", cq);
+  if (!estTexte(q["notion"]) || !notions.includes(q["notion"])) {
+    e.ajouter(`${cq}.notion`, "doit être une des notions de l'étape");
+  }
+  if (!NIVEAUX.includes(q["niveau"] as (typeof NIVEAUX)[number])) {
+    e.ajouter(`${cq}.niveau`, `une valeur parmi ${NIVEAUX.join(", ")} attendue`);
+  }
+  const choix = q["choix"];
+  if (!Array.isArray(choix) || choix.length < 2 || choix.length > CHOIX_MAX || !choix.every(estTexte)) {
+    e.ajouter(`${cq}.choix`, `entre 2 et ${CHOIX_MAX} textes attendus`);
+  } else if (!estEntier(q["reponse"], 0, choix.length - 1)) {
+    e.ajouter(`${cq}.reponse`, "index d'un des choix attendu");
+  }
+}
+
+/**
+ * Évaluations de départ et finale (facultatives dans le plan) : 1 à 10
+ * questions chacune, sur des notions du plan, les mêmes des deux côtés ;
+ * aucune question de départ n'est reposée à la fin.
+ */
+function validerEvaluation(ev: unknown, notions: unknown[], e: Erreurs): void {
+  if (ev === undefined) return;
+  if (!estObjet(ev)) return e.ajouter("plan.evaluation", "objet attendu");
+  const listes: Record<string, unknown[]> = {};
+  for (const moment of ["depart", "finale"] as const) {
+    const qs = ev[moment];
+    const chemin = `plan.evaluation.${moment}`;
+    if (!Array.isArray(qs) || qs.length === 0 || qs.length > QUESTIONS_EVALUATION_MAX) {
+      e.ajouter(chemin, `entre 1 et ${QUESTIONS_EVALUATION_MAX} questions attendues`);
+      continue;
+    }
+    qs.forEach((q, i) => validerQuestion(q, `${chemin}[${i}]`, notions, e));
+    listes[moment] = qs;
+  }
+  const depart = listes["depart"];
+  const finale = listes["finale"];
+  if (!depart || !finale) return;
+  const notionsDe = (qs: unknown[]) => qs.map((q) => (estObjet(q) ? String(q["notion"]) : "")).sort().join("|");
+  if (notionsDe(depart) !== notionsDe(finale)) {
+    e.ajouter("plan.evaluation", "départ et finale doivent porter sur les mêmes notions");
+  }
+  const textes = new Set(depart.map((q) => (estObjet(q) ? q["question"] : null)));
+  finale.forEach((q, i) => {
+    if (estObjet(q) && textes.has(q["question"])) {
+      e.ajouter(`plan.evaluation.finale[${i}].question`, "ne doit pas reprendre une question de départ");
+    }
+  });
 }

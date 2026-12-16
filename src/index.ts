@@ -2,6 +2,7 @@ export * from "./actions.js";
 export * from "./dates.js";
 export * from "./epreuves.js";
 export * from "./etat.js";
+export * from "./evaluations.js";
 export * from "./journal.js";
 export * from "./messages.js";
 export * from "./personnage.js";

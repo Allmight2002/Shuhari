@@ -10,7 +10,10 @@ export type ErreurAction =
   | "epreuve_requise"
   | "epreuve_indisponible"
   | "notion_inconnue"
-  | "valeur_invalide";
+  | "valeur_invalide"
+  | "option_indisponible"
+  | "evaluation_indisponible"
+  | "reponses_invalides";
 
 /** Un événement doit avoir un instant valide, après le départ, et ne pas précéder le dernier événement. */
 export function verifierInstant(suivi: Suivi, quand: Instant): ErreurAction | null {
@@ -27,14 +30,19 @@ export function ajouter(suivi: Suivi, evenement: Evenement): Suivi {
 }
 
 const ACTIVITES = new Set<Evenement["type"]>(["seance", "epreuve", "revision"]);
-const REACTIONS = new Set<Evenement["type"]>([...ACTIVITES, "replanification", "replanification_refusee"]);
+const REACTIONS = new Set<Evenement["type"]>([
+  ...ACTIVITES,
+  "evaluation",
+  "replanification",
+  "replanification_refusee",
+]);
 
 /** Activité d'apprentissage : séance, épreuve ou révision. Sert à mesurer l'absence. */
 export function estActivite(e: Evenement): boolean {
   return ACTIVITES.has(e.type);
 }
 
-/** Réaction de l'utilisateur : une activité, ou une réponse à une proposition de replanification. */
+/** Réaction de l'utilisateur : une activité, une évaluation, ou une réponse à une proposition de replanification. */
 export function estReaction(e: Evenement): boolean {
   return REACTIONS.has(e.type);
 }
