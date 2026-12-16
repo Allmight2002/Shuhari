@@ -159,7 +159,7 @@ export default function App() {
           <Text key={i} style={s.ligne}>
             <Text style={s.fort}>{r.action}</Text>
             {r.texte ? ` · « ${r.texte} »` : ''}
-            {`\n${r.notification} · reçue ${r.recue} · par ${r.par === 'tâche' ? 'la tâche, application fermée' : "l'application ouverte"}`}
+            {`\n${r.notification} · reçue ${r.recue}\n${r.par === 'tâche' ? 'par la tâche en arrière-plan' : "par l'application en mémoire"} · état : ${r.etat === 'active' ? "à l'écran" : (r.etat ?? '?')}`}
           </Text>
         ))
       ) : (

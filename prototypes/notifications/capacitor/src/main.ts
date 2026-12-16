@@ -15,6 +15,8 @@ interface Reponse {
   notification: string;
   action: string;
   texte?: string;
+  /** « visible » si l'application était à l'écran ou s'est ouverte à la réception. */
+  etat?: string;
 }
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -72,6 +74,7 @@ async function surAction(a: ActionPerformed) {
     recue: heure(new Date()),
     notification: String(a.notification?.title ?? "?"),
     action: LIBELLES[a.actionId] ?? a.actionId,
+    etat: document.visibilityState,
     ...(a.inputValue ? { texte: a.inputValue } : {}),
   });
 }
@@ -175,7 +178,7 @@ async function afficher() {
   const journal = await lireJournal();
   $("journal").innerHTML = journal.length
     ? journal
-        .map((r) => `<div class="ligne"><b>${r.action}</b>${r.texte ? ` · « ${r.texte} »` : ""}<br>${r.notification} · reçue ${r.recue}</div>`)
+        .map((r) => `<div class="ligne"><b>${r.action}</b>${r.texte ? ` · « ${r.texte} »` : ""}<br>${r.notification} · reçue ${r.recue}<br>état : ${r.etat === "visible" ? "à l'écran" : (r.etat ?? "?")}</div>`)
         .join("")
     : `<p>Aucune réponse pour l'instant.</p>`;
 }

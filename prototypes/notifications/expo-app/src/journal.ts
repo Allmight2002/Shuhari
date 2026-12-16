@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
 
 /** Journal des réponses, partagé par l'écran et la tâche en arrière-plan. */
@@ -10,8 +11,10 @@ export interface Reponse {
   notification: string;
   action: string;
   texte?: string;
-  /** « tâche » : traitée sans ouvrir l'application ; « écran » : traitée par l'application ouverte. */
+  /** « tâche » : traitée par la tâche en arrière-plan ; « écran » : traitée par l'application en mémoire. */
   par: 'tâche' | 'écran';
+  /** État de l'application à la réception : « active » si elle était à l'écran ou s'est ouverte. */
+  etat?: string;
 }
 
 const LIBELLES: Record<string, string> = {
@@ -48,6 +51,7 @@ export async function noterReponse(r: Notifications.NotificationResponse, par: R
     notification: r.notification.request.content.title ?? '?',
     action: LIBELLES[r.actionIdentifier] ?? r.actionIdentifier,
     par,
+    etat: AppState.currentState ?? 'inconnu',
     ...(r.userText ? { texte: r.userText } : {}),
   };
   await AsyncStorage.setItem(CLE, JSON.stringify([entree, ...journal]));
