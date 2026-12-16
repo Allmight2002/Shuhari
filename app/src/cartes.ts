@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { DateJour } from '../../src/index.js';
 import { Epreuve } from './cartes/Epreuve';
+import { Evaluation } from './cartes/Evaluation';
 import { Revision } from './cartes/Revision';
 import { Seance } from './cartes/Seance';
 import { Retard } from './cartes/Retard';
@@ -35,4 +36,5 @@ export const CARTES: readonly Carte[] = [
   { id: 'epreuve', Composant: Epreuve },
   { id: 'revision', Composant: Revision },
   { id: 'retard', Composant: Retard },
+  { id: 'evaluation', Composant: Evaluation },
 ];
