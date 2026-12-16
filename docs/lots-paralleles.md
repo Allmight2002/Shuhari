@@ -436,4 +436,9 @@ Une ligne par lot fusionné, ajoutée **après** la fusion, dans un commit sépa
 
 | Lot | État | Branche | Remarques |
 |---|---|---|---|
-| S1 | en cours | `lot-2` | APK en préparation |
+| S1 | fusionné | `lot-2` | Socle ; non testé sur téléphone |
+| A0 | fusionné | `lot-2-a0-extension` | Bouton de notification « J'ai fait » (≤ 10 caractères) |
+| A1 | fusionné | `lot-2-a1-epreuve` | Ajout de l'auto-évaluation (épreuves production et mesure) ; 4 choix à valider |
+| A3 | fusionné | `lot-2-a3-revisions` | 41 questions sur 62 en boutons ; 4 choix à valider |
+| A4 | fusionné | `lot-2-a4-replanification` | Route `/replanifier?option=…&valeur=…` pour A9 ; 7 choix à valider |
+| A8 | fusionné | `lot-2-a8-sauvegarde` | Pas de restauration depuis l'installation ; 5 choix à valider |
