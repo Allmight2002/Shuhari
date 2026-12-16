@@ -1,0 +1,134 @@
+import {
+  type DateJour,
+  type Instant,
+  FORMAT_SAUVEGARDE,
+  calculerEtat,
+  estInstantValide,
+  exporterJournal,
+  importerJournal,
+  jourDe,
+  totalSeances,
+} from '../../../src/index.js';
+import { CATALOGUE } from '../moteur';
+import type { Parcours, Transformation } from '../parcours';
+
+/**
+ * Export et import du journal (lot A8), sans React Native.
+ *
+ * L'export reprend le format du moteur (« shuhari-journal »), le même que celui
+ * du stockage du téléphone. L'import vérifie tout le fichier avant de proposer
+ * quoi que ce soit : un fichier refusé ne remplace rien, et la raison donnée à
+ * l'utilisateur est une phrase, jamais la liste brute des erreurs du moteur.
+ */
+
+/** Au-delà, le fichier n'est pas lu : un journal réel pèse quelques dizaines de kilo-octets. */
+export const TAILLE_MAX = 2 * 1024 * 1024;
+
+export interface FichierExport {
+  /** Nom proposé au partage, par exemple « shuhari-journal-2026-12-16.json ». */
+  nom: string;
+  texte: string;
+}
+
+export function fichierExport(p: Parcours, quand: Instant): FichierExport {
+  return { nom: `${FORMAT_SAUVEGARDE}-${jourDe(quand)}.json`, texte: exporterJournal(p.suivi, p.reglages, quand) };
+}
+
+/** Ce que l'écran montre d'un parcours, avant de confirmer le remplacement. */
+export interface Resume {
+  objectif: string;
+  depart: DateJour;
+  seancesFaites: number;
+  seancesTotal: number;
+  /** Jour de la dernière activité notée, s'il y en a une. */
+  derniereActivite: DateJour | null;
+  /** Date de l'export, quand le fichier l'indique (absent pour le parcours en cours). */
+  exporteLe: DateJour | null;
+}
+
+export function resumer(p: Parcours, aujourdhui: DateJour, exporteLe: DateJour | null = null): Resume {
+  const etat = calculerEtat(p.suivi, aujourdhui);
+  const dernier = p.suivi.journal[p.suivi.journal.length - 1];
+  return {
+    objectif: p.suivi.plan.objectif,
+    depart: p.suivi.dateDebut,
+    seancesFaites: etat.seancesUtilisateur,
+    seancesTotal: totalSeances(p.suivi.plan),
+    derniereActivite: dernier ? jourDe(dernier.quand) : null,
+    exporteLe,
+  };
+}
+
+export type LectureFichier = { ok: true; parcours: Parcours; resume: Resume } | { ok: false; raison: string };
+
+const ILLISIBLE = 'Ce fichier n’est pas une sauvegarde Shuhari lisible. Choisis le fichier « shuhari-journal-….json » exporté depuis l’application.';
+const TROP_GROS = 'Ce fichier est bien trop gros pour être une sauvegarde Shuhari. Rien n’a été changé.';
+const AUTRE_VERSION = 'Cette sauvegarde vient d’une version de Shuhari que cette application ne sait pas lire. Rien n’a été changé.';
+const AUTRE_PLAN =
+  'Le plan de cette sauvegarde n’est pas reconnu par cette version de l’application (cours différents ou fichier abîmé). Rien n’a été changé.';
+const ABIMEE = 'Cette sauvegarde est incomplète ou abîmée : elle ne peut pas être restaurée. Rien n’a été changé.';
+const FUTUR =
+  'Cette sauvegarde contient une activité postérieure à l’heure de ce téléphone. Vérifie la date et l’heure du téléphone, puis recommence. Rien n’a été changé.';
+
+/**
+ * Traduit les erreurs de l'import du moteur en une phrase compréhensible.
+ * Les messages bruts (chemins de champs) ne sont jamais montrés.
+ */
+export function raisonLisible(erreurs: readonly string[]): string {
+  const premiere = erreurs[0] ?? '';
+  if (premiere.startsWith('fichier : version')) return AUTRE_VERSION;
+  if (premiere.startsWith('fichier :')) return ILLISIBLE;
+  // Le moteur s'arrête aux erreurs du plan : elles sont alors seules, préfixées « suivi. ».
+  const horsPlan = (e: string) => !e.startsWith('suivi.') || e.startsWith('suivi.journal') || e.startsWith('suivi.dateDebut');
+  if (erreurs.length > 0 && !erreurs.some(horsPlan)) return AUTRE_PLAN;
+  return ABIMEE;
+}
+
+/** Date d'export indiquée dans le fichier, pour information seulement (le moteur ne la vérifie pas). */
+function dateExport(texte: string): DateJour | null {
+  try {
+    const d = (JSON.parse(texte) as { exporte_le?: unknown }).exporte_le;
+    return estInstantValide(d) ? jourDe(d) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lit un fichier choisi par l'utilisateur. Ne modifie rien : en cas de succès,
+ * rend le parcours à confirmer (file de notifications vide, recalculée au
+ * remplacement) et son résumé ; sinon une raison à afficher telle quelle.
+ *
+ * `quand` est l'heure du téléphone : un journal dont l'activité la dépasse est
+ * refusé, car toute déclaration suivante serait refusée comme antérieure.
+ */
+export function lireFichier(texte: string, quand: Instant): LectureFichier {
+  if (texte.length > TAILLE_MAX) return { ok: false, raison: TROP_GROS };
+  const r = importerJournal(texte, CATALOGUE);
+  if (!r.ok) return { ok: false, raison: raisonLisible(r.erreur) };
+  const { suivi, reglages } = r.valeur;
+  const dernier = suivi.journal[suivi.journal.length - 1];
+  if (suivi.dateDebut > jourDe(quand) || (dernier && dernier.quand > quand)) return { ok: false, raison: FUTUR };
+  const parcours: Parcours = { suivi, reglages, file: [] };
+  return { ok: true, parcours, resume: resumer(parcours, jourDe(quand), dateExport(texte)) };
+}
+
+/**
+ * Transformation à passer à modifier() d'actions.ts : le parcours enregistré
+ * est remplacé en entier par le parcours importé. modifier() l'applique sous
+ * le verrou, puis enregistre et reprogramme les notifications.
+ */
+export function remplacerPar(importe: Parcours): Transformation {
+  return () => ({ ...importe, file: [] });
+}
+
+/** Phrase de résumé d'un parcours, pour l'écran de confirmation. */
+export function phraseResume(r: Resume, enClair: (jour: DateJour) => string): string {
+  const morceaux = [
+    `Départ le ${enClair(r.depart)}`,
+    `${r.seancesFaites} séance${r.seancesFaites > 1 ? 's' : ''} sur ${r.seancesTotal}`,
+    r.derniereActivite ? `dernière activité le ${enClair(r.derniereActivite)}` : 'aucune activité notée',
+  ];
+  if (r.exporteLe) morceaux.push(`exporté le ${enClair(r.exporteLe)}`);
+  return `${morceaux.join(' · ')}.`;
+}
