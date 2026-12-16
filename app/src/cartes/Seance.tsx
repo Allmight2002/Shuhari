@@ -38,8 +38,8 @@ export function Seance({ vue: v, changer }: PropsCarte) {
             </>
           ) : (
             <Text style={s.texte}>
-              L’épreuve du jalon arrive dans la prochaine version de l’application. En attendant, la suite du parcours
-              reste bloquée à ce jalon.
+              Toutes les séances de l’étape sont faites : l’épreuve du jalon, ci-dessous, la valide et ouvre l’étape
+              suivante.
             </Text>
           )}
         </View>
