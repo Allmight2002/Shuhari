@@ -194,7 +194,8 @@ voir le résultat, et retenter si besoin.
 **Interface.** Une carte « Épreuve » sur Aujourd'hui quand l'épreuve est due (elle
 remplace le texte d'attente du socle), un écran `epreuve.tsx` : quiz via `Quiz.tsx`, ou
 champ de saisie pour une épreuve « sortie ». Résultat : réussite et étape suivante, ou
-échec avec la notion à revoir et la nouvelle tentative.
+échec avec la notion à revoir et la nouvelle tentative. Le texte d'attente du socle est dans
+`cartes/Seance.tsx` (carte « séance ») : A1 est le seul lot à le modifier.
 
 ```text
 Tu reprends le lot A1 du projet Shuhari : l'épreuve d'un jalon.
@@ -249,6 +250,16 @@ s'impose pas. Vérifie ce que dit docs/regles-et-tests.md à ce sujet avant de c
 **Notification.** Une catégorie « revision » ajoutée au registre `reponses.ts`, avec des
 boutons de 10 caractères au plus (leçon du prototype : au-delà, Xiaomi tronque) et une
 seule réponse par notification, remplacée par « Noté ».
+
+**Interface livrée par A0** (`reponses.ts`). Une entrée déclare `id` (minuscules, chiffres,
+`_`), `boutons` (`{ id, titre, saisie?, ouvreApplication? }`), `cles` (les clés de message
+du moteur qui portent la catégorie, ici `revision`) et `repondre(parcours, action, quand,
+texte?, donnees?)`. Les catégories sont déclarées au lancement avec des libellés fixes :
+pour que les choix d'une question deviennent les boutons, déclarer une catégorie par
+question éligible (entrées générées à partir du plan, ajoutées en une ligne
+`...categoriesRevision`) et choisir la bonne avec `habiller(notification, parcours) →
+{ texte, categorie, donnees }` ; les `donnees` (ex. la question posée) reviennent dans
+`repondre`.
 
 ```text
 Tu reprends le lot A3 du projet Shuhari : les révisions.

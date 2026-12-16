@@ -3,13 +3,13 @@ import {
   REGLAGES_PAR_DEFAUT,
   actualiser,
   avancer,
-  categorieDe,
   erreursReglages,
   nouveauParcours,
   repondre,
   vueDuJour,
   type Parcours,
 } from "../app/src/parcours";
+import { categorieDe } from "../app/src/reponses";
 import { indexerEtapes, totalSeances } from "../src/index.js";
 import { ok } from "./outils.js";
 

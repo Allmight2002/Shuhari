@@ -42,7 +42,8 @@
         {
           "color": "#5b6cff"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "shuhari",
     "backgroundColor": "#0f1226",

@@ -6,6 +6,8 @@ import { enregistrer, ouvrir } from '../actions';
 import { Autorisations } from '../composants/Autorisations';
 import { Bouton } from '../composants/Bouton';
 import { FormulaireReglages } from '../composants/FormulaireReglages';
+import { Menu } from '../composants/Menu';
+import { MENU } from '../menu';
 import { type Parcours, erreursReglages } from '../parcours';
 import { effacer } from '../stockage';
 import { s } from '../theme';
@@ -55,6 +57,8 @@ export default function ReglagesEcran() {
       <Bouton titre="Enregistrer" desactive={erreurs.length > 0} onPress={() => void sauver()} />
       {note && <Text style={s.texte}>{note}</Text>}
       <Autorisations />
+      {MENU.length > 0 && <Text style={s.sous}>Aller à</Text>}
+      <Menu />
       <Text style={s.sous}>Parcours</Text>
       <Bouton second titre="Recommencer le parcours" onPress={recommencer} />
     </ScrollView>

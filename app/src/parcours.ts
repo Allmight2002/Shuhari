@@ -1,5 +1,4 @@
 import {
-  type CleMessage,
   type DateJour,
   type ErreurAction,
   type Etat,
@@ -40,15 +39,11 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   plage: { debut: '08:00', fin: '21:00' },
 };
 
-/** Réponses possibles depuis une notification de séance. */
+/**
+ * Réponses possibles depuis une notification de séance. La catégorie « seance »
+ * et les clés de message qui la portent sont dans le registre reponses.ts.
+ */
 export type ActionNotification = 'avance' | 'retiens' | 'demain';
-
-/** Messages après lesquels on peut déclarer une séance depuis la notification. */
-const CLES_AVEC_SEANCE = new Set<CleMessage>(['ensemble', 'en_avance', 'retard', 'absence', 'seance_difficile']);
-
-export function categorieDe(cle: CleMessage): 'seance' | null {
-  return CLES_AVEC_SEANCE.has(cle) ? 'seance' : null;
-}
 
 export function erreursReglages(r: Reglages): string[] {
   const erreurs: string[] = [];
@@ -85,6 +80,19 @@ const MESSAGES_ERREUR: Partial<Record<ErreurAction, string>> = {
 
 export function messageErreur(e: ErreurAction): string {
   return MESSAGES_ERREUR[e] ?? 'Action refusée.';
+}
+
+/** Transformation pure du parcours, appliquée par modifier() d'actions.ts. */
+export type Transformation = (p: Parcours, quand: Instant) => Resultat<Parcours, string> | Parcours;
+
+/**
+ * Applique une transformation au parcours : les notifications déjà parties
+ * sont notées avant, la file est recalculée après. Un refus ne change rien.
+ */
+export function appliquer(p: Parcours, f: Transformation, quand: Instant): Resultat<Parcours, string> {
+  const r = f(actualiser(p, quand), quand);
+  if ('ok' in r) return r.ok ? { ok: true, valeur: actualiser(r.valeur, quand) } : r;
+  return { ok: true, valeur: actualiser(r, quand) };
 }
 
 /** « J'ai avancé » depuis l'application, avec ce que l'utilisateur retient (facultatif). */

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { exporterJournal, importerJournal, type NotificationProgrammee } from '../../src/index.js';
 import { maintenant } from './horloge';
+import { ajouterRepondue } from './logique/repondues';
 import { CATALOGUE } from './moteur';
 import type { Parcours } from './parcours';
 
@@ -45,8 +46,9 @@ export async function effacer(): Promise<void> {
 export async function marquerRepondue(identifiant: string): Promise<boolean> {
   const brut = await AsyncStorage.getItem(CLE_REPONDUES);
   const liste: string[] = brut ? (JSON.parse(brut) as string[]) : [];
-  if (liste.includes(identifiant)) return false;
-  await AsyncStorage.setItem(CLE_REPONDUES, JSON.stringify([...liste, identifiant].slice(-50)));
+  const suite = ajouterRepondue(liste, identifiant);
+  if (!suite) return false;
+  await AsyncStorage.setItem(CLE_REPONDUES, JSON.stringify(suite));
   return true;
 }
 
