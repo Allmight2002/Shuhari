@@ -67,7 +67,8 @@ describe("AP2 · file des messages", () => {
     expect(categorieDe("absence")).toBe("seance");
     expect(categorieDe("epreuve_disponible")).toBeNull();
     expect(categorieDe("attend")).toBeNull();
-    expect(categorieDe("revision")).toBeNull();
+    // Lot A3 : les révisions ont leur propre catégorie ; jamais les boutons de séance.
+    expect(categorieDe("revision")).not.toBe("seance");
   });
 });
 

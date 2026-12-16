@@ -1,5 +1,6 @@
 import type { CleMessage, Instant, NotificationProgrammee } from '../../src/index.js';
 import { type ActionNotification, type Parcours, repondre } from './parcours';
+import { CATEGORIES_REVISION } from './logique/revision';
 
 /**
  * Registre des catégories de notification : les boutons qu'une notification
@@ -88,6 +89,7 @@ const SEANCE: CategorieNotification = {
 export const REPONSES: readonly CategorieNotification[] = [
   SEANCE,
   // Lots suivants : une entrée par ligne, ajoutée à la fin.
+  ...CATEGORIES_REVISION,
 ];
 
 export function categorie(id: string | null | undefined): CategorieNotification | null {
