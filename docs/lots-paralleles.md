@@ -442,3 +442,6 @@ Une ligne par lot fusionné, ajoutée **après** la fusion, dans un commit sépa
 | A3 | fusionné | `lot-2-a3-revisions` | 41 questions sur 62 en boutons ; 4 choix à valider |
 | A4 | fusionné | `lot-2-a4-replanification` | Route `/replanifier?option=…&valeur=…` pour A9 ; 7 choix à valider |
 | A8 | fusionné | `lot-2-a8-sauvegarde` | Pas de restauration depuis l'installation ; 5 choix à valider |
+| A2 | fusionné | `lot-2-a2-evaluations` | Comparaison finale à rendre accessible par A7 ; 5 choix à valider |
+| A6 | fusionné | `lot-2-a6-compagnon` | `etatCompagnon` et `FigureCompagnon` pour A5 ; « 0 séances » à accorder ; 6 choix à valider |
+| A9 | fusionné | `lot-2-a9-bloque` | Aucune écriture au journal ; décalage par défaut de 1 jour à revoir ; 8 choix à valider |
