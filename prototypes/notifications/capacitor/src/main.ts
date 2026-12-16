@@ -35,14 +35,39 @@ async function noter(r: Reponse) {
 const LIBELLES: Record<string, string> = {
   tap: "notification touchée",
   avance: "J'ai avancé",
-  retiens: "Ce que je retiens",
-  pas_aujourdhui: "Pas aujourd'hui",
+  retiens: "Je retiens",
+  demain: "Demain",
   r0: "réponse 3",
   r1: "réponse 3.5",
   r2: "réponse 4",
 };
 
+/**
+ * Une notification ne prend qu'une réponse : dès qu'elle est reçue, la
+ * notification est remplacée par une confirmation, sans boutons.
+ */
+async function confirmer(a: ActionPerformed) {
+  const id = Number(a.notification?.id);
+  if (!Number.isInteger(id)) return;
+  const action = LIBELLES[a.actionId] ?? a.actionId;
+  await LocalNotifications.removeDeliveredNotificationsById({ ids: [id] }).catch(() => undefined);
+  if (a.actionId === "tap") return;
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id,
+        channelId: CANAL,
+        smallIcon: "ic_stat_shuhari",
+        title: "Noté",
+        body: a.inputValue ? `${action} : « ${a.inputValue} »` : action,
+        autoCancel: true,
+      },
+    ],
+  });
+}
+
 async function surAction(a: ActionPerformed) {
+  await confirmer(a);
   await noter({
     recue: heure(new Date()),
     notification: String(a.notification?.title ?? "?"),
@@ -65,8 +90,8 @@ async function preparer() {
         id: "point",
         actions: [
           { id: "avance", title: "J'ai avancé" },
-          { id: "retiens", title: "Ce que je retiens", input: true },
-          { id: "pas_aujourdhui", title: "Pas aujourd'hui" },
+          { id: "retiens", title: "Je retiens", input: true },
+          { id: "demain", title: "Demain" },
         ],
       },
       {

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type * as Notifications from 'expo-notifications';
+import * as Notifications from 'expo-notifications';
 
 /** Journal des réponses, partagé par l'écran et la tâche en arrière-plan. */
 
@@ -17,8 +17,8 @@ export interface Reponse {
 const LIBELLES: Record<string, string> = {
   'expo.modules.notifications.actions.DEFAULT': 'notification touchée',
   avance: "J'ai avancé",
-  retiens: 'Ce que je retiens',
-  pas_aujourdhui: "Pas aujourd'hui",
+  retiens: 'Je retiens',
+  demain: 'Demain',
   r0: 'réponse 3',
   r1: 'réponse 3.5',
   r2: 'réponse 4',
@@ -51,4 +51,20 @@ export async function noterReponse(r: Notifications.NotificationResponse, par: R
     ...(r.userText ? { texte: r.userText } : {}),
   };
   await AsyncStorage.setItem(CLE, JSON.stringify([entree, ...journal]));
+  await confirmer(r, entree);
+}
+
+/**
+ * Une notification ne prend qu'une réponse : dès qu'elle est reçue, la
+ * notification est remplacée par une confirmation, sans boutons.
+ */
+async function confirmer(r: Notifications.NotificationResponse, entree: Reponse): Promise<void> {
+  const identifiant = r.notification.request.identifier;
+  await Notifications.dismissNotificationAsync(identifiant).catch(() => undefined);
+  if (r.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+  await Notifications.scheduleNotificationAsync({
+    identifier: identifiant,
+    content: { title: 'Noté', body: entree.texte ? `${entree.action} : « ${entree.texte} »` : entree.action },
+    trigger: { channelId: 'shuhari-messages' },
+  });
 }

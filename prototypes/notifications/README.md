@@ -10,13 +10,20 @@ Ce prototype ne contient ni le moteur ni l'interface de Shuhari : seulement des 
 |---|---|---|
 | 1 | Une notification programmée arrive-t-elle à l'heure, application fermée ? | Lancer le scénario, puis fermer l'application (balayer la carte dans les applications récentes). |
 | 2 | Peut-on répondre par un bouton sans ouvrir l'application ? | Toucher « J'ai avancé » sur la notification « Point du jour ». |
-| 3 | Peut-on écrire une phrase depuis la notification ? | Toucher « Ce que je retiens », écrire, envoyer. |
+| 3 | Peut-on écrire une phrase depuis la notification ? | Toucher « Je retiens », écrire, envoyer. |
 | 4 | Une question de révision à 3 boutons fonctionne-t-elle ? | Répondre à « Révision · divisions » (bonne réponse : 3). |
 | 5 | La réponse est-elle enregistrée ? | Rouvrir l'application : la réponse est dans le journal, avec l'heure. |
 | 6 | Un message programmé la veille arrive-t-il après une nuit, téléphone posé ? | « Point du lendemain », prévu à 8 h 00. |
 | 7 | Survit-il à un redémarrage du téléphone ? | Lancer le scénario, redémarrer, attendre l'heure prévue. |
 
 Pour chaque application : noter l'heure d'arrivée réelle, si l'application s'est ouverte en touchant un bouton, et si la réponse figure dans le journal.
+
+## Premier essai (16 décembre 2026, Capacitor, téléphone Xiaomi)
+
+- Les notifications arrivent à l'heure et les réponses sont enregistrées, réponse écrite comprise.
+- Avec 3 boutons, Android coupe les libellés au-delà d'une dizaine de caractères (« Ce que je r… », « Pas aujour… »). Règle retenue : **10 caractères au plus** par bouton. Les boutons deviennent « J'ai avancé », « Je retiens », « Demain ».
+- Après une réponse, la notification restait avec ses boutons, et un second bouton touché n'était pas pris en compte. Règle retenue : **une seule réponse par notification**. Dès qu'une réponse est reçue, la notification est remplacée par une confirmation sans boutons (« Noté : J'ai avancé »).
+- Conséquence pour les révisions depuis une notification : 57 questions sur 82 du plan Python ont des réponses de 10 caractères au plus. Pour les autres, la notification pose la question et ouvre l'application pour répondre.
 
 ## Ce que dit déjà le code
 

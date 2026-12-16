@@ -27,11 +27,11 @@ async function preparer() {
     { identifier: 'avance', buttonTitle: "J'ai avancé", options: sansOuvrir },
     {
       identifier: 'retiens',
-      buttonTitle: 'Ce que je retiens',
+      buttonTitle: 'Je retiens',
       textInput: { submitButtonTitle: 'Envoyer', placeholder: 'Une phrase' },
       options: sansOuvrir,
     },
-    { identifier: 'pas_aujourdhui', buttonTitle: "Pas aujourd'hui", options: sansOuvrir },
+    { identifier: 'demain', buttonTitle: 'Demain', options: sansOuvrir },
   ]);
   await Notifications.setNotificationCategoryAsync('revision', [
     { identifier: 'r0', buttonTitle: '3', options: sansOuvrir },
