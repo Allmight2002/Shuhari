@@ -25,6 +25,15 @@ Pour chaque application : noter l'heure d'arrivée réelle, si l'application s'e
 - Après une réponse, la notification restait avec ses boutons, et un second bouton touché n'était pas pris en compte. Règle retenue : **une seule réponse par notification**. Dès qu'une réponse est reçue, la notification est remplacée par une confirmation sans boutons (« Noté : J'ai avancé »).
 - Conséquence pour les révisions depuis une notification : 57 questions sur 82 du plan Python ont des réponses de 10 caractères au plus. Pour les autres, la notification pose la question et ouvre l'application pour répondre.
 
+## Deuxième essai (16 décembre 2026, applications fermées, sans réglage de batterie)
+
+Applications balayées des récentes, sans démarrage automatique ni levée des restrictions de batterie (réglages par défaut de MIUI) :
+
+- **Expo** : la révision (prévue à 3 minutes) est arrivée. Le bouton « 3.5 » a été traité **par la tâche en arrière-plan, sans ouvrir l'application**, et la notification est devenue « Noté ». Le point du jour (prévu à 1 minute) n'est pas arrivé : il est resté dans la liste des notifications programmées, avec une heure passée.
+- **Capacitor** : aucune notification n'est arrivée.
+
+Conclusion provisoire : seul Expo sait traiter une réponse application fermée sans l'ouvrir. La livraison application fermée reste irrégulière sur MIUI sans réglage ; essai suivant avec démarrage automatique et sans restriction de batterie.
+
 ## Ce que dit déjà le code
 
 - **Capacitor** (`@capacitor/local-notifications` 9) : chaque bouton d'action ouvre l'application (`PendingIntent.getActivity`). La réponse est enregistrée, mais l'application passe au premier plan. Répondre sans ouvrir demanderait du code natif Android en plus.
