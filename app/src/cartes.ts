@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { DateJour } from '../../src/index.js';
+import { Revision } from './cartes/Revision';
 import { Seance } from './cartes/Seance';
 import type { Parcours, VueDuJour } from './parcours';
 
@@ -29,4 +30,5 @@ export interface Carte {
 export const CARTES: readonly Carte[] = [
   { id: 'seance', Composant: Seance },
   // Lots suivants : une entrée par ligne, ajoutée à la fin.
+  { id: 'revision', Composant: Revision },
 ];
