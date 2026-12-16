@@ -2,7 +2,7 @@
 
 Shuhari (守破離) recrée autour d'un objectif personnel le cadre qu'offre une formation : un programme, un rythme, des échéances, des épreuves et un compagnon qui avance avec l'utilisateur.
 
-Ce dépôt contient le **lot 1** : le moteur de progression, en TypeScript, sans dépendance, qui tourne entièrement sur l'appareil. L'IA ne sert qu'une fois, pour découper l'objectif en plan (lot 3). Ici, le plan est écrit à la main.
+Ce dépôt contient le **lot 1** et la **partie A du lot 1 bis** : le moteur de progression, en TypeScript, sans dépendance, qui tourne entièrement sur l'appareil. L'IA ne sert qu'une fois, pour découper l'objectif en plan (lot 3). Ici, le plan est écrit à la main.
 
 ## Commandes
 
@@ -10,6 +10,7 @@ Ce dépôt contient le **lot 1** : le moteur de progression, en TypeScript, sans
 npm install
 npm run verifier   # vérification des types, puis tous les tests
 npm test           # tests seuls
+npm run oz         # outil du test Magicien d'Oz (aide sans argument)
 ```
 
 ## Contenu
@@ -18,9 +19,10 @@ npm test           # tests seuls
 |---|---|
 | `src/` | Le moteur (voir ci-dessous). |
 | `data/catalogue-python-fr.json` | 43 ressources gratuites en français : Un zeste de Python, France-IOI, futurecoder. |
-| `data/plan-python-debutant.json` | Plan écrit à la main : Python pour débutant complet, 5 compétences, 12 étapes, 43 séances, du 4 janvier au 17 avril 2027. |
-| `data/messages-fr.json` | Messages du compagnon : 11 situations × 2 tons × 3 formulations. |
-| `tests/` | 207 tests automatisés, dont un parcours complet et 40 parcours aléatoires. |
+| `data/plan-python-debutant.json` | Plan écrit à la main : Python pour débutant complet, 5 compétences, 12 étapes, 43 séances, du 4 janvier au 17 avril 2027 ; 62 questions d'épreuve et 10 + 10 questions d'évaluation de départ et finale. |
+| `data/messages-fr.json` | Messages du compagnon : 12 situations × 3 formulations, dans 2 tons pour le personnage et 1 registre sobre. |
+| `outils/oz/` | Outil du test Magicien d'Oz (voir plus bas). |
+| `tests/` | 263 tests automatisés, dont un parcours complet et 40 parcours aléatoires. |
 | `docs/regles-et-tests.md` | Chaque règle de gestion et les tests qui la couvrent. |
 
 ## Le moteur en bref
@@ -42,13 +44,31 @@ const message = choisirMessageDuJour(suivi.valeur, reglages, "2027-01-07T09:00",
 | `trajectoire.ts` | Séances prévues à une date : la trajectoire du compagnon. |
 | `etat.ts` | Positions, écart, situation, absence, palier du personnage, date projetée, proposition de replanification. |
 | `actions.ts` | Déclarer une séance, passer une épreuve, réviser, noter un message, refuser une replanification. |
-| `epreuves.ts` | Correction des quiz et des programmes à sortie attendue ; auto-évaluation pour le reste. |
-| `revisions.ts` | Répétition espacée (boîtes de Leitner) à partir des notions des jalons validés. |
-| `replanification.ts` | Décaler les dates ou alléger le rythme, sans IA. |
+| `evaluations.ts` | Évaluation de départ (facultative) et évaluation finale, comparées notion par notion. |
+| `epreuves.ts` | Questions de chaque tentative (une par notion, différentes d'une tentative à l'autre), correction des quiz et des programmes à sortie attendue ; auto-évaluation pour le reste. |
+| `revisions.ts` | Répétition espacée à intervalles fixes (1, 3, 7, 14, 30, 60 jours) à partir des notions des jalons validés. |
+| `replanification.ts` | Date souple : décaler les dates ou alléger le rythme. Date fixe : intensifier, avec le rythme nécessaire. Sans IA. |
 | `messages.ts` | Choix du message du jour : priorité, fréquence, plage horaire, ton, formulations. |
 | `seuils.ts` | Tous les seuils des règles (2 séances, 4 jours, 7 jours…), à ajuster après les tests utilisateurs. |
 
 Les fonctions ne modifient jamais leurs arguments et renvoient une erreur explicite plutôt que d'écrire un état partiel.
+
+## Outil du test Magicien d'Oz
+
+Pendant le test, les testeurs suivent le plan sans application et déclarent leurs séances par WhatsApp. L'animateur saisit ces déclarations ; l'outil applique les règles du moteur et dit, chaque soir, quoi envoyer à qui.
+
+```bash
+npm run oz -- nouveau awa Awa 2027-01-11 --ton encourageant   # crée un testeur, plan décalé à son départ
+npm run oz -- plan awa                                       # plan daté à lui envoyer
+npm run oz -- seance awa 2027-01-12T19:30                    # « séance faite »
+npm run oz -- jour                                           # aperçu des envois du jour
+npm run oz -- jour --noter                                   # une fois les messages envoyés
+npm run oz -- epreuve awa                                    # questions de la tentative en cours
+npm run oz -- epreuve awa 2,1,3                              # ses réponses
+npm run oz -- bilan awa
+```
+
+Les données des testeurs restent dans `oz-donnees/`, ignoré par git : elles ne quittent pas l'ordinateur de l'animateur.
 
 ## Conventions
 
