@@ -63,11 +63,20 @@ export function lireIndex(brut: string | null): IndexParcours | null {
   return normaliser({ parcours, affiche: typeof d.affiche === 'string' ? d.affiche : null });
 }
 
-/** Le parcours affiché est toujours un parcours en cours ; sinon le premier en cours, ou aucun. */
+/**
+ * Le parcours affiché est un parcours en cours s'il y en a un. Sans parcours en cours, la carte
+ * garde le dernier parcours terminé (son bilan reste à l'écran, comme avant le lot R) ; après
+ * un arrêt, il n'y a plus de carte et l'accueil mène à « Mes parcours ».
+ */
 export function normaliser(index: IndexParcours): IndexParcours {
   const enCours = index.parcours.filter((p) => p.etat === 'en_cours');
-  const affiche = enCours.some((p) => p.id === index.affiche) ? index.affiche : (enCours[0]?.id ?? null);
-  return { parcours: index.parcours, affiche };
+  if (enCours.length > 0) {
+    const affiche = enCours.some((p) => p.id === index.affiche) ? index.affiche : enCours[0]!.id;
+    return { parcours: index.parcours, affiche };
+  }
+  const termines = index.parcours.filter((p) => p.etat === 'termine');
+  const garde = termines.find((p) => p.id === index.affiche) ?? termines[termines.length - 1];
+  return { parcours: index.parcours, affiche: garde?.id ?? null };
 }
 
 export const enCours = (index: IndexParcours): EntreeParcours[] => index.parcours.filter((p) => p.etat === 'en_cours');

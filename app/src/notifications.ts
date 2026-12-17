@@ -5,8 +5,10 @@ import { lireJourReporte } from './jourReporte';
 import { noterQuestionsPassees } from './logique/humeur';
 import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, fileLegere, habillerMessage } from './logique/rappels';
 import type { Parcours } from './parcours';
+import { enCours } from './logique/mesParcours';
+import { fileCommune } from './logique/deuxParcours';
 import { type CategorieNotification, REPONSES, habillage, registre } from './reponses';
-import { ecrireHumeur, lireHumeur } from './stockage';
+import { ecrireHumeur, lireAutresEnCours, lireHumeur, lireIndexStocke } from './stockage';
 
 /**
  * Notifications locales : la file calculée par le moteur est programmée sur le
@@ -18,6 +20,20 @@ export const CANAL = 'shuhari-messages';
 /** Lot N : canal des petites questions et du mot du jour, sans son ni vibration. */
 export const CANAL_LEGER = 'shuhari-legers';
 const PREFIXE = 'msg-';
+
+/**
+ * Lot R3 (docs/spec-ressources-et-profil.md, section 6.6) : deux parcours en cours qui ont
+ * chacun un message le même jour tiennent dans une seule notification. Ses boutons ouvrent
+ * l'application, puisqu'on ne sait pas quelle séance a été faite.
+ */
+export const CATEGORIE_DEUX_SEANCES = 'deux_seances';
+const DEUX_SEANCES = {
+  id: CATEGORIE_DEUX_SEANCES,
+  boutons: [
+    { id: 'deux_fait', titre: 'J’ai fait', ouvreApplication: true },
+    { id: 'deux_demain', titre: 'Demain', ouvreApplication: true },
+  ],
+} as const;
 const PREFIXES = [PREFIXE, ...Object.values(PREFIXES_LEGERS)];
 
 async function declarer(categories: readonly Pick<CategorieNotification, 'id' | 'boutons'>[]): Promise<void> {
@@ -51,6 +67,7 @@ export async function preparerNotifications(): Promise<void> {
   });
   await declarer(REPONSES);
   await declarer(CATEGORIES_LEGERES);
+  await declarer([DEUX_SEANCES]);
 }
 
 /** Identifiants déjà déclarés pour le plan courant, pour ne pas tout redéclarer à chaque programmation. */
@@ -69,12 +86,34 @@ export async function preparerCategories(plan: Plan): Promise<void> {
   declarees = signature;
 }
 
+/** Retire toutes les notifications programmées par Shuhari (plus aucun parcours en cours). */
+export async function toutRetirer(): Promise<void> {
+  const deja = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    deja
+      .filter((n) => PREFIXES.some((x) => n.identifier.startsWith(x)))
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+  );
+}
+
 /**
  * Remplace toutes les notifications programmées : la file du moteur (rappel du soir et autres
- * messages), puis les rappels légers du matin et de l'après-midi (lot N). Les questions dont
- * l'heure est passée sont notées posées avant le calcul.
+ * messages) de chaque parcours en cours, puis les rappels légers du matin et de l'après-midi
+ * (lot N), calculés pour le parcours affiché. Les questions dont l'heure est passée sont
+ * notées posées avant le calcul.
+ *
+ * Lot R3 : `p` est le parcours qui vient de changer ; l'autre parcours en cours, s'il y en a
+ * un, est relu. Un jour où les deux ont un message, une seule notification part (section 6.6).
  */
 export async function programmer(p: Parcours): Promise<void> {
+  const [index, autres] = await Promise.all([lireIndexStocke(), lireAutresEnCours(p.id)]);
+  const affiche = (p.id && index.affiche !== p.id ? autres.find((x) => x.id === index.affiche) : undefined) ?? p;
+  // Seuls les parcours en cours ont des notifications ; un parcours terminé affiché garde les siennes.
+  const liste = [affiche, ...[p, ...autres].filter((x) => x !== affiche && (!x.id || enCours(index).some((e) => e.id === x.id)))];
+  await programmerTous(affiche, liste);
+}
+
+async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<void> {
   await preparerCategories(p.suivi.plan);
   const quand = maintenant();
   const [humeurLue, reporte] = await Promise.all([lireHumeur(), lireJourReporte()]);
@@ -93,17 +132,41 @@ export async function programmer(p: Parcours): Promise<void> {
       .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
   );
   const aujourdhui = jourDe(quand);
-  for (const n of p.file) {
-    const h = habillage(n, p);
-    const texte = habillerMessage(n, h.texte, contexte, aujourdhui);
+  const fixes = new Set(REPONSES.map((c) => c.id));
+  for (const m of fileCommune(liste)) {
+    if (m.type === 'deux') {
+      await Notifications.scheduleNotificationAsync({
+        identifier: `${PREFIXE}deux-${m.quand}`,
+        content: {
+          title: 'Deux séances aujourd’hui',
+          body: `${m.objectifs.join(' et ')}. Ouvre Shuhari pour noter ce que tu as fait.`,
+          data: { cle: CATEGORIE_DEUX_SEANCES, quand: m.quand, categorie: CATEGORIE_DEUX_SEANCES },
+          categoryIdentifier: CATEGORIE_DEUX_SEANCES,
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(m.quand), channelId: CANAL },
+      });
+      continue;
+    }
+    const { n, parcours: q } = m;
+    const h = habillage(n, q);
+    const texte = habillerMessage(n, h.texte, { ...contexte, parcours: q }, aujourdhui);
+    // Les catégories des questions de révision sont déclarées pour le plan affiché seulement :
+    // celles de l'autre parcours partent sans boutons (toucher ouvre l'application).
+    const categorie = h.categorie && (q === p || fixes.has(h.categorie)) ? h.categorie : null;
     await Notifications.scheduleNotificationAsync({
-      identifier: `${PREFIXE}${n.quand}`,
+      identifier: `${PREFIXE}${q.id ? `${q.id}-` : ''}${n.quand}`,
       content: {
         title: texte.titre,
         body: texte.corps,
         // La catégorie est aussi dans les données : actions.ts aiguille la réponse avec elle.
-        data: { ...h.donnees, cle: n.cle, quand: n.quand, ...(h.categorie ? { categorie: h.categorie } : {}) },
-        ...(h.categorie ? { categoryIdentifier: h.categorie } : {}),
+        data: {
+          ...h.donnees,
+          cle: n.cle,
+          quand: n.quand,
+          ...(q.id ? { parcours: q.id } : {}),
+          ...(categorie ? { categorie } : {}),
+        },
+        ...(categorie ? { categoryIdentifier: categorie } : {}),
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: CANAL },
     });

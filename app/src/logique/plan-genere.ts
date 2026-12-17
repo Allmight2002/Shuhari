@@ -7,7 +7,7 @@ import {
   lireReponse,
   validerDemande,
 } from '../../../ia/contrat.js';
-import type { SourcePlan } from '../parcours';
+import type { SourcePlan, SourceComplete } from '../parcours';
 import { lireDonneesPlan } from './plan-importe';
 
 /**
@@ -120,7 +120,7 @@ export function erreurDiagnostic(d: Diagnostic): string | null {
 
 /** Ce que l'application montre après un appel. */
 export type ResultatCreation =
-  | { ok: true; source: Required<SourcePlan>; avertissements: string[] }
+  | { ok: true; source: SourceComplete; avertissements: string[] }
   | { ok: false; motif: MotifEchec; message: string };
 
 export type MotifEchec = CodeErreur | 'hors_ligne' | 'pas_de_service' | 'plan_illisible';

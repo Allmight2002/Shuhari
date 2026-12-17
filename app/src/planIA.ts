@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import type { DemandePlan } from '../../ia/contrat.js';
 import { type ResultatCreation, creerPlan } from './logique/plan-genere';
-import type { SourcePlan } from './parcours';
+import type { SourcePlan, SourceComplete } from './parcours';
 
 /**
  * Branchement du plan sur mesure (lot 3, docs/spec-plan-ia.md, section 3) : l'adresse de la
@@ -24,14 +24,14 @@ export function creerPlanEnLigne(demande: DemandePlan, code?: string): Promise<R
 
 // Le plan choisi sur l'écran « Créer mon plan » attend ici que l'écran d'origine (installation
 // ou « Changer de parcours ») le reprenne, au retour.
-let enAttente: Required<SourcePlan> | null = null;
+let enAttente: SourceComplete | null = null;
 
-export function deposerPlanCree(source: Required<SourcePlan>): void {
+export function deposerPlanCree(source: SourceComplete): void {
   enAttente = source;
 }
 
 /** Rend le plan déposé, une seule fois. */
-export function reprendrePlanCree(): Required<SourcePlan> | null {
+export function reprendrePlanCree(): SourceComplete | null {
   const s = enAttente;
   enAttente = null;
   return s;

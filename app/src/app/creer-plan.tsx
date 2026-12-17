@@ -16,14 +16,14 @@ import {
   detailPlan,
   erreurDiagnostic,
 } from '../logique/plan-genere';
-import type { SourcePlan } from '../parcours';
+import type { SourcePlan, SourceComplete } from '../parcours';
 import { creerPlanEnLigne, deposerPlanCree } from '../planIA';
 import { ESPACE, type Theme, useStyles, useTheme } from '../theme';
 
 type Phase =
   | { nom: 'diagnostic' }
   | { nom: 'attente' }
-  | { nom: 'apercu'; source: Required<SourcePlan> }
+  | { nom: 'apercu'; source: SourceComplete }
   | { nom: 'echec'; motif: MotifEchec; message: string };
 
 /**
@@ -59,7 +59,7 @@ export default function CreerPlan() {
     }
   };
 
-  const utiliser = (source: Required<SourcePlan>) => {
+  const utiliser = (source: SourceComplete) => {
     deposerPlanCree(source);
     router.back();
   };

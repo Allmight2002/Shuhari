@@ -11,7 +11,7 @@ import {
   validerCatalogue,
   validerPlanAvecCatalogue,
 } from '../../../src/index.js';
-import { type SourcePlan, type Transformation, nouveauParcours } from '../parcours';
+import { type SourcePlan, type SourceComplete, type Transformation, nouveauParcours } from '../parcours';
 import { dureeMoyenne, nombreSeances } from './reglages';
 
 /**
@@ -32,7 +32,7 @@ export const ERREURS_MONTREES = 3;
 
 const PIED = 'Redemande le fichier à la personne qui te l’a envoyé. Rien n’a été changé.';
 
-export type LecturePlan = { ok: true; source: Required<SourcePlan> } | { ok: false; raison: string };
+export type LecturePlan = { ok: true; source: SourceComplete } | { ok: false; raison: string };
 
 // ---------------------------------------------------------------------------
 // Erreurs en clair
