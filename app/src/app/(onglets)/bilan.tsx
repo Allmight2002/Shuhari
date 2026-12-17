@@ -1,36 +1,50 @@
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import { jourDe, pluriel } from '../../../../src/index.js';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { type ReactNode, useCallback, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { jourDe } from '../../../../src/index.js';
 import { ouvrir } from '../../actions';
-import { Bouton } from '../../composants/Bouton';
-import { jourEnClair, maintenant } from '../../horloge';
+import { FigureCompagnon } from '../../composants/Compagnon';
 import {
-  type BilanCompetence,
-  type BilanFinal,
-  bilanCompetence,
-  bilanFinal,
-  competencesAcquises,
-  lireCible,
-  raisonBilanFinalIndisponible,
-  routeBilan,
-  texteAvancePrevue,
-  texteDuree,
-  texteTentatives,
-} from '../../logique/bilan';
-import { evaluationAPasser, marque, routeEvaluation, texteScore } from '../../logique/evaluation';
+  BoutonPrincipal,
+  CarteContexte,
+  CartePrincipale,
+  Chargement,
+  Entete,
+  LienAction,
+  Page,
+  Texte,
+} from '../../composants/ui';
+import { maintenant } from '../../horloge';
+import type { OuEnEs } from '../../logique/aujourdhui';
+import { bilanCompetence, bilanFinal, lireCible, raisonBilanFinalIndisponible, routeBilan } from '../../logique/bilan';
+import {
+  type LigneCompetence,
+  type ResumeFinal,
+  type Section,
+  sectionsBilanCompetence,
+  sectionsBilanFinal,
+  vueBilans,
+} from '../../logique/carteEtBilans';
+import { etatCompagnon } from '../../logique/compagnon';
+import { evaluationAPasser, routeEvaluation } from '../../logique/evaluation';
 import type { Parcours } from '../../parcours';
-import { COULEURS, s } from '../../theme';
+import { ESPACE, MESURES, OPACITES, type Theme, useStyles } from '../../theme';
+
+/** Taille de la figure du compagnon dans la carte « Où tu en es ». */
+const FIGURE = 56;
 
 /**
- * Bilans (lot A7). Sans paramètre : la liste des compétences acquises et le
- * bilan final. `?competence=<index>` : le bilan d'une compétence.
- * `?final=1` : le bilan final. Cet écran n'écrit rien.
+ * Onglet Bilans (lots A7 et V4d, docs/spec-visuel.md, section 10.3). Sans paramètre : en
+ * tête le bilan final quand le parcours est terminé, sinon la carte « Où tu en es » (les
+ * chiffres retirés d'Aujourd'hui par V3) ; puis la liste des compétences, une ligne chacune.
+ * `?competence=<index>` : le bilan d'une compétence ; `?final=1` : le bilan final complet,
+ * tous deux avec un en-tête et un retour vers la liste. Cet écran n'écrit rien.
  */
-export default function BilanEcran() {
+export default function EcranBilans() {
   const router = useRouter();
   const params = useLocalSearchParams<{ competence?: string; final?: string }>();
   const cible = lireCible(params);
+  const st = useStyles(styles);
   const [parcours, setParcours] = useState<Parcours | null | undefined>(undefined);
 
   useFocusEffect(
@@ -39,188 +53,240 @@ export default function BilanEcran() {
     }, []),
   );
 
-  const titre = cible.type === 'final' ? 'Bilan final' : cible.type === 'competence' ? 'Bilan de compétence' : 'Bilans';
-  const entete = <Stack.Screen options={{ title: titre }} />;
-
-  if (parcours === undefined) {
-    return (
-      <View style={[s.page, { justifyContent: 'center' }]}>
-        {entete}
-        <ActivityIndicator color={COULEURS.accent} />
-      </View>
-    );
-  }
+  if (parcours === undefined) return <Chargement />;
 
   if (parcours === null) {
     return (
-      <View style={[s.page, s.contenu]}>
-        {entete}
-        <Text style={s.texte}>Aucun parcours en cours.</Text>
-      </View>
+      <Page sansBas>
+        <Texte variante="titreEcran" accessibilityRole="header">
+          Bilans
+        </Texte>
+        <Texte>Aucun parcours en cours.</Texte>
+      </Page>
     );
   }
 
   const aujourdhui = jourDe(maintenant());
+  const retour = () => router.replace(routeBilan({ type: 'liste' }));
 
   if (cible.type === 'competence') {
     const b = bilanCompetence(parcours, cible.index, aujourdhui);
     return (
-      <ScrollView style={s.page} contentContainerStyle={s.contenu}>
-        {entete}
+      <Page
+        sansBas
+        entete={<Entete titre="Bilan de compétence" onRetour={retour} />}
+        pied={
+          b?.derniere ? (
+            <BoutonPrincipal titre="Voir le bilan final" onPress={() => router.push(routeBilan({ type: 'final' }))} />
+          ) : undefined
+        }
+      >
         {b ? (
-          <Competence b={b} />
+          <>
+            <Tete titre={b.competence} phrase={b.texte} />
+            <Sections sections={sectionsBilanCompetence(b, aujourdhui)} />
+          </>
         ) : (
-          <Text style={s.texte}>Ce bilan sera disponible quand toutes les étapes de la compétence seront validées.</Text>
+          <Texte>Ce bilan sera disponible quand toutes les étapes de la compétence seront validées.</Texte>
         )}
-        {b?.derniere && <Bouton titre="Voir le bilan final" onPress={() => router.push(routeBilan({ type: 'final' }))} />}
-        <Bouton second titre="Tous les bilans" onPress={() => router.replace(routeBilan({ type: 'liste' }))} />
-      </ScrollView>
+      </Page>
     );
   }
 
   if (cible.type === 'final') {
     const b = bilanFinal(parcours, aujourdhui);
-    const finale = evaluationAPasser(parcours, 'finale', aujourdhui);
+    const finale = evaluationAPasser(parcours, 'finale', aujourdhui) !== null;
     return (
-      <ScrollView style={s.page} contentContainerStyle={s.contenu}>
-        {entete}
-        {b ? <Final b={b} /> : <Text style={s.texte}>{raisonBilanFinalIndisponible(parcours, aujourdhui)}</Text>}
-        {finale && (
-          <View style={s.carte}>
-            <Text style={s.texte}>
-              L’évaluation finale n’est pas encore passée. Elle complète ce bilan avec la comparaison depuis le départ.
-            </Text>
-            <Bouton titre="Passer l’évaluation finale" onPress={() => router.push(routeEvaluation('finale'))} />
-          </View>
+      <Page sansBas entete={<Entete titre="Bilan final" onRetour={retour} />}>
+        {finale && <EvaluationFinale ouvrir={() => router.push(routeEvaluation('finale'))} />}
+        {b ? (
+          <>
+            <Tete titre={b.objectif} />
+            <Sections sections={sectionsBilanFinal(b, aujourdhui)} />
+          </>
+        ) : (
+          <Texte>{raisonBilanFinalIndisponible(parcours, aujourdhui)}</Texte>
         )}
-        <Bouton second titre="Tous les bilans" onPress={() => router.replace(routeBilan({ type: 'liste' }))} />
-      </ScrollView>
+      </Page>
     );
   }
 
-  const acquises = competencesAcquises(parcours, aujourdhui);
-  const competences = parcours.suivi.plan.competences;
-  const final = bilanFinal(parcours, aujourdhui);
+  const v = vueBilans(parcours, aujourdhui);
+  const compagnon = etatCompagnon(parcours, aujourdhui);
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.contenu}>
-      {entete}
-      <Text style={s.texte}>
-        Un bilan s’ouvre à chaque compétence acquise : {acquises.length} sur {competences.length} pour l’instant.
-      </Text>
-      {competences.map((c, i) => (
-        <View key={i} style={s.carte}>
-          <Text style={s.fort}>{c.titre}</Text>
-          {acquises.includes(i) ? (
-            <Bouton second titre="Voir le bilan" onPress={() => router.push(routeBilan({ type: 'competence', index: i }))} />
+    <Page sansBas>
+      <Texte variante="titreEcran" accessibilityRole="header">
+        Bilans
+      </Texte>
+      {v.evaluationFinale && <EvaluationFinale ouvrir={() => router.push(routeEvaluation('finale'))} />}
+      {v.final && <CarteFinal resume={v.final} ouvrir={() => router.push(routeBilan({ type: 'final' }))} />}
+      {v.ouEnEs && (
+        <CarteOuEnEs
+          ouEnEs={v.ouEnEs}
+          figure={v.ouEnEs.palier ? <FigureCompagnon palier={compagnon.palier} registre={compagnon.registre} taille={FIGURE} /> : null}
+        />
+      )}
+      <Competences
+        lignes={v.competences}
+        ouvrir={(index) => router.push(routeBilan({ type: 'competence', index }))}
+      />
+      {v.raisonFinal && (
+        <View style={st.bloc}>
+          <Texte variante="surtitre">Bilan final</Texte>
+          <Texte variante="secondaire">{v.raisonFinal}</Texte>
+        </View>
+      )}
+    </Page>
+  );
+}
+
+/** Carte « Où tu en es » (section 10.3) : la figure et le palier, le message du compagnon, trois lignes au plus. */
+function CarteOuEnEs({ ouEnEs, figure }: { ouEnEs: OuEnEs; figure: ReactNode }) {
+  const st = useStyles(styles);
+  return (
+    <CartePrincipale>
+      <View style={st.ligne}>
+        {figure}
+        <View style={[st.bloc, st.flexible]}>
+          <Texte variante="surtitre">Où tu en es</Texte>
+          {ouEnEs.palier && <Texte variante="secondaire">{ouEnEs.palier}</Texte>}
+        </View>
+      </View>
+      {ouEnEs.message && <Texte>{ouEnEs.message}</Texte>}
+      <View style={st.bloc}>
+        {ouEnEs.lignes.map((l) => (
+          <Texte key={l} variante="secondaire" couleur="texte">
+            {l}
+          </Texte>
+        ))}
+      </View>
+    </CartePrincipale>
+  );
+}
+
+/** Le bilan final en tête de l'onglet, quand le parcours est terminé. */
+function CarteFinal({ resume, ouvrir }: { resume: ResumeFinal; ouvrir: () => void }) {
+  const st = useStyles(styles);
+  return (
+    <CartePrincipale>
+      <View style={st.bloc}>
+        <Texte variante="surtitre">{resume.surtitre}</Texte>
+        <Texte variante="titreCarte">{resume.titre}</Texte>
+      </View>
+      <View style={st.bloc}>
+        {resume.lignes.map((l) => (
+          <Texte key={l} variante="secondaire" couleur="texte">
+            {l}
+          </Texte>
+        ))}
+      </View>
+      <LienAction titre="Voir le bilan complet" navigation onPress={ouvrir} />
+    </CartePrincipale>
+  );
+}
+
+/** L'évaluation finale, à passer pour compléter le bilan final. */
+function EvaluationFinale({ ouvrir }: { ouvrir: () => void }) {
+  return (
+    <CarteContexte
+      surtitre="Évaluation finale"
+      puce="lueur"
+      phrase="Elle complète ton bilan avec la comparaison depuis le départ."
+      lien={{ titre: 'Passer l’évaluation', onPress: ouvrir }}
+    />
+  );
+}
+
+/** Les compétences du plan, une ligne chacune ; une compétence acquise ouvre son bilan. */
+function Competences({ lignes, ouvrir }: { lignes: LigneCompetence[]; ouvrir: (index: number) => void }) {
+  const st = useStyles(styles);
+  return (
+    <View style={st.bloc}>
+      <Texte variante="surtitre" accessibilityRole="header">
+        Compétences
+      </Texte>
+      <View>
+        {lignes.map((l, i) => {
+          const contenu = (
+            <>
+              <View style={[st.puce, l.etat === 'acquise' ? st.puceAcquise : st.puceAutre]} />
+              <View style={st.flexible}>
+                <Texte>{l.titre}</Texte>
+                <Texte variante="secondaire" couleur={l.ouvrable ? 'accent' : 'texteDoux'}>
+                  {l.etiquette}
+                </Texte>
+              </View>
+            </>
+          );
+          const style = [st.competence, i < lignes.length - 1 && st.separateur];
+          return l.ouvrable ? (
+            <Pressable
+              key={l.index}
+              accessibilityRole="button"
+              accessibilityLabel={l.libelle}
+              onPress={() => ouvrir(l.index)}
+              style={({ pressed }) => [...style, pressed && st.presse]}
+            >
+              {contenu}
+            </Pressable>
           ) : (
-            <Text style={s.petit}>Pas encore acquise.</Text>
-          )}
+            <View key={l.index} accessible accessibilityLabel={l.libelle} style={style}>
+              {contenu}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Titre d'un bilan détaillé, et sa phrase d'ouverture. */
+function Tete({ titre, phrase }: { titre: string; phrase?: string }) {
+  const st = useStyles(styles);
+  return (
+    <View style={st.bloc}>
+      <Texte variante="titreEcran" accessibilityRole="header">
+        {titre}
+      </Texte>
+      {phrase && <Texte>{phrase}</Texte>}
+    </View>
+  );
+}
+
+/** Sections d'un bilan détaillé : un surtitre, une idée par ligne. */
+function Sections({ sections }: { sections: Section[] }) {
+  const st = useStyles(styles);
+  return (
+    <>
+      {sections.map((s) => (
+        <View key={s.titre} style={st.bloc}>
+          <Texte variante="surtitre" accessibilityRole="header">
+            {s.titre}
+          </Texte>
+          {s.lignes.map((l, i) => (
+            <Texte key={i}>{l}</Texte>
+          ))}
         </View>
       ))}
-      <Text style={s.sous}>Bilan final</Text>
-      {final ? (
-        <Bouton titre="Voir le bilan final" onPress={() => router.push(routeBilan({ type: 'final' }))} />
-      ) : (
-        <Text style={s.petit}>{raisonBilanFinalIndisponible(parcours, aujourdhui)}</Text>
-      )}
-    </ScrollView>
-  );
-}
-
-function Competence({ b }: { b: BilanCompetence }) {
-  return (
-    <>
-      <Text style={s.titre}>{b.competence}</Text>
-      <Text style={s.texte}>{b.texte}</Text>
-      {b.capacites.length > 0 && (
-        <View style={s.carte}>
-          <Text style={s.fort}>Ce que tu sais faire</Text>
-          {b.capacites.map((c, i) => (
-            <Text key={i} style={s.texte}>
-              · {c}
-            </Text>
-          ))}
-        </View>
-      )}
-      <View style={s.carte}>
-        <Text style={s.texte}>
-          {pluriel(b.seances, 'séance')} en {texteDuree(b.jours)}
-          {b.commencee ? `, du ${jourEnClair(b.commencee)} au ${jourEnClair(b.acquise)}` : `, acquise le ${jourEnClair(b.acquise)}`}.
-        </Text>
-        <Text style={s.petit}>Dernier jalon validé {texteAvancePrevue(b.acquise, b.prevue)}.</Text>
-      </View>
-      <Text style={s.sous}>Épreuves</Text>
-      <View style={s.carte}>
-        {b.epreuves.map((e, i) => (
-          <Text key={i} style={s.texte}>
-            <Text style={s.fort}>{e.etape}</Text> · {texteTentatives(e.tentatives)}
-          </Text>
-        ))}
-      </View>
     </>
   );
 }
 
-function Final({ b }: { b: BilanFinal }) {
-  const r = b.regularite;
-  const c = b.evaluations;
-  return (
-    <>
-      <Text style={s.titre}>{b.objectif}</Text>
-      <View style={s.carte}>
-        <Text style={s.texte}>
-          Parcours terminé en {texteDuree(b.jours)}, du {jourEnClair(b.debut)} au {jourEnClair(b.fin)}.
-        </Text>
-        <Text style={s.petit}>
-          Date visée : {jourEnClair(b.dateVisee)}. Fin {texteAvancePrevue(b.fin, b.dateVisee, 'la date visée')}.
-          {b.replanifications > 0 ? ` Plan revu ${b.replanifications} fois en route.` : ''}
-        </Text>
-      </View>
-      <Text style={s.sous}>Régularité</Text>
-      <View style={s.carte}>
-        <Text style={s.texte}>
-          {pluriel(b.seances, 'séance')}, soit {String(r.seancesParSemaine).replace('.', ',')} par semaine en moyenne.
-        </Text>
-        <Text style={s.texte}>
-          Au moins une séance {r.semainesActives === r.semaines ? 'chaque semaine' : `${r.semainesActives} semaines sur ${r.semaines}`}.
-        </Text>
-        <Text style={s.texte}>Plus longue pause : {pluriel(r.plusLonguePause, 'jour')}.</Text>
-      </View>
-      <Text style={s.sous}>Épreuves et révisions</Text>
-      <View style={s.carte}>
-        <Text style={s.texte}>
-          {pluriel(b.jalons, 'jalon')} en {pluriel(b.tentatives, 'tentative')}, dont {b.premierCoup} du premier coup.
-        </Text>
-        <Text style={s.texte}>{pluriel(b.revisions, 'révision')}.</Text>
-      </View>
-      <Text style={s.sous}>Évaluations</Text>
-      <View style={s.carte}>
-        <Text style={s.texte}>
-          <Text style={s.fort}>Départ :</Text> {texteScore(c.depart)}
-        </Text>
-        <Text style={s.texte}>
-          <Text style={s.fort}>Fin :</Text> {texteScore(c.finale)}
-        </Text>
-        {b.evolution && <Text style={s.texte}>{b.evolution}</Text>}
-        {!c.depart && c.finale && <Text style={s.petit}>L’évaluation de départ n’a pas été passée : seule la fin est connue.</Text>}
-      </View>
-      {c.finale && c.notions.length > 0 && (
-        <View style={s.carte}>
-          {c.notions.map((n, i) => (
-            <Text key={i} style={s.texte}>
-              <Text style={s.fort}>{n.notion}</Text> · départ : {marque(n.depart)} · fin : {marque(n.finale)}
-            </Text>
-          ))}
-        </View>
-      )}
-      <Text style={s.sous}>Compétences acquises</Text>
-      <View style={s.carte}>
-        {b.competences.map((t, i) => (
-          <Text key={i} style={s.texte}>
-            · {t}
-          </Text>
-        ))}
-      </View>
-    </>
-  );
-}
+const styles = (t: Theme) =>
+  StyleSheet.create({
+    bloc: { gap: ESPACE.xs },
+    ligne: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.m },
+    flexible: { flex: 1 },
+    competence: {
+      minHeight: MESURES.toucher,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: ESPACE.s,
+      paddingVertical: ESPACE.s,
+    },
+    separateur: { borderBottomWidth: MESURES.trait, borderBottomColor: t.couleurs.bord },
+    puce: { width: MESURES.puceContexte, height: MESURES.puceContexte, borderRadius: MESURES.puceContexte / 2 },
+    puceAcquise: { backgroundColor: t.couleurs.lueur },
+    puceAutre: { backgroundColor: t.couleurs.bord },
+    presse: { opacity: OPACITES.presse },
+  });

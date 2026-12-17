@@ -372,7 +372,7 @@ export interface OngletPrincipal {
 /** Les trois onglets, dans l'ordre de la barre. */
 export const ONGLETS: readonly OngletPrincipal[] = [
   { cle: 'index', route: '/', libelle: 'Aujourd’hui', icone: 'aujourdhui' },
-  { cle: 'galaxie', route: '/galaxie', libelle: 'Galaxie', icone: 'galaxie' },
+  { cle: 'galaxie', route: '/galaxie', libelle: 'Carte', icone: 'galaxie' },
   { cle: 'bilan', route: '/bilan', libelle: 'Bilans', icone: 'bilans' },
 ];
 
