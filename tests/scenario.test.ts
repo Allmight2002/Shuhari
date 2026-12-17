@@ -16,6 +16,8 @@ import {
   demarrerSuivi,
   enregistrerRevision,
   estDansPlage,
+  exporterJournal,
+  importerJournal,
   jourDe,
   messageApresEpreuve,
   noterMessage,
@@ -172,6 +174,8 @@ describe("S2 · invariants sur des parcours aléatoires", () => {
         const mm = choisirMessageDuJour(s, regl, a("20:59"), TEXTES);
         if (mm) expect(mm.ton).toBe("encourageant");
       }
+      // Le journal écrit par le moteur passe toujours l'import (rejeu des règles, audit 2).
+      if (j % 10 === 0) expect(importerJournal(exporterJournal(s, regl, a("23:59")), catalogue).ok).toBe(true);
       palierPrecedent = e.palier;
       jalonsPrecedents = e.jalonsValides;
       jour = ajouterJours(jour, 1);
@@ -183,6 +187,7 @@ describe("S2 · invariants sur des parcours aléatoires", () => {
       if (ev.type === "message") parJour.set(jourDe(ev.quand), (parJour.get(jourDe(ev.quand)) ?? 0) + 1);
     }
     for (const n of parJour.values()) expect(n).toBe(1);
+    expect(importerJournal(exporterJournal(s, regl, `${jour}T23:59`), catalogue).ok).toBe(true);
     // Le journal reste chronologique.
     for (let i = 1; i < s.journal.length; i += 1) expect(s.journal[i]!.quand >= s.journal[i - 1]!.quand).toBe(true);
   });

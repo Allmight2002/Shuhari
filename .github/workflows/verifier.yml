@@ -1,0 +1,43 @@
+# Second audit (17/12/2026) : les contrôles tournent sur chaque PR et sur main, pas seulement
+# au moment de construire l'APK ou l'IPA. Mêmes étapes que la vérification de apk.yml.
+name: Vérification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifier-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Les tests app-* de la racine lisent app/tsconfig.json, qui étend expo :
+      # les dépendances de app/ s'installent avant les contrôles de la racine.
+      - name: Dépendances de l'application
+        working-directory: app
+        # npm ci seul échoue sur un conflit de pairs react / react-dom (écart 5 du compte rendu A10).
+        run: npm ci --legacy-peer-deps
+
+      - name: Contrôles du moteur et de la logique (racine)
+        run: |
+          npm ci
+          npm run verifier
+
+      - name: Types de l'application
+        working-directory: app
+        run: npx tsc --noEmit

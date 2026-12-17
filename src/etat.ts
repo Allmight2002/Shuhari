@@ -49,10 +49,11 @@ export function calculerEtat(suivi: Suivi, aujourdhui: DateJour): Etat {
   const total = totalSeances(plan);
 
   const seancesUtilisateur = Math.min(journal.filter((e) => e.type === "seance").length, total);
-  const jalonsValides = Math.min(
-    journal.filter((e) => e.type === "epreuve" && e.reussie).length,
-    etapes.length,
-  );
+  // Les étapes validées à la suite depuis la première : une même étape réussie deux fois ne
+  // compte qu'une fois (l'import refuse déjà un tel journal, voir importerJournal).
+  const reussies = new Set(journal.flatMap((e) => (e.type === "epreuve" && e.reussie ? [e.etape] : [])));
+  let jalonsValides = 0;
+  while (jalonsValides < etapes.length && reussies.has(jalonsValides)) jalonsValides += 1;
   const termine = jalonsValides >= etapes.length;
   const etapeCourante = termine ? null : (etapes[jalonsValides] ?? null);
   // Le compagnon ne franchit jamais un jalon que l'utilisateur n'a pas validé.

@@ -15,7 +15,7 @@ L'IA ne sert qu'une fois, pour découper l'objectif en plan. Pour la bêta, ce p
 ```bash
 npm install
 (cd app && npm ci --legacy-peer-deps)   # dépendances de l'application, utiles aussi aux tests app-*
-npm run verifier   # vérification des types, puis tous les tests (850)
+npm run verifier   # vérification des types, puis tous les tests (plus de 1 000)
 npm test           # tests seuls
 npm run oz         # outil du test Magicien d'Oz (aide sans argument)
 npm run plan       # outil du plan importé (aide sans argument)
@@ -40,7 +40,7 @@ L'APK de test se construit sur GitHub Actions (workflow « APK Android », lanc�
 | `outils/oz/` | Outil du test Magicien d'Oz (voir plus bas). |
 | `outils/plan/` | Outil du plan importé : prompt, assemblage, vérification, fiche de relecture, liens, marquage. |
 | `ia/`, `serveur/`, `outils/ia/` | Plan sur mesure (lot 3) : fonction serveur qui appelle DeepSeek et vérifie le plan, adaptateurs Supabase et Cloudflare, construction et serveur local. |
-| `tests/` | 850 tests automatisés (moteur, outils et logique de l'application), dont un parcours complet et 40 parcours aléatoires. |
+| `tests/` | Plus de 1 000 tests automatisés (moteur, outils et logique de l'application), dont un parcours complet et 40 parcours aléatoires. |
 | `docs/` | Feuille de route, spécifications, comptes rendus et règles (voir plus bas). |
 
 ## L'application en bref

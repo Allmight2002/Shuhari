@@ -45,6 +45,16 @@ jobs:
         # npm ci seul échoue sur un conflit de pairs react / react-dom (écart 5 du compte rendu A10).
         run: npm ci --legacy-peer-deps
 
+      # Second audit : les mêmes contrôles que pour l'APK, avant la compilation Xcode.
+      - name: Contrôles du moteur et de la logique (racine)
+        run: |
+          npm ci
+          npm run verifier
+
+      - name: Types de l'application
+        working-directory: app
+        run: npx tsc --noEmit
+
       - name: Dossier natif iOS (expo prebuild + CocoaPods)
         working-directory: app
         env:
