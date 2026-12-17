@@ -175,6 +175,27 @@ comme au lot V ; adapter les tests qui imposaient l'ancienne structure plutôt q
 celle-ci pour eux ; « Terminé » = `npm run verifier` vert, `npx tsc --noEmit` vert dans `app/`,
 bundle Android construit ; le rendu sur téléphone est vérifié par le propriétaire.
 
+## 10 bis. Correction après l'essai sur téléphone (17 décembre 2026)
+
+Capture du propriétaire sur un écran de 720 × 1600 (APK `apk-4e84ce0`) : la bulle du compagnon
+passait sous l'en-tête quand la zone du jour est la première planète, l'étiquette « Touche ta
+planète » tombait à côté de la planète suivante, et les soleils ressemblaient trop aux planètes.
+
+- **Rien ne flotte plus sur la carte.** La phrase du compagnon, l'invitation « Touche ta
+  planète » (tant que la séance attend) et le point « à savoir » sont dans un bandeau en bas de
+  l'écran, avec la petite figure du compagnon (`composants/BandeauCompagnon.tsx`). Toucher le
+  bandeau ouvre la feuille du jour, comme toucher la zone qui brille. Un essai de placement
+  automatique de la bulle autour du compagnon a été écarté : sur les passages serrés (deux
+  planètes, un soleil et son nom à moins de 100 points), aucune place ne restait libre.
+- **Les soleils sont des compétences, et cela se voit.** Rayon 24 (30 pour l'objectif) contre 10
+  pour une planète, douze rayons tout autour, contour `lueur` dans tous les états, et le nom de
+  la compétence écrit à côté, sur deux lignes au plus, du côté où il y a le plus de place
+  (`libellesSoleils` dans `logique/galaxie.ts`). Les planètes restent petites et sans nom.
+  La carte se construit à partir du plan : nombre de compétences et d'étapes suivent le plan
+  (Python, exemples, plan de l'IA) ; `tests/app-soleils.test.ts` vérifie les noms sur quatre
+  formes de plan.
+- **En-tête** : « Séance x sur y » au-dessus de la barre, aligné à gauche, en face du menu.
+
 ## 11. Décisions à valider
 
 | N° | Question | Proposition |

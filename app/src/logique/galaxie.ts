@@ -194,6 +194,47 @@ export function disposer(plan: Plan): Disposition {
   return { largeur, hauteur, planetes, soleils, route, etoiles };
 }
 
+/** Place du nom d'une compétence à côté de son soleil, en unités de la carte. */
+export interface LibelleSoleil {
+  index: number;
+  titre: string;
+  x: number;
+  y: number;
+  l: number;
+  h: number;
+  /** Le texte est à gauche du soleil (aligné à droite, contre lui) ou à droite (aligné à gauche). */
+  cote: 'gauche' | 'droite';
+}
+
+/**
+ * Le nom de chaque compétence, écrit à côté de son soleil (retour du propriétaire du
+ * 17 décembre 2026 : « savoir que les gros sont les compétences »). Le libellé va du côté où
+ * il y a le plus de place, et jamais du côté du compagnon quand il se tient au soleil. Les
+ * planètes voisines sont à un pas de soleil au-dessus et au-dessous : rien ne les touche.
+ */
+export function libellesSoleils(
+  carte: Galaxie,
+  dessin: { rayon: number; rayonObjectif: number; rayons: { a: number }; libelle: { ecart: number; largeurMax: number; hauteur: number } },
+): LibelleSoleil[] {
+  const bord = 8;
+  return carte.soleils.map((s) => {
+    const r = (s.objectif ? dessin.rayonObjectif : dessin.rayon) + dessin.rayons.a + dessin.libelle.ecart;
+    const placeGauche = s.x - r - bord;
+    const placeDroite = carte.largeur - (s.x + r) - bord;
+    const compagnonIci = carte.compagnon.planete === null && Math.abs(carte.compagnon.y - s.y) < r;
+    const cote: 'gauche' | 'droite' = compagnonIci
+      ? carte.compagnon.x > s.x
+        ? 'gauche'
+        : 'droite'
+      : placeGauche > placeDroite
+        ? 'gauche'
+        : 'droite';
+    const l = Math.max(0, Math.min(dessin.libelle.largeurMax, cote === 'gauche' ? placeGauche : placeDroite));
+    const h = dessin.libelle.hauteur;
+    return { index: s.index, titre: s.titre, x: cote === 'gauche' ? s.x - r - l : s.x + r, y: s.y - h / 2, l, h, cote };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // États : dépendent du jour et du journal
 // ---------------------------------------------------------------------------

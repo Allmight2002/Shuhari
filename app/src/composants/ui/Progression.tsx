@@ -2,8 +2,21 @@ import { StyleSheet, View } from 'react-native';
 import { ESPACE, MESURES, type Theme, useStyles } from '../../theme';
 import { Texte } from './Texte';
 
-/** Barre de progression (section 7) et sa légende centrée dessous (« Séance 12 sur 48 »). */
-export function Progression({ valeur, max, legende }: { valeur: number; max: number; legende?: string }) {
+/**
+ * Barre de progression (section 7) et sa légende (« Séance 12 sur 48 ») : centrée dessous par
+ * défaut, ou au-dessus et alignée à gauche (`legendeDessus`, en-tête de l'accueil, lot S).
+ */
+export function Progression({
+  valeur,
+  max,
+  legende,
+  legendeDessus = false,
+}: {
+  valeur: number;
+  max: number;
+  legende?: string;
+  legendeDessus?: boolean;
+}) {
   const st = useStyles(styles);
   const part = max > 0 ? Math.min(1, Math.max(0, valeur / max)) : 0;
   return (
@@ -14,10 +27,15 @@ export function Progression({ valeur, max, legende }: { valeur: number; max: num
       accessibilityLabel={legende}
       accessibilityValue={{ min: 0, max, now: Math.min(max, Math.max(0, valeur)) }}
     >
+      {legendeDessus && legende !== undefined && (
+        <Texte variante="secondaire" couleur="texte">
+          {legende}
+        </Texte>
+      )}
       <View style={st.piste}>
         <View style={[st.rempli, { width: `${part * 100}%` }]} />
       </View>
-      {legende !== undefined && (
+      {!legendeDessus && legende !== undefined && (
         <Texte variante="secondaire" centre>
           {legende}
         </Texte>
