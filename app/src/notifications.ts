@@ -3,7 +3,8 @@ import { type Plan, jourDe } from '../../src/index.js';
 import { dateDe, maintenant } from './horloge';
 import { lireJourReporte } from './jourReporte';
 import { noterQuestionsPassees } from './logique/humeur';
-import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, fileLegere, habillerMessage } from './logique/rappels';
+import { COULEUR_SAVOIR } from './theme/themes';
+import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, PREFIXE_SAVOIR, fileLegere, fileSavoir, habillerMessage } from './logique/rappels';
 import type { Parcours } from './parcours';
 import { type CategorieNotification, REPONSES, habillage, registre } from './reponses';
 import { ecrireHumeur, lireHumeur } from './stockage';
@@ -17,8 +18,11 @@ import { ecrireHumeur, lireHumeur } from './stockage';
 export const CANAL = 'shuhari-messages';
 /** Lot N : canal des petites questions et du mot du jour, sans son ni vibration. */
 export const CANAL_LEGER = 'shuhari-legers';
+/** « Le saviez-vous ? » : canal à part, silencieux, que l'on peut couper seul (section 6.4). */
+export const CANAL_SAVOIR = 'shuhari-saviez-vous';
+
 const PREFIXE = 'msg-';
-const PREFIXES = [PREFIXE, ...Object.values(PREFIXES_LEGERS)];
+const PREFIXES = [PREFIXE, ...Object.values(PREFIXES_LEGERS), PREFIXE_SAVOIR];
 
 async function declarer(categories: readonly Pick<CategorieNotification, 'id' | 'boutons'>[]): Promise<void> {
   for (const c of categories) {
@@ -49,6 +53,15 @@ export async function preparerNotifications(): Promise<void> {
     enableVibrate: false,
     vibrationPattern: null,
   });
+  await Notifications.setNotificationChannelAsync(CANAL_SAVOIR, {
+    name: 'Le saviez-vous ?',
+    description: 'Un fait sur ce que tu apprends, un jour sur deux, sans son ni vibration',
+    importance: Notifications.AndroidImportance.DEFAULT,
+    sound: null,
+    enableVibrate: false,
+    vibrationPattern: null,
+    lightColor: COULEUR_SAVOIR,
+  });
   await declarer(REPONSES);
   await declarer(CATEGORIES_LEGERES);
 }
@@ -71,7 +84,8 @@ export async function preparerCategories(plan: Plan): Promise<void> {
 
 /**
  * Remplace toutes les notifications programmées : la file du moteur (rappel du soir et autres
- * messages), puis les rappels légers du matin et de l'après-midi (lot N). Les questions dont
+ * messages), puis les rappels légers du matin et de l'après-midi et les « Le saviez-vous ? »
+ * (lot N). Les questions dont
  * l'heure est passée sont notées posées avant le calcul.
  */
 export async function programmer(p: Parcours): Promise<void> {
@@ -118,6 +132,14 @@ export async function programmer(p: Parcours): Promise<void> {
         ...(n.categorie ? { categoryIdentifier: n.categorie } : {}),
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: CANAL_LEGER },
+    });
+  }
+  // « Le saviez-vous ? » : sans bouton, texte déplié par Android, hors du plafond de trois.
+  for (const n of fileSavoir(p, quand)) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: n.identifiant,
+      content: { title: n.titre, body: n.corps, color: COULEUR_SAVOIR, data: { savoir: true } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: CANAL_SAVOIR },
     });
   }
 }

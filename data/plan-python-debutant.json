@@ -256,6 +256,11 @@
               "idee": "Quand quelqu'un traduit pour un ami, dis-lui qu'il joue les interpréteurs, ligne par ligne."
             }
           ],
+          "faits": [
+            "Python ne doit pas son nom au serpent : Guido van Rossum l'a nommé d'après les Monty Python, une troupe comique britannique.",
+            "La première version publique de Python date de février 1991, il y a plus de trente ans.",
+            "Tape import antigravity dans Python : il ouvre une bande dessinée xkcd qui parle de Python."
+          ],
           "seances": [
             {
               "titre": "Premiers pas dans le navigateur",
@@ -314,6 +319,11 @@
               "mot": "division entière",
               "idee": "Combien de bus complets pour ta classe ? C'est une division entière : on oublie les places en trop."
             }
+          ],
+          "faits": [
+            "En Python, 0.1 + 0.2 donne 0.30000000000000004 : l'ordinateur range les nombres à virgule en binaire.",
+            "Les entiers de Python n'ont pas de limite de taille : 2 ** 1000 se calcule sans erreur.",
+            "-7 // 2 donne -4 en Python, pas -3 : la division entière arrondit toujours vers le bas."
           ],
           "seances": [
             {
@@ -449,6 +459,10 @@
               "idee": "Quand quelqu'un te pose une question et attend ta réponse, il fait un input."
             }
           ],
+          "faits": [
+            "input() renvoie toujours du texte : même si tu tapes 42, il faut int() pour calculer avec.",
+            "En Python, on peut multiplier du texte : 'ha' * 3 donne 'hahaha'."
+          ],
           "seances": [
             {
               "titre": "Manipuler du texte",
@@ -570,6 +584,10 @@
               "idee": "Compare deux prix dans un magasin et dis lequel est plus grand, comme un == ou un <."
             }
           ],
+          "faits": [
+            "En Python, 1 < x < 10 s'écrit comme en maths : les comparaisons s'enchaînent.",
+            "True + True vaut 2 en Python : pour lui, True compte comme 1 et False comme 0."
+          ],
           "seances": [
             {
               "titre": "Les conditions",
@@ -684,6 +702,10 @@
               "mot": "boucle for",
               "idee": "Quand tu salues chaque personne d'un groupe, tu fais une boucle for sur la liste."
             }
+          ],
+          "faits": [
+            "range(5) donne 0, 1, 2, 3 et 4 : le dernier nombre n'est jamais compris.",
+            "liste[-1] donne le dernier élément d'une liste, sans avoir à compter sa longueur."
           ],
           "seances": [
             {
@@ -817,6 +839,10 @@
               "idee": "Additionne tes dépenses de la journée au fur et à mesure : c'est un accumulateur."
             }
           ],
+          "faits": [
+            "Suite de Syracuse : divise par 2 si le nombre est pair, sinon fais 3n + 1. Elle retombe sur 1 pour tous les nombres testés, mais personne ne l'a prouvé.",
+            "while True ne s'arrête jamais tout seul : c'est break qui fait sortir de la boucle."
+          ],
           "seances": [
             {
               "titre": "La boucle while",
@@ -874,6 +900,10 @@
               "mot": "split",
               "idee": "Quand tu coupes une phrase en mots pour la lire à un enfant, tu fais un split."
             }
+          ],
+          "faits": [
+            "'Python'[::-1] donne 'nohtyP' : un découpage peut lire une chaîne à l'envers.",
+            "Une chaîne ne se modifie jamais en Python : upper() fabrique une nouvelle chaîne et laisse l'ancienne intacte."
           ],
           "seances": [
             {
@@ -981,6 +1011,10 @@
               "mot": "tuple",
               "idee": "Une date de naissance ne change pas : jour, mois, année, c'est un tuple."
             }
+          ],
+          "faits": [
+            "Depuis Python 3.7, un dictionnaire garde ses clés dans l'ordre où tu les as ajoutées.",
+            "Un tuple d'un seul élément s'écrit avec une virgule : (5,) est un tuple, (5) n'est que le nombre 5."
           ],
           "seances": [
             {
@@ -1118,6 +1152,10 @@
               "idee": "Quand tu rends la monnaie à quelqu'un, dis-lui que tu fais un return."
             }
           ],
+          "faits": [
+            "Une fonction sans return renvoie quand même quelque chose : la valeur None.",
+            "return a, b renvoie deux valeurs d'un coup : Python les range dans un tuple."
+          ],
           "seances": [
             {
               "titre": "Factoriser avec des fonctions",
@@ -1235,6 +1273,10 @@
               "mot": "import",
               "idee": "Quand tu empruntes un outil à un voisin, tu fais un import plutôt que de le fabriquer."
             }
+          ],
+          "faits": [
+            "Le 9 septembre 1947, l'équipe de Grace Hopper a trouvé un vrai papillon de nuit coincé dans l'ordinateur Harvard Mark II, et l'a collé dans le cahier avec la note « premier cas réel de bug trouvé ».",
+            "Tape import this dans Python : il affiche le Zen de Python, 19 principes écrits par Tim Peters."
           ],
           "seances": [
             {
@@ -1380,6 +1422,10 @@
               "idee": "Quand tu remplis un formulaire « Je m'appelle … », tu fais une f-string avec ton prénom."
             }
           ],
+          "faits": [
+            "Les f-strings sont arrivées avec Python 3.6, fin 2016. Avant, on assemblait le texte avec format() ou %.",
+            "Avec with open(...), Python referme le fichier tout seul, même si une erreur survient au milieu."
+          ],
           "seances": [
             {
               "titre": "Lire un fichier",
@@ -1518,6 +1564,10 @@
               "mot": "structure",
               "idee": "Explique à quelqu'un la structure de ta journée : début, boucle du travail, fin."
             }
+          ],
+          "faits": [
+            "Le Zen de Python dit : « Mieux vaut simple que compliqué. » C'est la règle d'un bon découpage en fonctions.",
+            "Quand tu lances un fichier avec python, il prend le nom __main__ : c'est le sens de la ligne if __name__ == '__main__'."
           ],
           "seances": [
             {

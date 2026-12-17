@@ -251,6 +251,33 @@ fort, dis-lui qu'il fait chauffer sa substance grise." }`.
 - `outils/plan/prompt.md` (outil `npm run plan`) et `docs/spec-plan-importe.md` mentionnent
   le champ, facultatif.
 
+### 6.4 « Le saviez-vous ? » (ajouté le 17 décembre 2026)
+
+Pour casser la monotonie, une notification d'une autre forme : un fait court et surprenant sur
+l'étape en cours, à lire sans rien toucher.
+
+- **Forme** : titre « 💡 Le saviez-vous ? », le fait en une ou deux phrases, puis la signature
+  du compagnon choisi sur une ligne à part (« — Mira »). Aucun bouton ; Android déplie le texte.
+  Couleur d'accent propre (`COULEUR_SAVOIR`, ambre) ; certaines surcouches Android, dont
+  HyperOS sur Xiaomi, l'ignorent, d'où le titre et la signature qui la distinguent aussi.
+- **Canal** : `shuhari-saviez-vous` (« Le saviez-vous ? »), importance par défaut, sans son ni
+  vibration ; l'utilisateur peut le couper seul dans les réglages Android, ou avec
+  l'interrupteur « Le saviez-vous ? » de Réglages > Messages (activé par défaut, champ
+  `saviezVous` du profil).
+- **Rythme** : un jour sur deux au plus (les jours impairs depuis le début du parcours), jamais
+  pendant une absence ni en fin de parcours. Il ne compte pas dans le plafond de trois rappels.
+- **Heure** : le milieu du plus grand creux de la plage entre les autres notifications du jour
+  (matin, après-midi, séance), à une heure au moins de chacune, arrondi à 5 minutes : 11:30
+  avec les réglages par défaut. Pas de creux assez grand : pas de « Le saviez-vous ? ».
+- **Source** : champ facultatif `faits?: string[]` de l'étape (0 à 4 faits de 200 caractères au
+  plus ; un élément mal formé est retiré avec un avertissement, jamais refusé). Les faits de
+  l'étape en cours tournent, un par jour de fait.
+  - Plan Python intégré : 2 ou 3 faits par étape, écrits à la main et vérifiables.
+  - Plan généré par l'IA : 2 ou 3 faits par étape, écrits par le Worker avec les mots à placer
+    (règle 16 du prompt), exacts, sans source inventée ; dans le doute, aucun.
+  - Autres plans (exemples, plan importé, plan IA déjà généré) : rien n'est inventé à partir
+    des notions ; sans champ `faits`, pas de « Le saviez-vous ? ».
+
 ## 7. Le prénom
 
 - **Installation, étape « Bienvenue »** (maquette 3) : champ « Comment t'appelles-tu ? »,
@@ -274,10 +301,12 @@ fort, dis-lui qu'il fait chauffer sa substance grise." }`.
   sans le mot ; si les questions sont coupées aussi, le matin n'existe plus.
 - **Petites questions** (interrupteur, activé) : coupé, plus de questions ni de score ; la
   séance garde sa durée prévue ; le matin garde le mot du jour, sans boutons.
-- Texte d'aide : « Trois messages par jour au plus, entre 08:00 et 21:00. Les questions et le
-  mot du jour arrivent sans son ni vibration. »
+- **Le saviez-vous ?** (interrupteur, activé) : coupé, plus de fait un jour sur deux
+  (section 6.4).
+- Texte d'aide : « Trois rappels par jour au plus, entre 08:00 et 21:00, et parfois un « Le
+  saviez-vous ? ». Tout arrive sans son ni vibration, sauf le rappel de séance. »
 
-Sur Android, deux canaux : « Rappels de séance » (canal actuel `shuhari-messages`, importance
+Sur Android, trois canaux (le troisième, « Le saviez-vous ? », est décrit en section 6.4) : « Rappels de séance » (canal actuel `shuhari-messages`, importance
 haute) et « Petites questions et mot du jour » (nouveau `shuhari-legers`, importance par
 défaut, sans son ni vibration, pas d'affichage en surimpression). L'utilisateur peut aussi
 couper un canal dans les réglages Android.

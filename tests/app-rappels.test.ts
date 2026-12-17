@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { type Humeur, dureeAdaptee, humeurVide, indicateur, lireHumeurStockee, noterQuestionsPassees, points, question, questionsEnSilence, repondreHumeur, reponseDu, scoreDuJour } from "../app/src/logique/humeur";
 import {
+  TITRE_SAVOIR,
   confirmationMatin,
+  faitDuJour,
+  fileSavoir,
+  heureSavoir,
   fileLegere,
   momentDeCategorie,
   momentsDuJour,
@@ -15,7 +19,7 @@ import { type Parcours, REGLAGES_PAR_DEFAUT, actualiser, avancer, erreursReglage
 import { avecPrenom, erreurPrenom, lireProfilStocke, profilParDefaut, salutation } from "../app/src/profil";
 import catalogueJson from "../data/catalogue-python-fr.json";
 import planJson from "../data/plan-python-debutant.json";
-import { type Plan, ajouterJours, indexerEtapes, motsAPlacer, nettoyerMotsAPlacer, validerPlanAvecCatalogue } from "../src/index.js";
+import { type Plan, ajouterJours, faitsDeLEtape, indexerEtapes, motsAPlacer, nettoyerFaits, nettoyerMotsAPlacer, validerPlanAvecCatalogue } from "../src/index.js";
 import { ok } from "./outils.js";
 
 const JOUR = "2026-12-17";
@@ -23,7 +27,7 @@ const depart = (): Parcours => ok(nouveauParcours(REGLAGES_PAR_DEFAUT, JOUR));
 
 describe("N1 · prénom", () => {
   it("le prénom est facultatif, nettoyé et limité à 24 caractères", () => {
-    expect(profilParDefaut()).toEqual({ motDuJour: true, questions: true });
+    expect(profilParDefaut()).toEqual({ motDuJour: true, questions: true, saviezVous: true });
     expect(avecPrenom(profilParDefaut(), "  Bonheur  ").prenom).toBe("Bonheur");
     expect(avecPrenom({ ...profilParDefaut(), prenom: "A" }, "   ").prenom).toBeUndefined();
     expect(erreurPrenom("x".repeat(25))).not.toBeNull();
@@ -38,13 +42,13 @@ describe("N1 · prénom", () => {
   it("un profil stocké illisible revient aux réglages par défaut", () => {
     expect(lireProfilStocke(null)).toEqual(profilParDefaut());
     expect(lireProfilStocke("{pas du json")).toEqual(profilParDefaut());
-    expect(lireProfilStocke(JSON.stringify({ prenom: "Ana", questions: false }))).toEqual({ prenom: "Ana", motDuJour: true, questions: false });
+    expect(lireProfilStocke(JSON.stringify({ prenom: "Ana", questions: false }))).toEqual({ prenom: "Ana", motDuJour: true, questions: false, saviezVous: true });
   });
 
   it("la sauvegarde emporte le profil, et le relit", () => {
-    const p = { ...depart(), profil: { prenom: "Ana", motDuJour: false, questions: true } };
+    const p = { ...depart(), profil: { prenom: "Ana", motDuJour: false, questions: true, saviezVous: false } };
     const { texte } = fichierExport(p, `${JOUR}T10:00`);
-    expect(profilDuFichier(texte)).toEqual({ prenom: "Ana", motDuJour: false, questions: true });
+    expect(profilDuFichier(texte)).toEqual({ prenom: "Ana", motDuJour: false, questions: true, saviezVous: false });
     expect(profilDuFichier("{}")).toEqual(profilParDefaut());
   });
 });
@@ -149,7 +153,7 @@ describe("N3 · rappels légers", () => {
   });
 
   it("sans petites questions, le mot du jour arrive seul, sans bouton", () => {
-    const p = { ...actualiser(depart(), `${JOUR}T07:00`), profil: { motDuJour: true, questions: false } };
+    const p = { ...actualiser(depart(), `${JOUR}T07:00`), profil: { motDuJour: true, questions: false, saviezVous: true } };
     const file = fileLegere({ parcours: p, humeur: humeurVide(), reporte: null, maintenant: `${JOUR}T07:00` });
     expect(file.every((n) => n.moment === "matin" && n.categorie === null)).toBe(true);
   });
@@ -233,5 +237,57 @@ describe("N5 · mots à placer dans le plan", () => {
     expect(r.avertissements).toHaveLength(2);
     expect(r.avertissements[0]).toContain("a_placer[1]");
     expect(motsAPlacer(etape).length).toBeGreaterThan(0); // le plan reçu n'est pas modifié
+  });
+});
+
+describe("N6 · Le saviez-vous ?", () => {
+  it("se place au milieu du plus grand creux, à une heure au moins des autres rappels", () => {
+    expect(heureSavoir(REGLAGES_PAR_DEFAUT)).toBe("11:30");
+    // Séance à 9 h : ni matin ni après-midi, le creux va de 10 h à 21 h.
+    expect(heureSavoir({ ...REGLAGES_PAR_DEFAUT, heureEnvoi: "09:00" })).toBe("15:30");
+    // Plage trop courte : pas de place.
+    expect(heureSavoir({ ...REGLAGES_PAR_DEFAUT, plage: { debut: "17:30", fin: "18:30" }, heureEnvoi: "18:00" })).toBeNull();
+  });
+
+  it("un jour sur deux, un fait de l'étape en cours, qui tourne", () => {
+    const p = depart();
+    const faits = faitsDeLEtape(indexerEtapes(p.suivi.plan)[0]!.etape);
+    expect(faitDuJour(p, JOUR)).toBeNull();
+    expect(faitDuJour(p, ajouterJours(JOUR, 1))).toBe(faits[0]);
+    expect(faitDuJour(p, ajouterJours(JOUR, 2))).toBeNull();
+    expect(faitDuJour(p, ajouterJours(JOUR, 3))).toBe(faits[1]);
+  });
+
+  it("titre à part, fait signé par le compagnon, jamais deux jours de suite", () => {
+    const p = depart();
+    const file = fileSavoir(p, `${JOUR}T07:00`);
+    expect(file.length).toBeGreaterThan(0);
+    for (const n of file) {
+      expect(n.titre).toBe(TITRE_SAVOIR);
+      expect(n.quand.endsWith("T11:30")).toBe(true);
+      expect(n.corps).toMatch(/\n— Mira$/);
+    }
+    const jours = file.map((n) => n.quand.slice(0, 10));
+    for (let i = 1; i < jours.length; i += 1) expect(jours[i]).not.toBe(ajouterJours(jours[i - 1]!, 1));
+  });
+
+  it("coupé dans Réglages, ou sans fait dans le plan : rien", () => {
+    const p = depart();
+    expect(fileSavoir({ ...p, profil: { motDuJour: true, questions: true, saviezVous: false } }, `${JOUR}T07:00`)).toEqual([]);
+    const sansFaits = structuredClone(p);
+    for (const c of sansFaits.suivi.plan.competences) for (const e of c.etapes) delete e.faits;
+    expect(fileSavoir(sansFaits, `${JOUR}T07:00`)).toEqual([]);
+  });
+
+  it("le plan Python a 2 ou 3 faits par étape ; un fait mal formé est retiré avec un avertissement", () => {
+    for (const { etape } of indexerEtapes(planJson as unknown as Plan)) {
+      expect(faitsDeLEtape(etape).length).toBeGreaterThanOrEqual(2);
+      expect(faitsDeLEtape(etape).length).toBeLessThanOrEqual(3);
+    }
+    const abime = structuredClone(planJson as unknown as Plan);
+    (abime.competences[0]!.etapes[0]! as unknown as { faits: unknown[] }).faits = ["  Un fait.  ", 4, "x".repeat(201)];
+    const r = nettoyerFaits(abime);
+    expect(r.avertissements).toHaveLength(2);
+    expect(r.plan.competences[0]!.etapes[0]!.faits).toEqual(["Un fait."]);
   });
 });
