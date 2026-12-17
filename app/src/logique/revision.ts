@@ -14,7 +14,7 @@ import {
   questionsPourNotion,
   revisionsDues,
 } from '../../../src/index.js';
-import { PLAN } from '../moteur';
+import { PLAN_EXEMPLE } from '../moteur';
 import { type Parcours, actualiser, messageErreur } from '../parcours';
 // Types seulement : reponses.ts importe ce fichier (registre), une valeur importée créerait un cycle.
 import type { CategorieNotification, DonneesNotification, Habillage, ReponseNotification } from '../reponses';
@@ -38,7 +38,7 @@ export const ACTION_OUVRIR = 'ouvrir';
 /** Action reçue quand on touche la notification elle-même (expo-notifications). */
 export const ACTION_TOUCHER = 'expo.modules.notifications.actions.DEFAULT';
 
-/** Toutes les questions de quiz du plan, dans l'ordre des étapes : leur index sert d'identifiant de catégorie. */
+/** Toutes les questions de quiz du plan, dans l'ordre des étapes. */
 export function questionsDuPlan(plan: Plan): QuestionQuiz[] {
   return indexerEtapes(plan).flatMap(({ etape }) => etape.jalon.epreuve.questions ?? []);
 }
@@ -118,8 +118,27 @@ export function phraseResultat(reussie: boolean, bonneReponse: string): string {
 // Notifications
 // ---------------------------------------------------------------------------
 
-const idCategorie = (index: number) => `${CATEGORIE_REVISION}_${index}`;
 const idChoix = (c: number) => `c${c}`;
+
+/** Empreinte FNV-1a sur 32 bits, en base 36 : courte, stable, sans dépendance. */
+function empreinte(texte: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texte.length; i += 1) {
+    h ^= texte.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36);
+}
+
+/**
+ * Identifiant de la catégorie d'une question (lot P1, section 8.2) : tiré de son contenu
+ * (notion, question, choix), pas de son rang dans le plan. Après un changement de plan, un
+ * identifiant ne peut donc pas désigner une autre question ; la réponse à une question qui
+ * n'existe plus tombe sur une catégorie inconnue, sans effet sur le journal.
+ */
+export function idCategorieQuestion(q: QuestionQuiz): string {
+  return `${CATEGORIE_REVISION}_${empreinte([q.notion, q.question, ...q.choix].join('\u0000'))}`;
+}
 
 /**
  * Une révision de cette notion a déjà été notée depuis l'envoi de la
@@ -175,7 +194,7 @@ export function phraseFile(nombreDues: number): string | null {
 export function habillerRevision(
   n: NotificationProgrammee,
   p: Parcours,
-  questionsCategories: readonly QuestionQuiz[] = questionsDuPlan(PLAN),
+  questionsCategories: readonly QuestionQuiz[] = questionsDuPlan(p.suivi.plan),
 ): Habillage {
   const generique: Habillage = { texte: n.texte, categorie: CATEGORIE_REVISION, donnees: {} };
   // La file suppose que l'utilisateur ne fait rien : les révisions dues ce jour-là sont celles du suivi actuel.
@@ -196,7 +215,7 @@ export function habillerRevision(
     const entete = carte.notion === premiere.notion ? n.texte : `Révision de « ${carte.notion} ».`;
     return {
       texte: avecRappel(`${entete}\n${q.question}`),
-      categorie: idCategorie(index),
+      categorie: idCategorieQuestion(q),
       donnees: { notion: carte.notion, question: q.question },
     };
   }
@@ -208,36 +227,59 @@ export function habillerRevision(
   };
 }
 
-/** Catégories « revision » du registre : la générique, puis une par question du plan dont les choix tiennent en boutons. */
-export function categoriesRevision(plan: Plan): CategorieNotification[] {
-  const questions = questionsDuPlan(plan);
-  const generique: CategorieNotification = {
-    id: CATEGORIE_REVISION,
-    boutons: [{ id: ACTION_OUVRIR, titre: 'Réviser', ouvreApplication: true }],
-    cles: [CLE_REVISION],
-    repondre: (p, _action, quand) => ({
-      parcours: actualiser(p, quand),
-      confirmation: 'La révision s’ouvre dans l’application.',
-    }),
-    habiller: (n, p) => habillerRevision(n, p, questions),
-  };
-  const parQuestion = questions.flatMap((q, i): CategorieNotification[] =>
-    tientEnBoutons(q)
-      ? [
-          {
-            id: idCategorie(i),
-            boutons: q.choix.map((titre, c) => ({ id: idChoix(c), titre })),
-            // Choisie seulement par habillerRevision, jamais par la clé du message.
-            cles: [],
-            repondre: (p, action, quand, _texte, donnees) => repondreChoix(q, p, action, quand, donnees),
-          },
-        ]
-      : [],
-  );
-  return [generique, ...parQuestion];
+/**
+ * Catégorie générique « revision » : un bouton qui ouvre l'application. Fixe ; l'habillage
+ * lit les questions du plan du parcours au moment de programmer la notification.
+ */
+export const CATEGORIE_GENERIQUE: CategorieNotification = {
+  id: CATEGORIE_REVISION,
+  boutons: [{ id: ACTION_OUVRIR, titre: 'Réviser', ouvreApplication: true }],
+  cles: [CLE_REVISION],
+  repondre: (p, _action, quand) => ({
+    parcours: actualiser(p, quand),
+    confirmation: 'La révision s’ouvre dans l’application.',
+  }),
+  habiller: (n, p) => habillerRevision(n, p),
+};
+
+/**
+ * Une catégorie par question du plan dont les choix tiennent en boutons (lot P1 : calculées
+ * à partir du plan du parcours enregistré, plus au chargement du module).
+ */
+export function categoriesQuestions(plan: Plan): CategorieNotification[] {
+  const vues = new Set<string>();
+  return questionsDuPlan(plan).flatMap((q): CategorieNotification[] => {
+    const id = idCategorieQuestion(q);
+    if (!tientEnBoutons(q) || vues.has(id)) return [];
+    vues.add(id);
+    return [
+      {
+        id,
+        boutons: q.choix.map((titre, c) => ({ id: idChoix(c), titre })),
+        // Choisie seulement par habillerRevision, jamais par la clé du message.
+        cles: [],
+        repondre: (p, action, quand, _texte, donnees) => repondreChoix(q, p, action, quand, donnees),
+      },
+    ];
+  });
 }
 
-export const CATEGORIES_REVISION: readonly CategorieNotification[] = categoriesRevision(PLAN);
+/** Catégories « revision » d'un plan : la générique, puis une par question à boutons. */
+export function categoriesRevision(plan: Plan): CategorieNotification[] {
+  return [CATEGORIE_GENERIQUE, ...categoriesQuestions(plan)];
+}
+
+/** Celles du parcours d'exemple (tests, compatibilité avec le lot 2). */
+export const CATEGORIES_REVISION: readonly CategorieNotification[] = categoriesRevision(PLAN_EXEMPLE);
+
+/**
+ * Une réponse à une catégorie de question qui n'existe pas dans le plan du parcours (une
+ * notification d'un ancien plan) : rien n'est noté, la confirmation invite à ouvrir
+ * l'application. `null` pour toute autre catégorie.
+ */
+export function confirmationQuestionInconnue(categorie: string | null): string | null {
+  return categorie?.startsWith(`${CATEGORIE_REVISION}_`) ? 'Pas noté : cette question n’est plus dans ton parcours. Ouvre l’application pour réviser.' : null;
+}
 
 /** La réponse reçue doit ouvrir l'écran de révision : bouton « Réviser », ou notification de révision touchée. */
 export function ouvreRevision(donnees: DonneesNotification | undefined, action: string): boolean {

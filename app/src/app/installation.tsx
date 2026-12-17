@@ -4,11 +4,14 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { type Reglages, jourDe } from '../../../src/index.js';
 import { enregistrer } from '../actions';
 import { Autorisations } from '../composants/Autorisations';
+import { ApercuPlan } from '../composants/ApercuPlan';
 import { FigureCompagnon } from '../composants/Compagnon';
 import { ChampMotivation, ChampsPlage, ChoixRegistre, ChoixTon } from '../composants/FormulaireReglages';
-import { BoutonPrincipal, Etapes, LienAction, Page, Texte } from '../composants/ui';
+import { BoutonPrincipal, CarteContexte, CarteOption, Etapes, LienAction, Page, Texte } from '../composants/ui';
+import { ouvrirFichierPlan } from '../fichierPlan';
 import { maintenant } from '../horloge';
 import {
+  CHOIX_PARCOURS,
   ETAPES_INSTALLATION,
   LIEN_RESTAURER_INSTALLATION,
   etapePrecedente,
@@ -18,8 +21,8 @@ import {
   phrasesBienvenue,
   registreDe,
 } from '../logique/reglages';
-import { PLAN } from '../moteur';
-import { REGLAGES_PAR_DEFAUT, erreursReglages, nouveauParcours } from '../parcours';
+import { NOM_EXEMPLE } from '../moteur';
+import { REGLAGES_PAR_DEFAUT, SOURCE_EXEMPLE, type SourcePlan, erreursReglages, nouveauParcours } from '../parcours';
 import { ESPACE, type Theme, useStyles } from '../theme';
 
 /** Taille de la figure : grande à la bienvenue, plus petite aux étapes suivantes (maquette). */
@@ -27,9 +30,10 @@ const FIGURE_BIENVENUE = 132;
 const FIGURE_ETAPE = 96;
 
 /**
- * Installation (lot V4c, section 10.8, maquette Installation.png) : trois étapes, une par
- * écran (Bienvenue, Ton, Moments), sans onglets ni retour à l'écran. Le retour Android
- * ramène à l'étape précédente. Le parcours n'est créé qu'à « Commencer ».
+ * Installation (lot V4c, section 10.8, maquette Installation.png ; lot P1, section 8.3) :
+ * quatre étapes, une par écran (Ton parcours, Bienvenue, Ton, Moments), sans onglets ni
+ * retour à l'écran. Le retour Android ramène à l'étape précédente. Le parcours n'est créé
+ * qu'à « Commencer », avec le plan choisi à la première étape.
  */
 export default function Installation() {
   const router = useRouter();
@@ -38,6 +42,10 @@ export default function Installation() {
   const [reglages, setReglages] = useState<Reglages>(REGLAGES_PAR_DEFAUT);
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
+  /** Le plan choisi : null tant que rien n'est choisi ; importe dit s'il vient d'un fichier. */
+  const [choix, setChoix] = useState<{ source: SourcePlan; importe: boolean } | null>(null);
+  const [refus, setRefus] = useState<string | null>(null);
+  const [lecture, setLecture] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -52,8 +60,9 @@ export default function Installation() {
   );
 
   const aujourdhui = jourDe(maintenant());
-  const apercu = nouveauParcours(reglages, aujourdhui);
-  const nom = ETAPES_INSTALLATION[etape] ?? 'bienvenue';
+  const source = choix?.source ?? SOURCE_EXEMPLE;
+  const apercu = nouveauParcours(reglages, aujourdhui, source);
+  const nom = ETAPES_INSTALLATION[etape] ?? 'parcours';
   const derniere = nom === 'moments';
   const changer = (r: Reglages) => {
     setErreur(null);
@@ -61,7 +70,7 @@ export default function Installation() {
   };
 
   const commencer = async () => {
-    const r = nouveauParcours(reglages, aujourdhui);
+    const r = nouveauParcours(reglages, aujourdhui, source);
     if (!r.ok) return setErreur(r.erreur);
     setOccupe(true);
     try {
@@ -76,6 +85,24 @@ export default function Installation() {
 
   const continuer = () => (derniere ? void commencer() : setEtape(etapeSuivante(etape)));
 
+  const ouvrirPlan = async () => {
+    setRefus(null);
+    setLecture(true);
+    try {
+      const l = await ouvrirFichierPlan();
+      if (l === null) return;
+      if (!l.ok) return setRefus(l.raison);
+      setChoix({ source: l.source, importe: true });
+    } finally {
+      setLecture(false);
+    }
+  };
+  const prendreExemple = () => {
+    setRefus(null);
+    setChoix({ source: SOURCE_EXEMPLE, importe: false });
+  };
+  const planImporte = choix?.importe === true;
+
   return (
     <Page
       pied={
@@ -86,8 +113,10 @@ export default function Installation() {
             </Texte>
           )}
           <BoutonPrincipal
-            titre={libelleBoutonEtape(etape)}
-            desactive={derniere && (!apercu.ok || erreursReglages(reglages).length > 0)}
+            titre={libelleBoutonEtape(etape, planImporte)}
+            desactive={
+              (nom === 'parcours' && choix === null) || (derniere && (!apercu.ok || erreursReglages(reglages).length > 0))
+            }
             occupe={occupe}
             onPress={continuer}
           />
@@ -96,13 +125,48 @@ export default function Installation() {
     >
       <Etapes total={ETAPES_INSTALLATION.length} courante={etape + 1} legende={legendeEtape(etape)} />
 
+      {nom === 'parcours' && (
+        <>
+          <View style={st.centre}>
+            <FigureCompagnon palier={1} registre={registreDe(reglages)} taille={FIGURE_ETAPE} />
+            <Texte variante="titreEcran" centre accessibilityRole="header">
+              Ton parcours
+            </Texte>
+          </View>
+          {planImporte && choix ? (
+            <>
+              <ApercuPlan source={choix.source} aujourdhui={aujourdhui} />
+              <LienAction titre={CHOIX_PARCOURS.autreFichier} onPress={() => void ouvrirPlan()} centre />
+            </>
+          ) : (
+            <View style={st.bloc}>
+              <CarteOption
+                titre={CHOIX_PARCOURS.importer.titre}
+                effet={CHOIX_PARCOURS.importer.effet}
+                desactive={lecture}
+                onPress={() => void ouvrirPlan()}
+              />
+              <CarteOption
+                titre={CHOIX_PARCOURS.exemple.titre}
+                effet={NOM_EXEMPLE}
+                selectionne={choix !== null}
+                onPress={prendreExemple}
+              />
+            </View>
+          )}
+          {refus && <CarteContexte surtitre="Plan refusé" puce="alerte" phrase={refus} />}
+          {/* Lot C (choix A8 n° 1) : restauration discrète, pour qui change de téléphone. */}
+          <LienAction titre={LIEN_RESTAURER_INSTALLATION} onPress={() => router.push('/sauvegarde')} navigation centre />
+        </>
+      )}
+
       {nom === 'bienvenue' && (
         <View style={st.centre}>
           <FigureCompagnon palier={1} registre={registreDe(reglages)} taille={FIGURE_BIENVENUE} />
           <Texte variante="titreEcran" centre accessibilityRole="header">
-            {PLAN.objectif}
+            {source.plan.objectif}
           </Texte>
-          {phrasesBienvenue(PLAN, apercu.ok ? apercu.valeur.suivi.plan.date_cible : null, aujourdhui).map((p) => (
+          {phrasesBienvenue(source.plan, apercu.ok ? apercu.valeur.suivi.plan.date_cible : null, aujourdhui).map((p) => (
             <Texte key={p} centre>
               {p}
             </Texte>
@@ -110,8 +174,6 @@ export default function Installation() {
           <Texte variante="secondaire" centre>
             Ton soi idéal suit le plan au rythme prévu. Tu avances avec lui.
           </Texte>
-          {/* Lot C (choix A8 n° 1) : restauration discrète, pour qui change de téléphone. */}
-          <LienAction titre={LIEN_RESTAURER_INSTALLATION} onPress={() => router.push('/sauvegarde')} navigation centre />
         </View>
       )}
 

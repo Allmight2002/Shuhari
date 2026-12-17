@@ -57,7 +57,7 @@ describe("C1 · notifications de révision (écarts A10 n° 1 et 2)", () => {
     expect(q0 === null || !tientEnBoutons(q0)).toBe(true);
 
     const h = habillerRevision(notif(quand), p);
-    expect(h.categorie).toMatch(/^revision_\d+$/);
+    expect(h.categorie).toMatch(/^revision_[0-9a-z]+$/);
     const notion = String(h.donnees.notion);
     expect(notion).not.toBe(premiere.notion);
     expect(file.map((c) => c.notion)).toContain(notion);

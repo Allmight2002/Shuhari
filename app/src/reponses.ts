@@ -1,6 +1,6 @@
-import type { CleMessage, Instant, NotificationProgrammee } from '../../src/index.js';
+import type { CleMessage, Instant, NotificationProgrammee, Plan } from '../../src/index.js';
 import { type ActionNotification, type Parcours, repondre } from './parcours';
-import { CATEGORIES_REVISION } from './logique/revision';
+import { CATEGORIE_GENERIQUE, categoriesQuestions } from './logique/revision';
 
 /**
  * Registre des catégories de notification : les boutons qu'une notification
@@ -11,6 +11,9 @@ import { CATEGORIES_REVISION } from './logique/revision';
  * app/src/logique/<sujet>.ts, puis ajouter UNE entrée à la fin de REPONSES.
  * notifications.ts déclare les catégories et actions.ts aiguille les réponses
  * à partir de ce registre : ni l'un ni l'autre n'est à modifier.
+ *
+ * Lot P1 : REPONSES ne contient que les catégories fixes. Les catégories des questions
+ * de révision dépendent du plan du parcours : `registre(plan)` les ajoute.
  */
 
 /** Android coupe les libellés au-delà de 10 caractères avec trois boutons (prototype, Xiaomi). */
@@ -85,15 +88,20 @@ const SEANCE: CategorieNotification = {
   repondre: (p, action, quand, texte) => repondre(p, action as ActionNotification, quand, texte),
 };
 
-/** Ordre de déclaration ; pour une clé, la première catégorie qui la liste l'emporte. */
+/** Catégories fixes, dans l'ordre de déclaration ; pour une clé, la première qui la liste l'emporte. */
 export const REPONSES: readonly CategorieNotification[] = [
   SEANCE,
+  CATEGORIE_GENERIQUE,
   // Lots suivants : une entrée par ligne, ajoutée à la fin.
-  ...CATEGORIES_REVISION,
 ];
 
-export function categorie(id: string | null | undefined): CategorieNotification | null {
-  return REPONSES.find((c) => c.id === id) ?? null;
+/** Registre complet pour un plan : les catégories fixes, puis celles de ses questions de révision. */
+export function registre(plan?: Plan): readonly CategorieNotification[] {
+  return plan ? [...REPONSES, ...categoriesQuestions(plan)] : REPONSES;
+}
+
+export function categorie(id: string | null | undefined, plan?: Plan): CategorieNotification | null {
+  return registre(plan).find((c) => c.id === id) ?? null;
 }
 
 /** Catégorie d'une notification selon la clé de son message ; `null` : aucun bouton. */
@@ -119,9 +127,9 @@ export function categorieDeReponse(donnees: DonneesNotification, categorieSystem
   return typeof donnees.cle === 'string' ? categorieDe(donnees.cle as CleMessage) : null;
 }
 
-/** La catégorie si elle existe et déclare ce bouton ; sinon `null` (la réponse est ignorée). */
-export function categoriePourAction(id: string | null, action: string): CategorieNotification | null {
-  const c = categorie(id);
+/** La catégorie si elle existe (pour ce plan) et déclare ce bouton ; sinon `null` (la réponse est ignorée). */
+export function categoriePourAction(id: string | null, action: string, plan?: Plan): CategorieNotification | null {
+  const c = categorie(id, plan);
   return c && c.boutons.some((b) => b.id === action) ? c : null;
 }
 
@@ -134,17 +142,21 @@ export interface ReponseRecue {
 }
 
 /** Aiguille une réponse vers sa catégorie ; `null` si la catégorie ou le bouton est inconnu (rien ne change). */
-export function aiguiller(p: Parcours, r: ReponseRecue, registre = REPONSES): ReponseNotification | null {
-  const c = registre.find((x) => x.id === r.categorie);
+export function aiguiller(
+  p: Parcours,
+  r: ReponseRecue,
+  liste: readonly CategorieNotification[] = registre(p.suivi.plan),
+): ReponseNotification | null {
+  const c = liste.find((x) => x.id === r.categorie);
   if (!c || !c.boutons.some((b) => b.id === r.action)) return null;
   return c.repondre(p, r.action, r.quand, r.texte, r.donnees ?? {});
 }
 
 /** Contrôle du registre (tests) : identifiants, nombre et longueur des boutons. */
-export function erreursRegistre(registre: readonly CategorieNotification[] = REPONSES): string[] {
+export function erreursRegistre(liste: readonly CategorieNotification[] = REPONSES): string[] {
   const erreurs: string[] = [];
   const ids = new Set<string>();
-  for (const c of registre) {
+  for (const c of liste) {
     if (!/^[a-z0-9_]+$/.test(c.id)) erreurs.push(`${c.id} : identifiant de catégorie invalide`);
     if (ids.has(c.id)) erreurs.push(`${c.id} : catégorie en double`);
     ids.add(c.id);

@@ -8,9 +8,11 @@ import {
   importerJournal,
   jourDe,
   totalSeances,
+  validerCatalogue,
+  type EntreeCatalogue,
 } from '../../../src/index.js';
-import { CATALOGUE } from '../moteur';
-import type { Parcours, Transformation } from '../parcours';
+import { CATALOGUE_EXEMPLE } from '../moteur';
+import { type Parcours, type Transformation, catalogueDe } from '../parcours';
 
 /**
  * Export et import du journal (lot A8), sans React Native.
@@ -30,8 +32,34 @@ export interface FichierExport {
   texte: string;
 }
 
+/**
+ * Lot P1 : le catalogue actif est ajouté au fichier, dans un champ « catalogue » au niveau
+ * principal, à côté de ceux du moteur (que importerJournal ignore). Le journal lui-même
+ * reste au format du moteur.
+ */
 export function fichierExport(p: Parcours, quand: Instant): FichierExport {
-  return { nom: `${FORMAT_SAUVEGARDE}-${jourDe(quand)}.json`, texte: exporterJournal(p.suivi, p.reglages, quand) };
+  const journal = JSON.parse(exporterJournal(p.suivi, p.reglages, quand)) as Record<string, unknown>;
+  return {
+    nom: `${FORMAT_SAUVEGARDE}-${jourDe(quand)}.json`,
+    texte: JSON.stringify({ ...journal, catalogue: catalogueDe(p) }, null, 2),
+  };
+}
+
+/**
+ * Catalogue d'une sauvegarde : son champ « catalogue » s'il existe, vérifié ; sinon celui du
+ * parcours d'exemple (sauvegardes du lot 2). `null` : champ présent mais abîmé.
+ */
+export function catalogueDuFichier(texte: string): { catalogue: EntreeCatalogue[]; propre: boolean } | null {
+  let donnees: unknown;
+  try {
+    donnees = JSON.parse(texte);
+  } catch {
+    return { catalogue: CATALOGUE_EXEMPLE, propre: false };
+  }
+  const champ = typeof donnees === 'object' && donnees !== null ? (donnees as { catalogue?: unknown }).catalogue : undefined;
+  if (champ === undefined) return { catalogue: CATALOGUE_EXEMPLE, propre: false };
+  const r = validerCatalogue(champ);
+  return r.ok ? { catalogue: r.valeur, propre: true } : null;
 }
 
 /** Ce que l'écran montre d'un parcours, avant de confirmer le remplacement. */
@@ -104,12 +132,15 @@ function dateExport(texte: string): DateJour | null {
  */
 export function lireFichier(texte: string, quand: Instant): LectureFichier {
   if (texte.length > TAILLE_MAX) return { ok: false, raison: TROP_GROS };
-  const r = importerJournal(texte, CATALOGUE);
+  const c = catalogueDuFichier(texte);
+  if (!c) return { ok: false, raison: ABIMEE };
+  const r = importerJournal(texte, c.catalogue);
   if (!r.ok) return { ok: false, raison: raisonLisible(r.erreur) };
   const { suivi, reglages } = r.valeur;
   const dernier = suivi.journal[suivi.journal.length - 1];
   if (suivi.dateDebut > jourDe(quand) || (dernier && dernier.quand > quand)) return { ok: false, raison: FUTUR };
-  const parcours: Parcours = { suivi, reglages, file: [] };
+  // Le catalogue restauré est enregistré avec le parcours (stockage.ecrire, une seule écriture).
+  const parcours: Parcours = { suivi, reglages, file: [], ...(c.propre ? { catalogue: c.catalogue } : {}) };
   return { ok: true, parcours, resume: resumer(parcours, jourDe(quand), dateExport(texte)) };
 }
 

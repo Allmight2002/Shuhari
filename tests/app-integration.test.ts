@@ -132,7 +132,7 @@ function derouler(): Deroulement {
     if (!revisionNotif) {
       const n = p.file.find((x) => jourDe(x.quand) === jour && x.cle === "revision");
       const hr = n ? habillage(n, p) : null;
-      if (n && hr && hr.categorie && /^revision_\d+$/.test(hr.categorie)) {
+      if (n && hr && hr.categorie && /^revision_[0-9a-z]+$/.test(hr.categorie)) {
         const q = questionDeRevision(p.suivi, String(hr.donnees.notion))!;
         const rep = aiguiller(p, {
           categorie: hr.categorie,
@@ -276,7 +276,7 @@ describe("IN4 · épreuve ratée puis réussie", () => {
 describe("IN5 · révision depuis une notification", () => {
   it("une notification de révision à boutons est arrivée, sa bonne réponse est notée", () => {
     expect(d.revisionNotif).not.toBeNull();
-    expect(d.revisionNotif!.categorie).toMatch(/^revision_\d+$/);
+    expect(d.revisionNotif!.categorie).toMatch(/^revision_[0-9a-z]+$/);
     expect(d.revisionNotif!.reussie).toBe(true);
     expect(d.revisionNotif!.confirmation).toMatch(/^Bonne réponse/);
   });

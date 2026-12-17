@@ -1,7 +1,8 @@
 import * as Notifications from 'expo-notifications';
+import type { Plan } from '../../src/index.js';
 import { dateDe } from './horloge';
 import type { Parcours } from './parcours';
-import { REPONSES, habillage } from './reponses';
+import { type CategorieNotification, REPONSES, habillage, registre } from './reponses';
 
 /**
  * Notifications locales : la file calculée par le moteur est programmée sur le
@@ -12,14 +13,8 @@ import { REPONSES, habillage } from './reponses';
 export const CANAL = 'shuhari-messages';
 const PREFIXE = 'msg-';
 
-/** Déclare le canal et une catégorie par entrée du registre (libellés de 10 caractères au plus). */
-export async function preparerNotifications(): Promise<void> {
-  await Notifications.setNotificationChannelAsync(CANAL, {
-    name: 'Messages du compagnon',
-    description: 'Un message par jour au plus',
-    importance: Notifications.AndroidImportance.HIGH,
-  });
-  for (const c of REPONSES) {
+async function declarer(categories: readonly CategorieNotification[]): Promise<void> {
+  for (const c of categories) {
     await Notifications.setNotificationCategoryAsync(
       c.id,
       c.boutons.map((b) => ({
@@ -32,8 +27,35 @@ export async function preparerNotifications(): Promise<void> {
   }
 }
 
+/** Déclare le canal et les catégories fixes du registre (libellés de 10 caractères au plus). */
+export async function preparerNotifications(): Promise<void> {
+  await Notifications.setNotificationChannelAsync(CANAL, {
+    name: 'Messages du compagnon',
+    description: 'Un message par jour au plus',
+    importance: Notifications.AndroidImportance.HIGH,
+  });
+  await declarer(REPONSES);
+}
+
+/** Identifiants déjà déclarés pour le plan courant, pour ne pas tout redéclarer à chaque programmation. */
+let declarees = '';
+
+/**
+ * Déclare les catégories des questions de révision du plan du parcours (lot P1, section
+ * 8.2). Appelée avant chaque programmation : à l'ouverture, dans la tâche en arrière-plan
+ * et après chaque changement de parcours (nouveau plan, restauration).
+ */
+export async function preparerCategories(plan: Plan): Promise<void> {
+  const categories = registre(plan).slice(REPONSES.length);
+  const signature = categories.map((c) => c.id).join(',');
+  if (signature === declarees) return;
+  await declarer(categories);
+  declarees = signature;
+}
+
 /** Remplace toutes les notifications programmées par la file du parcours. */
 export async function programmer(p: Parcours): Promise<void> {
+  await preparerCategories(p.suivi.plan);
   const deja = await Notifications.getAllScheduledNotificationsAsync();
   await Promise.all(
     deja

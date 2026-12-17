@@ -10,10 +10,10 @@ import { jourEnLong } from './aujourdhui';
  */
 
 // ---------------------------------------------------------------------------
-// Installation : trois étapes, une par écran
+// Installation : quatre étapes, une par écran (lot P1 : « Ton parcours » en tête)
 // ---------------------------------------------------------------------------
 
-export const ETAPES_INSTALLATION = ['bienvenue', 'ton', 'moments'] as const;
+export const ETAPES_INSTALLATION = ['parcours', 'bienvenue', 'ton', 'moments'] as const;
 export type EtapeInstallation = (typeof ETAPES_INSTALLATION)[number];
 
 /** « Étape 2 sur 3 » : la légende obligatoire du composant Etapes. `index` part de 0. */
@@ -31,10 +31,23 @@ export function etapePrecedente(index: number): number | null {
   return index > 0 ? index - 1 : null;
 }
 
-/** Le bouton du bas : « Continuer », sauf à la dernière étape où il lance le parcours. */
-export function libelleBoutonEtape(index: number): string {
-  return index >= ETAPES_INSTALLATION.length - 1 ? 'Commencer' : 'Continuer';
+/**
+ * Le bouton du bas : « Continuer », sauf à la dernière étape où il lance le parcours. À
+ * l'étape « Ton parcours », une fois un plan importé lu, « Commencer ce parcours »
+ * (spec-plan-importe, section 8.3).
+ */
+export function libelleBoutonEtape(index: number, planImporte = false): string {
+  if (index >= ETAPES_INSTALLATION.length - 1) return 'Commencer';
+  if (ETAPES_INSTALLATION[index] === 'parcours' && planImporte) return 'Commencer ce parcours';
+  return 'Continuer';
 }
+
+/** Les deux choix de l'étape « Ton parcours ». */
+export const CHOIX_PARCOURS = {
+  importer: { titre: 'Ouvrir mon plan', effet: 'Le fichier .shuhari.json que l’on t’a envoyé.' },
+  exemple: { titre: 'Essayer le parcours d’exemple' },
+  autreFichier: 'Choisir un autre fichier',
+} as const;
 
 function accorder(n: number, mot: string): string {
   return `${n} ${mot}${n > 1 ? 's' : ''}`;
