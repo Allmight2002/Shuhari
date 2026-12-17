@@ -1,0 +1,12 @@
+// Fonction « plan sur mesure » sur Cloudflare Workers (lot 3, docs/spec-plan-ia.md § 4).
+// La clé DeepSeek n'est jamais ici : elle se range comme secret DEEPSEEK_API_KEY
+// dans le tableau de bord Cloudflare (Settings > Variables and Secrets).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "shuhari-plan",
+  "main": "serveur/cloudflare.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}
