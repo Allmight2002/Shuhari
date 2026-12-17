@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import type { DemandePlan } from '../../ia/contrat.js';
 import { type ContexteParcours, type ResultatCreation, creerPlan } from './logique/plan-genere';
@@ -33,13 +34,37 @@ let enAttente: SourceComplete | null = null;
  * lot M : le pourquoi, le niveau visé et la date précise.
  */
 let contexteEnAttente: ContexteParcours = {};
-/** Le code d'invitation saisi, s'il y en a un : la recherche de lectures en a besoin aussi. */
+/**
+ * Le code d'invitation saisi, s'il y en a un : la recherche de lectures en a besoin aussi. Il est
+ * gardé sur le téléphone, sinon « Chercher des lectures » se ferait refuser après un redémarrage
+ * de l'application (et l'écran dirait à tort qu'aucun titre n'a été confirmé).
+ */
 let codeSaisi: string | undefined;
+const CLE_CODE = 'shuhari.code-invitation';
+
+function garderCode(code?: string): void {
+  const c = code?.trim();
+  if (!c) return;
+  codeSaisi = c;
+  void AsyncStorage.setItem(CLE_CODE, c).catch(() => undefined);
+}
+
+/** Le code d'invitation retenu : celui de cette session, sinon celui gardé sur le téléphone. */
+export async function lireCodeInvitation(): Promise<string | undefined> {
+  if (codeSaisi) return codeSaisi;
+  try {
+    const c = (await AsyncStorage.getItem(CLE_CODE))?.trim();
+    if (c) codeSaisi = c;
+  } catch {
+    // Stockage illisible : la demande part sans code.
+  }
+  return codeSaisi;
+}
 
 export function deposerPlanCree(source: SourceComplete, contexte: ContexteParcours = {}, code?: string): void {
   enAttente = source;
   contexteEnAttente = { ...contexte };
-  if (code?.trim()) codeSaisi = code.trim();
+  garderCode(code);
 }
 
 /** Rend le plan déposé, une seule fois. */
@@ -61,7 +86,7 @@ export const codeInvitation = (): string | undefined => codeSaisi;
 
 /** Lot M : retient le code d'invitation saisi sur « Créer mon plan » quand le plan ne repasse pas par un dépôt (recalcul). */
 export function retenirCode(code?: string): void {
-  if (code?.trim()) codeSaisi = code.trim();
+  garderCode(code);
 }
 
 /**
@@ -71,9 +96,10 @@ export function retenirCode(code?: string): void {
 export async function chercherLecturesEnLigne(plan: Plan, niveau?: string): Promise<Lecture[] | null> {
   const demande = demandeLecturesDe(plan, niveau);
   if (!demande) return null;
+  const code = await lireCodeInvitation();
   const r = await chercherLectures(adresseService(), demande, plan.competences.length, {
     fetch: globalThis.fetch.bind(globalThis),
-    ...(codeSaisi ? { code: codeSaisi } : {}),
+    ...(code ? { code } : {}),
   });
   return r.ok && r.lectures.length > 0 ? r.lectures : null;
 }

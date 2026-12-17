@@ -23,7 +23,7 @@ import {
   erreurDiagnostic,
 } from '../logique/plan-genere';
 import type { SourcePlan, SourceComplete } from '../parcours';
-import { chercherLecturesEnLigne, creerPlanEnLigne, deposerPlanCree, retenirCode } from '../planIA';
+import { chercherLecturesEnLigne, creerPlanEnLigne, deposerPlanCree, lireCodeInvitation, retenirCode } from '../planIA';
 import { ESPACE, type Theme, useStyles, useTheme } from '../theme';
 
 type Phase =
@@ -117,8 +117,11 @@ export default function CreerPlan() {
 
   const lancer = async (avecRemarque?: string) => {
     setPhase({ nom: 'attente' });
-    const r = await creerPlanEnLigne(demandeDepuisDiagnostic(d, aujourdhui, avecRemarque, historiqueAEnvoyer(coches)), code);
+    // Un code déjà accepté une fois est repris du téléphone : pas besoin de le retaper.
+    const codeAEnvoyer = code.trim() || (await lireCodeInvitation()) || '';
+    const r = await creerPlanEnLigne(demandeDepuisDiagnostic(d, aujourdhui, avecRemarque, historiqueAEnvoyer(coches)), codeAEnvoyer || undefined);
     if (r.ok) {
+      retenirCode(codeAEnvoyer);
       setRemarque('');
       setRemarqueOuverte(false);
       setPhase({ nom: 'apercu', source: r.source });

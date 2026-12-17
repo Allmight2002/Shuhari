@@ -15,10 +15,17 @@ export type MessageCommun =
   | { type: 'un'; n: NotificationProgrammee; parcours: Parcours }
   | { type: 'deux'; quand: Instant; objectifs: string[] };
 
-export function fileCommune(liste: readonly Parcours[]): MessageCommun[] {
+/**
+ * `apres` : seules les notifications postérieures à cet instant comptent. Une file relue du
+ * stockage peut garder des dates passées ; programmées, elles seraient ignorées par Android
+ * (et la notification commune d'un jour prendrait l'heure passée, emportant l'autre message)
+ * ou refusées par iOS.
+ */
+export function fileCommune(liste: readonly Parcours[], apres?: Instant): MessageCommun[] {
   const parJour = new Map<string, { n: NotificationProgrammee; parcours: Parcours }[]>();
   for (const parcours of liste) {
     for (const n of parcours.file) {
+      if (apres !== undefined && n.quand <= apres) continue;
       const jour = jourDe(n.quand);
       parJour.set(jour, [...(parJour.get(jour) ?? []), { n, parcours }]);
     }

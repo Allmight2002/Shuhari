@@ -173,7 +173,9 @@ export default function Accueil() {
         </View>
       }
     >
+      {/* La clé remet la carte et la feuille à zéro quand on passe à l'autre parcours. */}
       <CarteAccueil
+        key={`carte-${parcours.id ?? ''}`}
         carte={carte}
         zone={zone}
         selection={ouverte}
@@ -185,6 +187,7 @@ export default function Accueil() {
       />
 
       <FeuilleDuJour
+        key={`feuille-${parcours.id ?? ''}`}
         ouverte={duJour}
         fermer={fermerFeuille}
         contenu={feuilleDuJour(parcours, vue, aujourdhui)}

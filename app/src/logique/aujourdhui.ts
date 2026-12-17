@@ -1,5 +1,5 @@
 import * as mots from './mots';
-import { calculerEtat, type DateJour, pluriel, rythmeNecessaire, type Suivi } from '../../../src/index.js';
+import { ajouterJours, calculerEtat, type DateJour, pluriel, rythmeNecessaire, type Suivi } from '../../../src/index.js';
 import { jourDe, type Parcours, type VueDuJour } from '../parcours';
 import { nouveauBilan, routeBilan } from './bilan';
 import { etatCompagnonDepuis, messageCompagnon } from './compagnon';
@@ -312,5 +312,7 @@ export interface MessageAVenir {
 
 /** Notifications programmées des 7 prochains jours, pour la section « Messages » des Réglages (V4c). */
 export function messagesAVenir(p: Parcours, aujourdhui: DateJour): MessageAVenir[] {
-  return p.file.map((n) => ({ quand: `${jourEnLong(jourDe(n.quand), aujourdhui)} à ${n.quand.slice(11)}`, texte: n.texte }));
+  // La file couvre 30 jours (JOURS_MESSAGES) ; l'écran n'en montre que la semaine qui vient.
+  const limite = ajouterJours(aujourdhui, 7);
+  return p.file.filter((n) => jourDe(n.quand) < limite).map((n) => ({ quand: `${jourEnLong(jourDe(n.quand), aujourdhui)} à ${n.quand.slice(11)}`, texte: n.texte }));
 }
