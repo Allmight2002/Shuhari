@@ -169,10 +169,11 @@ describe("PI1 · un fichier de plan valide démarre un parcours daté d'aujourd'
     ]);
   });
 
-  it("« Je bloque » propose les ressources du plan importé, pas celles de l'exemple", () => {
+  it("« Je bloque » suit le plan importé, sans proposer de ressource (lot R)", () => {
     const p = demarre();
-    const r = recours(p.suivi, `${AUJOURDHUI}T18:00`, catalogueDe(p));
-    expect(r.aRevoir.map((x) => x.titre)).toContain("Le matériel de base");
+    const r = recours(p.suivi, `${AUJOURDHUI}T18:00`);
+    expect(r.moment).toBe("seance");
+    expect(r.competence).toBe(0);
   });
 });
 

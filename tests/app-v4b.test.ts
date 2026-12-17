@@ -16,7 +16,6 @@ import {
   effetCourt,
   effetRenvoi,
   ligneOption,
-  ligneRessource,
   questionReplanifier,
   raisonReplanifier,
   reglageCompteur,
@@ -98,10 +97,8 @@ describe("V4b-2 · Revoir le plan", () => {
 });
 
 describe("V4b-3 · Je bloque", () => {
-  it("trois sections, ressources en une ligne", () => {
-    expect(Object.values(SECTIONS_BLOQUE)).toEqual(["Revoir", "Essayer autre chose", "Adapter le plan"]);
-    const r = recours(depart().suivi, `${JOUR}T19:00`);
-    expect(ligneRessource(r.aRevoir[0]!)).toBe(`${r.aRevoir[0]!.source} · ${r.aRevoir[0]!.duree} min`);
+  it("adapter le plan, puis une lecture : plus de ressource à ouvrir (lot R)", () => {
+    expect(Object.values(SECTIONS_BLOQUE)).toEqual(["Adapter le plan", "Une lecture sur ce sujet"]);
   });
 
   it("l'effet d'un renvoi est celui que Revoir le plan affichera, valeur par défaut comprise", () => {

@@ -194,10 +194,6 @@ export async function creerPlan(adresse: string | null, demande: DemandePlan, o:
 // Relecture (F4)
 // ---------------------------------------------------------------------------
 
-/** Dit sous l'aperçu d'un plan écrit par l'IA. */
-export const NOTE_LIENS_IA =
-  'Les liens des séances ont été choisis par l’IA et personne ne les a encore ouverts. Si l’un ne marche pas, « Je bloque » te propose une autre ressource.';
-
 export const TEXTES_RELECTURE = {
   surtitre: 'Écrit par l’IA pour toi',
   utiliser: 'Utiliser ce plan',

@@ -155,7 +155,6 @@ export interface ContenuSeance {
   titre: string;
   /** « 25 min · étape 3 sur 12 », ou la seule étape quand aucune séance ne reste. */
   details: string | null;
-  url: string | null;
   peutAvancer: boolean;
 }
 
@@ -166,7 +165,6 @@ export function contenuSeance(vue: VueDuJour): ContenuSeance {
     surtitre: 'Prochaine séance',
     titre: s?.titre ?? vue.etape?.titre ?? vue.objectif,
     details: s ? [`${s.duree} min`, etape].filter(Boolean).join(' · ') : etape,
-    url: s?.url ?? null,
     peutAvancer: vue.peutAvancer,
   };
 }

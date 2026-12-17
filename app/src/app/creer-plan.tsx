@@ -9,7 +9,6 @@ import {
   DIAGNOSTIC_PAR_DEFAUT,
   type Diagnostic,
   type MotifEchec,
-  NOTE_LIENS_IA,
   PHRASE_CONSENTEMENT,
   QUESTIONS_DIAGNOSTIC as Q,
   TEXTES_RELECTURE as T,
@@ -91,7 +90,6 @@ export default function CreerPlan() {
             </Texte>
           ))}
         </View>
-        <CarteContexte surtitre="À savoir" phrase={NOTE_LIENS_IA} />
         {remarqueOuverte ? (
           <View style={st.bloc}>
             <ChampTexte libelle={T.remarque} valeur={remarque} onChange={setRemarque} placeholder={T.aideRemarque} multiligne autoFocus />

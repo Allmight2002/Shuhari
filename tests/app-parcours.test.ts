@@ -112,11 +112,12 @@ describe("AP4 · réponses depuis une notification", () => {
 });
 
 describe("AP5 · écran Aujourd'hui", () => {
-  it("donne la prochaine séance, sa ressource et son lien", () => {
+  it("donne la prochaine séance, sans ressource ni lien (lot R)", () => {
     const v = vueDuJour(depart(), JOUR);
     expect(v.etape).toMatchObject({ numero: 1 });
     expect(v.prochaineSeance).toMatchObject({ numero: 1 });
-    expect(v.prochaineSeance?.url).toMatch(/^https:\/\//);
+    expect(v.prochaineSeance).not.toHaveProperty("url");
+    expect(v.prochaineSeance).not.toHaveProperty("ressource");
     expect(v.peutAvancer).toBe(true);
     expect(v.etat.totalSeances).toBe(totalSeances(depart().suivi.plan));
   });

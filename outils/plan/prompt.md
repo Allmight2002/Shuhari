@@ -103,8 +103,8 @@ interface EntreeCatalogue {
 2. Séances : entre 10 et 90 minutes, proches de la durée demandée ; leur nombre par semaine suit le rythme demandé.
 3. Dates : les jalons se suivent dans l'ordre, tous après le départ ; le dernier tombe au plus tard à la date visée, qui est la `date_cible`.
 4. `rythme.seances_par_semaine` est le nombre de séances par semaine demandé ; `echeance` vaut « {{echeance}} ».
-5. Ressources : gratuites, en français si possible, d'éditeurs connus et stables. Ne cite que des pages dont tu es sûr qu'elles existent ; une page inventée fera refuser le plan.
-6. Catalogue : il contient chaque ressource citée par une séance, et peut en proposer d'autres en dépannage. Chaque prérequis d'une ressource est placé avant elle dans le plan. `verifie_le` vaut toujours `null` : une personne ouvrira chaque lien avant l'envoi.
+5. Séances : la personne ne verra que le titre de la séance, jamais de lien ni de ressource. Le titre dit donc l'action concrète à faire pendant la séance, avec un verbe (par exemple « Écrire une boucle qui compte de 1 à 10 », pas « Les boucles »).
+6. Catalogue : le format exige une entrée par ressource citée par une séance ; elle n'est jamais montrée à la personne. Ne cite que des pages dont tu es sûr qu'elles existent, gratuites et d'éditeurs connus. Chaque prérequis d'une ressource est placé avant elle dans le plan. `verifie_le` vaut toujours `null`.
 7. Épreuves : un « quiz » vérifie des connaissances ; une « mesure » (par exemple « avoir mené 3 entretiens ») ou une « production » (par exemple « avoir rédigé une fiche de synthèse ») vérifie un savoir-faire, et la personne la juge elle-même face au critère. Hors programmation, préfère « mesure » et « production ». N'utilise « sortie » que pour un programme informatique.
 8. Le critère de réussite est fixé d'avance et assez précis pour que la personne le juge seule.
 9. L'épreuve de la dernière étape est une « production » ou une « mesure ».

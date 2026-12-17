@@ -169,7 +169,7 @@ export interface VueDuJour {
   objectif: string;
   situation: string;
   etape: { titre: string; competence: string; numero: number; total: number } | null;
-  prochaineSeance: { titre: string; duree: number; numero: number; sur: number; ressource: string; url: string | null } | null;
+  prochaineSeance: { titre: string; duree: number; numero: number; sur: number} | null;
   peutAvancer: boolean;
 }
 
@@ -197,7 +197,6 @@ export function vueDuJour(p: Parcours, aujourdhui: DateJour): VueDuJour {
   const courante = etat.etapeCourante;
   const indexSeance = etat.seancesUtilisateur - (courante?.debut ?? 0);
   const seance = courante && etat.seancesUtilisateur < courante.fin ? courante.etape.seances[indexSeance] : undefined;
-  const ressource = seance ? catalogueDe(p).find((c) => c.id === seance.ressource) : undefined;
   const competence = courante ? p.suivi.plan.competences[courante.competence] : undefined;
   return {
     etat,
@@ -214,8 +213,6 @@ export function vueDuJour(p: Parcours, aujourdhui: DateJour): VueDuJour {
             duree: seance.duree_min,
             numero: indexSeance + 1,
             sur: courante.fin - courante.debut,
-            ressource: ressource ? `${ressource.titre} · ${ressource.source}` : seance.ressource,
-            url: ressource?.url ?? null,
           }
         : null,
     peutAvancer: !etat.termine && !etat.epreuveDisponible,

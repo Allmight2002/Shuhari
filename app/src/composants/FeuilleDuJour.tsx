@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { declarer } from '../actions';
 import type { FeuilleDuJour as Contenu, LigneASavoir } from '../logique/accueil';
 import type { Parcours } from '../parcours';
@@ -64,11 +64,6 @@ export function FeuilleDuJour({
           {contenu.titre}
         </Texte>
         {contenu.type === 'action' && contenu.ligne && <Texte variante="secondaire">{contenu.ligne}</Texte>}
-        {contenu.type === 'seance' && contenu.url !== null && (
-          <View style={st.gauche}>
-            <LienAction titre="Ouvrir la ressource" navigation onPress={() => void Linking.openURL(contenu.url!)} />
-          </View>
-        )}
       </View>
 
       {contenu.type === 'seance' ? (
@@ -122,7 +117,6 @@ export function FeuilleDuJour({
 const styles = (t: Theme) =>
   StyleSheet.create({
     tete: { gap: ESPACE.xxs },
-    gauche: { alignItems: 'flex-start' },
     liens: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
     aSavoir: { borderTopWidth: MESURES.trait, borderTopColor: t.couleurs.bord, paddingTop: ESPACE.xs },
     ligne: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.xs },

@@ -115,7 +115,6 @@ export type FeuilleDuJour =
       type: 'seance';
       surtitre: string;
       titre: string;
-      url: string | null;
       /** Faux quand le moteur refuserait la déclaration (épreuve due, parcours fini). */
       peutDeclarer: boolean;
     }
@@ -132,7 +131,7 @@ export function feuilleDuJour(p: Parcours, vue: VueDuJour, aujourdhui: DateJour)
   if (e) return { type: 'action', surtitre: e.surtitre, titre: e.titre, ligne: e.ligne, bouton: e.bouton, route: '/epreuve' };
   const s = contenuSeance(vue);
   const duree = vue.prochaineSeance ? ` · ${vue.prochaineSeance.duree} min` : '';
-  return { type: 'seance', surtitre: `Séance du jour${duree}`, titre: s.titre, url: s.url, peutDeclarer: s.peutAvancer };
+  return { type: 'seance', surtitre: `Séance du jour${duree}`, titre: s.titre, peutDeclarer: s.peutAvancer };
 }
 
 export interface LigneASavoir {

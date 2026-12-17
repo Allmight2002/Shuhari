@@ -25,6 +25,6 @@ export const MENU: readonly EntreeMenu[] = [
 /** Une ligne d'explication sous certaines entrées, par route. */
 export const DETAILS_MENU: Readonly<Record<string, string>> = {
   '/bilan': 'Compétences, bilans, date d’arrivée',
-  '/bloque': 'Revoir, essayer autre chose, alléger',
+  '/bloque': 'Alléger, revoir le plan, une lecture',
   '/reglages': 'Couleurs, compagnon, messages',
 };

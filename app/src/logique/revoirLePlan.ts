@@ -113,13 +113,12 @@ export function reglageCompteur(r: Reglage): ReglageCompteur {
 // « Je bloque »
 // ---------------------------------------------------------------------------
 
-/** Surtitres des trois sections de « Je bloque » (section 10.7). */
-export const SECTIONS_BLOQUE = { revoir: 'Revoir', autreChose: 'Essayer autre chose', adapter: 'Adapter le plan' } as const;
-
-/** « Python.org · 25 min » : la ligne d'effet d'une ressource. */
-export function ligneRessource(r: { source: string; duree: number }): string {
-  return `${r.source} · ${r.duree} min`;
-}
+/**
+ * Surtitres des sections de « Je bloque ». Depuis le lot R, l'écran ne propose plus de
+ * ressource à ouvrir : il adapte le plan et, quand une lecture conseillée accompagne la
+ * compétence en cours, il y renvoie.
+ */
+export const SECTIONS_BLOQUE = { adapter: 'Adapter le plan', lecture: 'Une lecture sur ce sujet' } as const;
 
 /**
  * Ligne d'effet d'un renvoi vers Revoir le plan (alléger, décaler), au format de l'écran
