@@ -7,11 +7,19 @@
   replanification ; galaxie et personnage ; reste de la V1). L'étape 1, le socle, est
   menée d'un seul tenant et précède tout le reste.
 
-> **Ajout du 2026-12-17 — lot visuel V.** Après le premier essai sur téléphone, l'apparence
-> est reprise dans [`spec-visuel.md`](spec-visuel.md) : thèmes, composants, navigation par
-> onglets, écran Aujourd'hui allégé, avec maquettes dans [`maquettes/`](maquettes/). Ses lots
-> V1 à V6 et leurs prompts sont dans la section 14 de cette spécification. Ordre :
-> **V1 → V3 → (V2, V4a, V4b, V4c, V4d) → V6.**
+> **Carte de tous les lots : [`feuille-de-route.md`](feuille-de-route.md).** Ce document
+> couvre les morceaux S1 et A0 à A10 du lot 2, tous fusionnés. La suite de la V1 est
+> spécifiée à part, avec un prompt par lot :
+>
+> - **V1 à V6**, l'apparence (jeux de couleurs, composants, navigation, maquettes) :
+>   [`spec-visuel.md`](spec-visuel.md) ;
+> - **U1, U2**, l'univers galaxie et les personnages Mira et Rigel :
+>   [`spec-univers.md`](spec-univers.md) ;
+> - **P1 à P3**, le plan importé pour des objectifs autres que Python :
+>   [`spec-plan-importe.md`](spec-plan-importe.md) ;
+> - **C**, les corrections issues des choix à valider (à écrire après les décisions).
+>
+> L'ordre de lancement de tous ces lots est dans la feuille de route.
 
 ## Le principe
 

@@ -51,7 +51,7 @@ Cinq règles, vérifiables écran par écran. En cas de doute, elles tranchent.
 
 Le logo dessine les trois temps de 守破離 : un cercle presque fermé (**shu**, la règle), sa
 brèche (**ha**, s'en écarter), un point qui s'en échappe (**ri**, s'en libérer). Il est le
-même dans les trois thèmes ; seules ses couleurs changent.
+même dans les trois jeux de couleurs ; seules ses couleurs changent.
 
 Géométrie, dans une boîte de 120 × 120 :
 
@@ -62,15 +62,15 @@ Géométrie, dans une boîte de 120 × 120 :
 | Point | cercle de centre (99, 37), rayon 8 | `lueur` |
 
 Fichiers sources : [`maquettes/icone/logo.svg`](maquettes/icone/logo.svg) (icône complète,
-thème Aube), [`android-premier-plan.svg`](maquettes/icone/android-premier-plan.svg) et
+jeu de couleurs Aube), [`android-premier-plan.svg`](maquettes/icone/android-premier-plan.svg) et
 [`android-monochrome.svg`](maquettes/icone/android-monochrome.svg) (calques de l'icône
 adaptative, logo réduit pour tenir dans la zone sûre de 66 dp).
 
 ### 3.2 Icône de l'application, démarrage et notifications
 
 - **Icône adaptative Android** : fond uni `#1f1424` (jeton `fond` d'Aube), premier plan et
-  calque monochrome tirés des SVG ci-dessus. L'icône reste celle du thème par défaut, quel
-  que soit le thème choisi par l'utilisateur.
+  calque monochrome tirés des SVG ci-dessus. L'icône reste celle du jeu de couleurs par défaut, quel
+  que soit le jeu de couleurs choisi par l'utilisateur.
 - **Écran de démarrage** : fond `#1f1424`, logo sans son carré au centre, 160 px de large.
 - **Petite icône de notification** : le calque monochrome (blanc sur transparent) ; couleur
   de notification `#ffa577`.
@@ -80,9 +80,9 @@ adaptative, logo réduit pour tenir dans la zone sûre de 66 dp).
 
 | Image | Contenu |
 |---|---|
-| [`Main.png`](maquettes/Main.png) | Les trois thèmes côte à côte : icône, palette, typographie |
-| [`Composants.png`](maquettes/Composants.png) | Jetons de couleur des trois thèmes, échelle typographique, boutons, surfaces |
-| [`Aube.png`](maquettes/Aube.png), [`Nuit.png`](maquettes/Nuit.png), [`Encre.png`](maquettes/Encre.png) | Aujourd'hui, sans carte de contexte, dans chaque thème |
+| [`Main.png`](maquettes/Main.png) | Les trois jeux de couleurs côte à côte : icône, palette, typographie |
+| [`Composants.png`](maquettes/Composants.png) | Jetons de couleur des trois jeux de couleurs, échelle typographique, boutons, surfaces |
+| [`Aube.png`](maquettes/Aube.png), [`Nuit.png`](maquettes/Nuit.png), [`Encre.png`](maquettes/Encre.png) | Aujourd'hui, sans carte de contexte, dans chaque jeu de couleurs |
 | [`AujourdhuiContexte.png`](maquettes/AujourdhuiContexte.png) | Aujourd'hui avec une carte de contexte (plan qui glisse) |
 | [`Epreuve.png`](maquettes/Epreuve.png) | Épreuve, question à choix |
 | [`Replanifier.png`](maquettes/Replanifier.png) | Revoir le plan |
@@ -91,31 +91,38 @@ adaptative, logo réduit pour tenir dans la zone sûre de 66 dp).
 
 Les écrans sans maquette (Révision, Évaluation, « Je suis bloqué », Sauvegarde, Bilans,
 Réglages) se construisent avec les mêmes composants et les règles de la section 10.
-Les maquettes sont en Aube ; dans un autre thème, seuls les jetons changent.
+Les maquettes sont en Aube ; dans un autre jeu de couleurs, seuls les jetons changent.
 
-## 4. Thèmes
+## 4. Jeux de couleurs
 
-### 4.1 Trois thèmes, un choix de l'utilisateur
+> **Vocabulaire.** Un **jeu de couleurs** (Aube, Nuit calme, Papier et encre) ne change que
+> les couleurs, les polices et les rayons ; l'utilisateur le voit sous le mot « Couleurs ».
+> Un **univers** (la galaxie, plus tard l'archipel, la montagne…) change le vocabulaire, la
+> carte et les personnages : c'est le « thème » du cahier des charges, traité par le lot U
+> ([`spec-univers.md`](spec-univers.md)). Les deux se combinent librement. Dans le code, le
+> dossier `app/src/theme/` et le hook `useTheme()` gardent ce nom technique.
 
-| Thème | Caractère | Polices |
+### 4.1 Trois jeux de couleurs, un choix de l'utilisateur
+
+| Jeu de couleurs | Caractère | Polices |
 |---|---|---|
 | **Aube** (par défaut) | Sombre et chaleureux : prune profonde, abricot | Outfit |
 | **Nuit calme** | Sombre et apaisé : ciel profond, une étoile chaude | Space Grotesk (titres), Inter (texte) |
 | **Papier et encre** | Clair : papier, encre noire, sceau vermillon | Fraunces (titres), Inter (texte) |
 
-- Le thème se choisit dans Réglages, section « Apparence », avec un aperçu de chaque thème
+- Le jeu de couleurs se choisit dans Réglages, section « Apparence », avec un aperçu de chaque jeu de couleurs
   (pastille de fond et d'accent). Le changement s'applique **tout de suite**, sans
   redémarrer.
-- Il est enregistré à part, dans `AsyncStorage` sous la clé `shuhari.theme`
+- Il est enregistré à part, dans `AsyncStorage` sous la clé `shuhari.couleurs`
   (`"aube" | "nuit" | "encre"`). Il n'entre **pas** dans `Reglages` (type du moteur, gelé) ni
   dans le journal exporté : c'est une préférence de ce téléphone.
-- Valeur absente ou illisible : thème par défaut, sans message d'erreur.
-- L'installation ne demande pas le thème : on démarre en Aube.
+- Valeur absente ou illisible : jeu de couleurs par défaut, sans message d'erreur.
+- L'installation ne demande pas le jeu de couleurs : on démarre en Aube.
 
 ### 4.2 Les jetons de couleur
 
-Dix jetons, mêmes noms dans les trois thèmes. **Aucune couleur écrite en dur ailleurs que
-dans les fichiers de thème.**
+Dix jetons, mêmes noms dans les trois jeux de couleurs. **Aucune couleur écrite en dur ailleurs que
+dans `app/src/theme/`.**
 
 | Jeton | Rôle | Aube | Nuit calme | Papier et encre |
 |---|---|---|---|---|
@@ -145,10 +152,10 @@ sélectionné se reconnaît à son contour `accent` de 2 px **et** à son fond `
 
 ### 4.3 Barre d'état et barre de navigation du système
 
-- Thèmes sombres : icônes de la barre d'état claires ; thème clair : icônes sombres.
-- Fond de la barre de navigation Android = `fond` du thème (dépendance `expo-system-ui`,
+- Jeux de couleurs sombres : icônes de la barre d'état claires ; jeu de couleurs clair : icônes sombres.
+- Fond de la barre de navigation Android = `fond` du jeu de couleurs (dépendance `expo-system-ui`,
   absente aujourd'hui : écart n° 4 du lot A10).
-- `app.json` : `userInterfaceStyle` passe à `"automatic"` ; l'application impose son thème
+- `app.json` : `userInterfaceStyle` passe à `"automatic"` ; l'application impose son jeu de couleurs
   elle-même et ne suit **pas** le mode sombre du téléphone.
 
 ## 5. Typographie
@@ -180,7 +187,7 @@ Graisses à charger : Outfit 400, 600 ; Space Grotesk 600 ; Fraunces 600 ; Inter
 
 - **Échelle d'espacement** : 4, 8, 12, 16, 20, 24, 28, 40. Rien d'autre.
 - **Marges d'écran** : 24 à gauche et à droite ; 20 sous l'en-tête ; 24 entre blocs.
-- **Rayons** par thème :
+- **Rayons** par jeu de couleurs :
 
   | Élément | Aube | Nuit calme | Papier et encre |
   |---|---|---|---|
@@ -198,7 +205,7 @@ Graisses à charger : Outfit 400, 600 ; Space Grotesk 600 ; Fraunces 600 ; Inter
 
 ## 7. Composants
 
-Tous dans `app/src/composants/ui/`, tous lisent le thème courant. Les anciens composants
+Tous dans `app/src/composants/ui/`, tous lisent le jeu de couleurs courant. Les anciens composants
 (`Bouton`, `Choix`, `s.carte`…) restent compilables jusqu'au lot V6, qui les retire.
 
 | Composant | Anatomie | États | Accessibilité |
@@ -207,7 +214,7 @@ Tous dans `app/src/composants/ui/`, tous lisent le thème courant. Les anciens c
 | `BoutonSecondaire` | Pilule de 52, contour 2 px `bord`, texte `texte` | pressé, indisponible | idem |
 | `LienAction` | Texte `bouton` en `accent`, zone de 44 de haut, sans soulignement | pressé (opacité 0,7) | `accessibilityRole="link"` si navigation, `button` sinon |
 | `BoutonRond` | Cercle de 44, contour 1 px `bord`, icône 20 en `texteDoux` | pressé | `accessibilityLabel` obligatoire |
-| `CartePrincipale` | Fond `surface`, contour 1 px `bord`, rayon du thème, marge interne 22, espacement 16 | — | — |
+| `CartePrincipale` | Fond `surface`, contour 1 px `bord`, rayon du jeu de couleurs, marge interne 22, espacement 16 | — | — |
 | `CarteContexte` | Fond `surfaceAlt`, sans contour, marge 20 ; puce 10 px (`alerte` ou `lueur`) + `surtitre`, une phrase `corps`, un `LienAction` | — | La carte entière n'est pas cliquable : seul le lien l'est |
 | `Pastille` | Pilule de 44 de haut, fond `surfaceAlt`, puce 8 px `lueur`, texte `secondaire` | pressée | `accessibilityRole="button"` |
 | `Progression` | Piste de 8, rayon 4, fond `bord`, remplissage `accent` ; légende `secondaire` centrée dessous | — | `accessibilityRole="progressbar"` avec `accessibilityValue` |
@@ -237,7 +244,7 @@ Onglets (BarreOnglets)
 ```
 
 - Groupe `expo-router` `(onglets)` avec `Tabs` et une barre dessinée par `BarreOnglets`
-  (option `tabBar`), pour un rendu identique dans les trois thèmes. Les routes publiques ne
+  (option `tabBar`), pour un rendu identique dans les trois jeux de couleurs. Les routes publiques ne
   changent pas : `/`, `/galaxie`, `/bilan` restent valides, ce qui préserve les liens des
   lots A3 (ouverture de `/revision`) et A4 (`/replanifier?option=…`).
 - L'en-tête natif de `Stack` est masqué partout ; chaque écran empilé affiche `Entete`.
@@ -295,7 +302,7 @@ possible en un geste depuis la notification.
 |---|---|---|---|
 | Replanification proposée (A4) | « Le plan glisse », `alerte` | En rythme, pas en date lointaine : « 3 séances par semaine suffisent pour arriver en mars. » Date fixe intenable : « La date fixée ne peut plus être tenue. » | « Revoir le plan » |
 | Nouveau bilan de compétence (A7) | « Soleil atteint », `lueur` | « Tu maîtrises : <compétence>. » | « Voir le bilan » |
-| Évaluation de départ disponible (A2) | « Facultatif », `lueur` | « Un point de départ en <n> questions. » (10 pour le plan Python) | « Faire l'évaluation » |
+| Évaluation de départ disponible (A2) | « Facultatif », `lueur` | « Un point de départ en <n> questions. » (<n> lu dans le plan) | « Faire l'évaluation » |
 
 La phrase du plan qui glisse corrige l'écart n° 3 du lot A10 (projection décourageante) :
 elle ne change pas la règle d'affichage, seulement sa formulation.
@@ -314,7 +321,7 @@ pastille possible plus tard ; aucune pour l'instant.
   parcourue `accent`, à venir `bord` en pointillés ; étoiles de fond `texteDoux` de rayon 1,6.
 - Sous la carte, une `CartePrincipale` décrit l'astre sélectionné (par défaut, l'étape en
   cours) : surtitre « Étape 5 · en cours », titre, compétence.
-- L'objet `HABILLAGE` de `Galaxie.tsx` lit le thème au lieu de `COULEURS`.
+- L'objet `HABILLAGE` de `Galaxie.tsx` lit le jeu de couleurs au lieu de `COULEURS`.
 
 ### 10.3 Bilans
 
@@ -379,11 +386,16 @@ La motivation reste facultative, à l'étape 2, repliée derrière « Ajouter un
 Lien discret « Restaurer une sauvegarde » à l'étape 1 si le choix A8 n° 1 est validé
 (document des choix à valider) ; sinon, rien.
 
+Avec les lots P et U, l'étape 1 commence par le choix du parcours (P1 : exemple Python ou
+« Ouvrir mon plan ») et une étape « Ton compagnon » (U2 : Mira, Rigel ou un simple cercle)
+s'insère entre Bienvenue et Ton. Voir [`spec-plan-importe.md`](spec-plan-importe.md) et
+[`spec-univers.md`](spec-univers.md).
+
 ### 10.9 Réglages et Sauvegarde
 
 Réglages : `Entete` « Réglages », sections séparées par un surtitre :
 
-1. **Apparence** : trois `CarteOption` de thème, chacune avec deux pastilles de couleur.
+1. **Apparence** : trois `CarteOption` de jeu de couleurs, chacune avec deux pastilles de couleur.
 2. **Compagnon** : ton, registre, motivation.
 3. **Messages** : plage horaire ; « Messages à venir » repliable.
 4. **Autorisations** : le composant actuel, restylé.
@@ -395,7 +407,7 @@ une ligne d'explication chacune ; confirmations d'A8 inchangées.
 
 ## 11. États communs
 
-- **Chargement** : fond du thème et indicateur `accent` centré, rien d'autre.
+- **Chargement** : fond du jeu de couleurs et indicateur `accent` centré, rien d'autre.
 - **Erreur** : une `CarteContexte` à puce `alerte`, la phrase lisible déjà produite par la
   logique, un lien « Réessayer » quand c'est possible.
 - **Vide** : la figure, une phrase, au plus un lien.
@@ -427,18 +439,22 @@ fichier touché. **V1 et V3 touchent les fichiers communs : ils tournent seuls.*
 
 | Lot | Objet | Fichiers | Prérequis | En parallèle de |
 |---|---|---|---|---|
-| **V1** | Fondations : thèmes, polices, composants, icônes | `app/src/theme/` (nouveau, remplace `theme.ts`), `app/src/composants/ui/`, `app/package.json`, `app/app.json`, `app/src/app/_layout.tsx` (fournisseur de thème seulement), tests | — | **seul** |
+| **V1** | Fondations : jeux de couleurs, polices, composants, icônes | `app/src/theme/` (nouveau, remplace `theme.ts`), `app/src/composants/ui/`, `app/package.json`, `app/app.json`, `app/src/app/_layout.tsx` (fournisseur de jeu de couleurs seulement), tests | — | **seul** |
 | **V2** | Icône, démarrage, notifications | `app/assets/`, `app/app.json` (icônes, démarrage, couleur de notification) | V1 | V4a à V4d |
 | **V3** | Navigation et Aujourd'hui | `app/src/app/_layout.tsx`, `app/src/app/(onglets)/`, `index.tsx`, `cartes.ts`, `app/src/cartes/*.tsx`, `composants/Compagnon.tsx`, `composants/Menu.tsx` | V1 | **seul** |
 | **V4a** | Épreuve, évaluations, quiz | `epreuve.tsx`, `evaluation.tsx`, `composants/Quiz.tsx` | V3 | V2, V4b, V4c, V4d |
 | **V4b** | Révision, Revoir le plan, Je bloque | `revision.tsx`, `replanifier.tsx`, `bloque.tsx` | V3 | V2, V4a, V4c, V4d |
 | **V4c** | Installation, Réglages, Sauvegarde | `installation.tsx`, `reglages.tsx`, `sauvegarde.tsx`, `composants/FormulaireReglages.tsx`, `composants/Autorisations.tsx` | V3 | V2, V4a, V4b, V4d |
 | **V4d** | Galaxie et Bilans | `(onglets)/galaxie.tsx`, `(onglets)/bilan.tsx`, `composants/Galaxie.tsx` | V3 | V2, V4a, V4b, V4c |
-| **V5** | (réservé) Rhabillage après le test Magicien d'Oz | — | Oz | — |
-| **V6** | Intégration, nettoyage et preuves | anciens composants et `COULEURS` retirés, test « aucune couleur en dur », APK, liste de contrôle | V1 à V4d | **seul, validation** |
+| **V5** | Remplacé par le lot U (univers et personnages, [`spec-univers.md`](spec-univers.md)) | — | — | — |
+| **V6** | Intégration, nettoyage et preuves | anciens composants et `COULEURS` retirés, test « aucune couleur en dur », APK, liste de contrôle | V1 à V4d, P1, U2 | **seul, validation** |
 
 Ordre : **V1 → V3 → (V2, V4a, V4b, V4c, V4d en parallèle) → V6.** Le chemin critique est
 de quatre étapes, dont une vague de cinq agents.
+
+> Avec les lots P (plan importé) et U (univers et personnages), l'ordre complet de la bêta
+> est dans [`feuille-de-route.md`](feuille-de-route.md) : **V4c passe après P1**, qui ajoute
+> le choix du parcours à l'installation, et V6 devient l'intégration de V, P et U.
 
 ### Collisions à connaître
 
@@ -459,7 +475,7 @@ de quatre étapes, dont une vague de cinq agents.
 
 1. Lire cette spécification, la section de son lot, et regarder les maquettes citées
    (`docs/maquettes/*.png`) avant d'écrire.
-2. **Aucune couleur, taille de police, rayon ou espacement en dur** : tout passe par le thème
+2. **Aucune couleur, taille de police, rayon ou espacement en dur** : tout passe par le jeu de couleurs
    (`useTheme()`). Exception : V1, qui les définit.
 3. Ne modifier ni `src/` (moteur), ni `data/`, ni les fichiers existants de
    `app/src/logique/`, ni les registres de réponses aux notifications (`reponses.ts`) : ce
@@ -483,7 +499,7 @@ une branche neuve `lot-v<n>-<sujet>` créée depuis `main` à jour.
 
 ```text
 Lis docs/spec-visuel.md en entier, en particulier les sections 2 (principes), 4 à 7
-(thèmes, typographie, espaces, composants), la section de ton lot et ses « Règles
+(jeux de couleurs, typographie, espaces, composants), la section de ton lot et ses « Règles
 communes à tous les lots V ». Regarde les maquettes citées dans docs/maquettes/ avant de
 coder : ce sont les références visuelles. Lis ensuite le code réel des fichiers que tu
 vas toucher.
@@ -491,7 +507,7 @@ vas toucher.
 Ce lot est visuel : ne modifie ni src/, ni data/, ni les fichiers existants de
 app/src/logique/, ni app/src/reponses.ts (tu peux créer un fichier de logique de
 présentation pure dans app/src/logique/, testé sans React Native). Aucune couleur, taille, rayon ou espacement en dur : tout vient du
-thème. Les tests existants doivent passer sans changer leurs attentes. Si un point de la
+jeu de couleurs. Les tests existants doivent passer sans changer leurs attentes. Si un point de la
 spécification est ambigu, choisis l'interprétation la plus proche des maquettes et liste-la
 comme « choix à valider » dans ton compte rendu.
 
@@ -508,9 +524,9 @@ Ne pousse, ne fusionne et ne déploie rien sans demande explicite.
 ```text
 Tu reprends le lot V1 du projet Shuhari : les fondations visuelles.
 
-Crée app/src/theme/ : les trois thèmes de la section 4.2 (jetons exacts), la typographie
-de la section 5, les espaces et rayons de la section 6 ; un fournisseur de thème et un
-hook useTheme() ; l'enregistrement du choix sous la clé AsyncStorage « shuhari.theme »
+Crée app/src/theme/ : les trois jeux de couleurs de la section 4.2 (jetons exacts), la typographie
+de la section 5, les espaces et rayons de la section 6 ; un fournisseur de jeu de couleurs et un
+hook useTheme() ; l'enregistrement du choix sous la clé AsyncStorage « shuhari.couleurs »
 (section 4.1), lu au démarrage, défaut Aube, valeur illisible ignorée. Branche le
 fournisseur dans app/src/app/_layout.tsx sans rien changer d'autre à la navigation
 (c'est le lot V3). Barre d'état et barre de navigation du système selon la section 4.3
@@ -523,13 +539,13 @@ conflit react 19.3.0 / react-dom 19.3.1 bloque l'installation, aligne react-dom 
 version de react attendue par Expo et dis-le (écart n° 5 du lot A10).
 
 Crée app/src/composants/ui/ : tous les composants du tableau de la section 7 (sauf
-FigureCompagnon, qui reste dans Compagnon.tsx et sera thémé par V3) et Icones.tsx
-(section 6). Ils lisent le thème courant ; aucun écran ne les utilise encore.
+FigureCompagnon, qui reste dans Compagnon.tsx et sera habillé par V3) et Icones.tsx
+(section 6). Ils lisent le jeu de couleurs courant ; aucun écran ne les utilise encore.
 
 Garde app/src/theme.ts compilable pour les écrans pas encore convertis : ses exports
 COULEURS et s pointent sur les valeurs d'Aube. V6 les retirera.
 
-Ajoute tests/app-theme.test.ts : les trois thèmes ont les mêmes dix jetons ; chaque paire
+Ajoute tests/app-theme.test.ts : les trois jeux de couleurs ont les mêmes dix jetons ; chaque paire
 texte/fond du tableau des contrastes de la section 4.2 dépasse 4,5:1 (calcul WCAG 2.1 dans
 le test) ; la lecture de la préférence retombe sur Aube pour toute valeur inconnue. Garde
 la logique testée sans React Native.
@@ -577,7 +593,7 @@ un nouveau fichier pur app/src/logique/aujourdhui.ts et teste-la
 priorité. Restyle toutes les cartes de app/src/cartes/ avec les composants de V1. « J'ai
 avancé » ouvre une feuille du bas avec la note facultative.
 
-Thème la figure du compagnon (FigureCompagnon dans Compagnon.tsx, section 7) sans changer
+Habille la figure du compagnon (FigureCompagnon dans Compagnon.tsx, section 7) sans changer
 ses paliers ni ses règles de registre. Les chiffres retirés d'Aujourd'hui iront dans
 l'onglet Bilans (V4d) : expose-les depuis app/src/logique/aujourdhui.ts (fonction pure
 qui s'appuie sur logique/compagnon.ts), sans l'écran.
@@ -621,12 +637,15 @@ Tu reprends le lot V4c du projet Shuhari : installation, réglages et sauvegarde
 (sections 10.8 et 10.9, maquette Installation.png).
 
 Installation en trois étapes, une par écran (Bienvenue, Ton, Moments), avec Etapes et
-« Continuer ». Réglages en six sections, dont « Apparence » qui change le thème tout de
+« Continuer ». Réglages en six sections, dont « Apparence » qui change le jeu de couleurs tout de
 suite via useTheme() (V1), « Messages » avec les messages à venir repliables, et « Plus »
 qui affiche Menu.tsx (V3). Sauvegarde en deux CarteOption. N'ajoute « Restaurer une
 sauvegarde » à l'installation que si le prompt de lancement te dit que le choix A8 n° 1 est
 validé. Restyle FormulaireReglages.tsx et Autorisations.tsx. Ne touche aucune carte de
 app/src/cartes/ (V3).
+Le lot P1 est fusionné avant toi : la première étape de l'installation propose déjà le
+choix du parcours (exemple Python ou « Ouvrir mon plan »). Habille-la sans changer son
+comportement ; elle reste la première des étapes.
 ```
 (+ clause commune)
 
@@ -636,7 +655,7 @@ app/src/cartes/ (V3).
 Tu reprends le lot V4d du projet Shuhari : les onglets Galaxie et Bilans (sections 10.2
 et 10.3, maquette Galaxie.png).
 
-Galaxie : fais lire le thème à l'objet HABILLAGE de composants/Galaxie.tsx (couleurs de la
+Galaxie : fais lire le jeu de couleurs à l'objet HABILLAGE de composants/Galaxie.tsx (couleurs de la
 section 10.2), sans changer la logique ni la disposition d'A5 ; titre, ligne de résumé et
 carte de l'astre sélectionné (par défaut l'étape en cours). Bilans : carte « Où tu en es »
 avec les chiffres exposés par V3, puis la liste des compétences, puis le bilan final quand
@@ -649,15 +668,17 @@ le parcours est terminé. Ne touche aucune carte de app/src/cartes/ (V3).
 ```text
 Tu reprends le lot V6 du projet Shuhari : intégration du lot visuel.
 
-Tous les lots V1 à V4d sont fusionnés dans main. Retire les anciens exports COULEURS et s
+Tous les lots V1 à V4d, P1 et U2 sont fusionnés dans main (voir docs/feuille-de-route.md). Retire les anciens exports COULEURS et s
 de app/src/theme.ts et les anciens composants Bouton et Choix s'ils ne sont plus utilisés.
 Ajoute un test qui échoue si une couleur hexadécimale apparaît dans app/src en dehors de
-app/src/theme/. Vérifie chaque écran contre la section 10 et les règles de la section 2
+app/src/theme/ et de app/src/univers/ (couleurs propres aux personnages, lot U). Vérifie chaque écran contre la section 10 et les règles de la section 2
 (un bouton principal par écran, au plus une carte de contexte, zones de 44), en lisant le
 code. Construis l'APK de release et écris docs/compte-rendu-v6.md : contrôles exécutés,
 écarts trouvés (sans les corriger : chacun deviendra un lot), et une liste de contrôle à
-cocher sur le téléphone, écran par écran et thème par thème, y compris avec la taille de
-police du téléphone au maximum.
+cocher sur le téléphone, écran par écran et jeu de couleurs par jeu de couleurs, y compris avec la taille de
+police du téléphone au maximum. Ajoute à la liste les parcours de la bêta : ouvrir un plan
+importé (docs/spec-plan-importe.md), changer de parcours, choisir Mira, Rigel ou le cercle,
+les renommer, restaurer une sauvegarde.
 ```
 (+ clause commune)
 
@@ -665,7 +686,7 @@ police du téléphone au maximum.
 
 | N° | Question | Recommandation |
 |---|---|---|
-| D1 | Thème par défaut | **Aube** : le plus chaleureux et le plus engageant pour des bêta-testeurs. Les maquettes et l'icône sont faites dans ce thème. |
-| D2 | Proposer les trois thèmes dès la bêta, ou un seul | Les trois : le coût est porté par V1 (jetons), et le thème clair répond à l'usage en plein jour. |
+| D1 | Jeu de couleurs par défaut | **Aube** : le plus chaleureux et le plus engageant pour des bêta-testeurs. Les maquettes et l'icône sont faites dans ce jeu de couleurs. |
+| D2 | Proposer les trois jeux de couleurs dès la bêta, ou un seul | Les trois : le coût est porté par V1 (jetons), et le jeu de couleurs clair répond à l'usage en plein jour. |
 | D3 | Note « Ce que je retiens » derrière une feuille du bas | Oui : elle sort de l'écran principal, sans disparaître. |
 | D4 | Libellé « Je bloque » plutôt que « Je suis bloqué » | Oui sur la carte de séance (place) ; titre d'écran identique. |
