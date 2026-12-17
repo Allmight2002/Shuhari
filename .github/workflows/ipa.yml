@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -28,8 +28,14 @@ jobs:
         with:
           node-version: 24
 
-      - name: Versions des outils
+      # expo-modules-jsi (Expo 58) demande Swift 6.2, donc Xcode 26 ou plus récent :
+      # on prend le Xcode stable le plus récent installé sur le runner.
+      - name: Choix de Xcode et versions des outils
         run: |
+          ls -d /Applications/Xcode*.app
+          xcode="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1)"
+          echo "Xcode choisi : $xcode"
+          sudo xcode-select -s "$xcode/Contents/Developer"
           xcodebuild -version
           pod --version
           sw_vers
@@ -62,7 +68,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGN_ENTITLEMENTS="" \
-            build > xcodebuild.log 2>&1 || { grep -E "error:|\*\* BUILD" xcodebuild.log | head -60; tail -80 xcodebuild.log; exit 1; }
+            build > xcodebuild.log 2>&1 || { grep -n -B2 -A12 -E "error:|Could not resolve" xcodebuild.log | grep -v "^[0-9]*-note:" | head -200; exit 1; }
           grep -E "\*\* BUILD" xcodebuild.log
           test -d build/Build/Products/Release-iphoneos/"$schema".app
 
