@@ -7,6 +7,12 @@
   replanification ; galaxie et personnage ; reste de la V1). L'étape 1, le socle, est
   menée d'un seul tenant et précède tout le reste.
 
+> **Ajout du 2026-12-17 — lot visuel V.** Après le premier essai sur téléphone, l'apparence
+> est reprise dans [`spec-visuel.md`](spec-visuel.md) : thèmes, composants, navigation par
+> onglets, écran Aujourd'hui allégé, avec maquettes dans [`maquettes/`](maquettes/). Ses lots
+> V1 à V6 et leurs prompts sont dans la section 14 de cette spécification. Ordre :
+> **V1 → V3 → (V2, V4a, V4b, V4c, V4d) → V6.**
+
 ## Le principe
 
 Le moteur (`src/`) implémente déjà toutes les règles : épreuves, évaluations, révisions,

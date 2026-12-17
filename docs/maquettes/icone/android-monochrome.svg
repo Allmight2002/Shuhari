@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 108 108">
+  <!-- Calque monochrome (icônes à thème d'Android 13+) et base de la petite icône de notification : blanc sur transparent. -->
+  <g transform="translate(14.6 16.8) scale(0.62)">
+    <path d="M77 30.6 A34 34 0 1 0 94 60" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="99" cy="37" r="8" fill="#ffffff"/>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 120 120">
+  <!-- Logo Shuhari, thème Aube. Cercle = shu (la règle), brèche = ha, point = ri. -->
+  <rect width="120" height="120" rx="28" fill="#1f1424"/>
+  <path d="M77 30.6 A34 34 0 1 0 94 60" fill="none" stroke="#ffa577" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="99" cy="37" r="8" fill="#ffd9b8"/>
+</svg>
