@@ -11,9 +11,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0f1226",
+        "backgroundColor": "#1f1424",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -28,6 +27,15 @@
     "plugins": [
       "expo-router",
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#1f1424"
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {
@@ -40,7 +48,8 @@
       [
         "expo-notifications",
         {
-          "color": "#5b6cff"
+          "icon": "./assets/notification-icon.png",
+          "color": "#ffa577"
         }
       ],
       "expo-sharing",
@@ -48,7 +57,7 @@
       "expo-system-ui"
     ],
     "scheme": "shuhari",
-    "backgroundColor": "#0f1226",
+    "backgroundColor": "#1f1424",
     "experiments": {
       "typedRoutes": false
     }
