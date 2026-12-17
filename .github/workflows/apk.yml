@@ -32,17 +32,21 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Contrôles du moteur (racine)
+      # Les tests app-* de la racine lisent app/tsconfig.json, qui étend expo :
+      # les dépendances de app/ s'installent avant les contrôles de la racine.
+      - name: Dépendances de l'application
+        working-directory: app
+        # npm ci seul échoue sur un conflit de pairs react / react-dom (écart 4 du compte rendu A10).
+        run: npm ci --legacy-peer-deps
+
+      - name: Contrôles du moteur et de la logique (racine)
         run: |
           npm ci
           npm run verifier
 
-      - name: Dépendances et types de l'application
+      - name: Types de l'application
         working-directory: app
-        run: |
-          # npm ci seul échoue sur un conflit de pairs react / react-dom (écart 4 du compte rendu A10).
-          npm ci --legacy-peer-deps
-          npx tsc --noEmit
+        run: npx tsc --noEmit
 
       - name: Dossier natif Android
         working-directory: app
