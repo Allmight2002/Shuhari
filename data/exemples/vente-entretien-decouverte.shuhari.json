@@ -1,0 +1,576 @@
+{
+  "format": "shuhari-plan",
+  "version": 1,
+  "depart": "2027-01-04",
+  "plan": {
+    "version_format": 1,
+    "objectif": "Mener un entretien de découverte client structuré",
+    "date_cible": "2027-02-15",
+    "rythme": {
+      "seances_par_semaine": 3
+    },
+    "echeance": "souple",
+    "evaluation": {
+      "depart": [
+        {
+          "notion": "objectif de la découverte",
+          "niveau": "comprehension",
+          "question": "Un bon entretien de découverte commence par une longue présentation de ton offre.",
+          "choix": [
+            "Vrai",
+            "Faux"
+          ],
+          "reponse": 1
+        },
+        {
+          "notion": "question ouverte",
+          "niveau": "application",
+          "question": "« Pourquoi avez-vous changé de fournisseur ? » est une question…",
+          "choix": [
+            "Ouverte",
+            "Fermée"
+          ],
+          "reponse": 0
+        },
+        {
+          "notion": "écoute active",
+          "niveau": "comprehension",
+          "question": "Prendre des notes pendant l'entretien aide à mieux écouter.",
+          "choix": [
+            "Vrai",
+            "Faux"
+          ],
+          "reponse": 0
+        },
+        {
+          "notion": "reformulation",
+          "niveau": "comprehension",
+          "question": "Reformuler, c'est donner ton avis sur ce que dit le client.",
+          "choix": [
+            "Vrai",
+            "Faux"
+          ],
+          "reponse": 1
+        }
+      ],
+      "finale": [
+        {
+          "notion": "objectif de la découverte",
+          "niveau": "comprehension",
+          "question": "À la fin de la découverte, tu sais quel besoin le client veut régler.",
+          "choix": [
+            "Vrai",
+            "Faux"
+          ],
+          "reponse": 0
+        },
+        {
+          "notion": "question ouverte",
+          "niveau": "application",
+          "question": "« Êtes-vous satisfait de votre outil actuel ? » est une question…",
+          "choix": [
+            "Ouverte",
+            "Fermée"
+          ],
+          "reponse": 1
+        },
+        {
+          "notion": "écoute active",
+          "niveau": "comprehension",
+          "question": "Hocher la tête et relancer d'un « oui ? » encourage le client à continuer.",
+          "choix": [
+            "Vrai",
+            "Faux"
+          ],
+          "reponse": 0
+        },
+        {
+          "notion": "reformulation",
+          "niveau": "application",
+          "question": "« Donc, ce qui compte le plus pour vous, c'est le délai ? » : tu es en train de…",
+          "choix": [
+            "Reformuler",
+            "Argumenter"
+          ],
+          "reponse": 0
+        }
+      ]
+    },
+    "competences": [
+      {
+        "titre": "Préparer l'entretien",
+        "capacites": [
+          "Dire à quoi sert une phase de découverte dans une vente.",
+          "Écrire une trame d'entretien faite de questions ouvertes, classées par thème."
+        ],
+        "etapes": [
+          {
+            "titre": "À quoi sert la découverte",
+            "notions": [
+              "objectif de la découverte",
+              "question ouverte"
+            ],
+            "seances": [
+              {
+                "titre": "Ce qu'est une phase de découverte",
+                "duree_min": 30,
+                "ressource": "oc-phase-decouverte"
+              },
+              {
+                "titre": "La place de la découverte dans un rendez-vous",
+                "duree_min": 30,
+                "ressource": "oc-structurer-rdv"
+              },
+              {
+                "titre": "Questions ouvertes et fermées : noter 5 exemples de chaque",
+                "duree_min": 30,
+                "ressource": "oc-phase-decouverte"
+              }
+            ],
+            "jalon": {
+              "date": "2027-01-10",
+              "epreuve": {
+                "type": "quiz",
+                "consigne": "Réponds aux 2 questions, une par notion, sur le but de la découverte et sur les questions ouvertes.",
+                "critere_reussite": "2 bonnes réponses sur 2",
+                "seuil": 0.8,
+                "questions": [
+                  {
+                    "notion": "objectif de la découverte",
+                    "niveau": "comprehension",
+                    "question": "Dans un entretien de découverte, qui doit parler le plus ?",
+                    "choix": [
+                      "Le client",
+                      "Le vendeur"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "objectif de la découverte",
+                    "niveau": "comprehension",
+                    "question": "À quoi sert d'abord un entretien de découverte ?",
+                    "choix": [
+                      "Comprendre",
+                      "Vendre",
+                      "Négocier"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "objectif de la découverte",
+                    "niveau": "application",
+                    "question": "Présentes-tu ton offre avant d'avoir compris le besoin du client ?",
+                    "choix": [
+                      "Oui",
+                      "Non"
+                    ],
+                    "reponse": 1
+                  },
+                  {
+                    "notion": "question ouverte",
+                    "niveau": "application",
+                    "question": "« Comment gérez-vous vos commandes aujourd'hui ? » est une question…",
+                    "choix": [
+                      "Ouverte",
+                      "Fermée"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "question ouverte",
+                    "niveau": "application",
+                    "question": "« Avez-vous déjà un budget prévu ? » est une question…",
+                    "choix": [
+                      "Ouverte",
+                      "Fermée"
+                    ],
+                    "reponse": 1
+                  },
+                  {
+                    "notion": "question ouverte",
+                    "niveau": "comprehension",
+                    "question": "Une question ouverte invite le client à…",
+                    "choix": [
+                      "Développer",
+                      "Confirmer"
+                    ],
+                    "reponse": 0
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "titre": "Ta trame d'entretien",
+            "notions": [
+              "trame d'entretien",
+              "QQOQCCP"
+            ],
+            "seances": [
+              {
+                "titre": "La méthode QQOQCCP pour ne rien oublier",
+                "duree_min": 30,
+                "ressource": "wp-qqoqccp"
+              },
+              {
+                "titre": "Les informations qui qualifient un prospect",
+                "duree_min": 30,
+                "ressource": "oc-qualifier-prospects"
+              },
+              {
+                "titre": "Préparer un script pour cadrer l'échange",
+                "duree_min": 30,
+                "ressource": "oc-scripts-appels"
+              },
+              {
+                "titre": "Écrire ta trame d'entretien",
+                "duree_min": 30,
+                "ressource": "oc-structurer-rdv"
+              }
+            ],
+            "jalon": {
+              "date": "2027-01-19",
+              "epreuve": {
+                "type": "production",
+                "consigne": "Rédige ta trame d'entretien de découverte pour un client imaginaire, par exemple une boulangerie qui cherche un logiciel de caisse.",
+                "critere_reussite": "La trame tient sur une page et contient : une phrase d'ouverture qui annonce le but et la durée, au moins 8 questions ouvertes classées selon QQOQCCP, 2 relances, et une phrase de fin qui propose une suite."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "titre": "Conduire l'échange",
+        "capacites": [
+          "Écouter sans interrompre et laisser des silences.",
+          "Reformuler pour vérifier ce que tu as compris."
+        ],
+        "etapes": [
+          {
+            "titre": "Écouter et reformuler",
+            "notions": [
+              "écoute active",
+              "reformulation"
+            ],
+            "seances": [
+              {
+                "titre": "L'écoute active",
+                "duree_min": 30,
+                "ressource": "wp-ecoute-active"
+              },
+              {
+                "titre": "La reformulation",
+                "duree_min": 30,
+                "ressource": "wp-reformulation"
+              },
+              {
+                "titre": "Écouter sans interrompre : un exercice de 10 minutes avec un proche",
+                "duree_min": 30,
+                "ressource": "wp-ecoute-active"
+              },
+              {
+                "titre": "Reformuler en situation : 5 phrases à reformuler",
+                "duree_min": 30,
+                "ressource": "wp-reformulation"
+              }
+            ],
+            "jalon": {
+              "date": "2027-01-28",
+              "epreuve": {
+                "type": "quiz",
+                "consigne": "Réponds aux 2 questions, une par notion, sur l'écoute et la reformulation.",
+                "critere_reussite": "2 bonnes réponses sur 2",
+                "seuil": 0.8,
+                "questions": [
+                  {
+                    "notion": "écoute active",
+                    "niveau": "comprehension",
+                    "question": "Pendant que le client parle, ta priorité est de…",
+                    "choix": [
+                      "Écouter",
+                      "Répondre"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "écoute active",
+                    "niveau": "application",
+                    "question": "Le client marque un court silence. Ce silence est…",
+                    "choix": [
+                      "Utile",
+                      "À combler"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "écoute active",
+                    "niveau": "comprehension",
+                    "question": "Couper la parole au client montre que tu l'écoutes.",
+                    "choix": [
+                      "Vrai",
+                      "Faux"
+                    ],
+                    "reponse": 1
+                  },
+                  {
+                    "notion": "reformulation",
+                    "niveau": "comprehension",
+                    "question": "Reformuler, c'est redire avec tes mots ce que le client a dit.",
+                    "choix": [
+                      "Vrai",
+                      "Faux"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "reformulation",
+                    "niveau": "application",
+                    "question": "« Si je comprends bien, c'est le délai qui vous gêne ? » : tu es en train de…",
+                    "choix": [
+                      "Reformuler",
+                      "Conclure"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "reformulation",
+                    "niveau": "comprehension",
+                    "question": "Une reformulation sert aussi à vérifier que tu as bien compris.",
+                    "choix": [
+                      "Vrai",
+                      "Faux"
+                    ],
+                    "reponse": 0
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "titre": "S'entraîner en jeu de rôle",
+            "notions": [
+              "jeu de rôle",
+              "grille d'observation"
+            ],
+            "seances": [
+              {
+                "titre": "Préparer ta grille d'observation",
+                "duree_min": 30,
+                "ressource": "oc-phase-decouverte"
+              },
+              {
+                "titre": "Premier jeu de rôle avec ta trame",
+                "duree_min": 30,
+                "ressource": "oc-structurer-rdv"
+              },
+              {
+                "titre": "Soigner ta présentation et ton ouverture",
+                "duree_min": 30,
+                "ressource": "oc-presentation-generale"
+              },
+              {
+                "titre": "Deuxième jeu de rôle et bilan des deux grilles",
+                "duree_min": 30,
+                "ressource": "oc-phase-decouverte"
+              }
+            ],
+            "jalon": {
+              "date": "2027-02-06",
+              "epreuve": {
+                "type": "mesure",
+                "consigne": "Fais 2 entretiens d'entraînement de 15 minutes avec un proche ou un collègue qui joue un client imaginaire. Garde ta trame sous les yeux, et demande-lui de remplir ta grille d'observation.",
+                "critere_reussite": "2 entretiens menés ; pour chacun, la grille est remplie et montre au moins 6 questions ouvertes posées, au moins 2 reformulations, et un temps de parole du client plus long que le tien."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "titre": "Mener de vrais entretiens",
+        "capacites": [
+          "Mener seul un entretien de découverte de bout en bout.",
+          "Résumer les besoins entendus en quelques lignes."
+        ],
+        "etapes": [
+          {
+            "titre": "Trois entretiens de découverte",
+            "notions": [
+              "entretien de découverte",
+              "synthèse des besoins"
+            ],
+            "seances": [
+              {
+                "titre": "Choisir 3 interlocuteurs et prendre rendez-vous",
+                "duree_min": 30,
+                "ressource": "oc-qualifier-prospects"
+              },
+              {
+                "titre": "Mener tes entretiens avec ta trame et ta grille",
+                "duree_min": 30,
+                "ressource": "oc-phase-decouverte"
+              },
+              {
+                "titre": "Rédiger la synthèse des besoins",
+                "duree_min": 30,
+                "ressource": "oc-qualifier-prospects"
+              }
+            ],
+            "jalon": {
+              "date": "2027-02-15",
+              "epreuve": {
+                "type": "mesure",
+                "consigne": "Mène 3 entretiens de découverte de 20 à 30 minutes avec des personnes qui ont un besoin réel (clients, prospects ou proches). Ne note ni nom ni information personnelle : un code suffit (E1, E2, E3).",
+                "critere_reussite": "3 entretiens menés ; pour chacun, une synthèse de 5 lignes au plus qui donne le besoin principal, deux critères de choix, un frein, et la suite convenue."
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "catalogue": [
+    {
+      "id": "oc-phase-decouverte",
+      "source": "Pilotez une prospection commerciale efficace (OpenClassrooms)",
+      "titre": "Maîtrisez la phase de découverte",
+      "url": "https://openclassrooms.com/fr/courses/6380896-pilotez-une-prospection-commerciale-efficace/6516241-maitrisez-la-phase-de-decouverte",
+      "type": "cours",
+      "duree_min": 30,
+      "notions": [
+        "objectif de la découverte",
+        "question ouverte"
+      ],
+      "prerequis": [],
+      "licence": "Accès gratuit en ligne (OpenClassrooms), licence indiquée sur la page",
+      "verifie_le": null
+    },
+    {
+      "id": "oc-structurer-rdv",
+      "source": "Réussissez vos rendez-vous commerciaux (OpenClassrooms)",
+      "titre": "Structurez votre rendez-vous autour de vos objectifs",
+      "url": "https://openclassrooms.com/fr/courses/6391716-reussissez-vos-rendez-vous-commerciaux/6633686-structurez-votre-rendez-vous-autour-de-vos-objectifs",
+      "type": "cours",
+      "duree_min": 30,
+      "notions": [
+        "trame d'entretien",
+        "objectif de la découverte"
+      ],
+      "prerequis": [],
+      "licence": "Accès gratuit en ligne (OpenClassrooms), licence indiquée sur la page",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-qqoqccp",
+      "source": "Wikipédia",
+      "titre": "QQOQCCP",
+      "url": "https://fr.wikipedia.org/wiki/QQOQCCP",
+      "type": "cours",
+      "duree_min": 20,
+      "notions": [
+        "QQOQCCP"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "oc-qualifier-prospects",
+      "source": "Réussissez vos rendez-vous commerciaux (OpenClassrooms)",
+      "titre": "Rassemblez les informations qualifiant vos prospects",
+      "url": "https://openclassrooms.com/fr/courses/6391716-reussissez-vos-rendez-vous-commerciaux/6391723-rassemblez-les-informations-qualifiant-vos-prospects",
+      "type": "cours",
+      "duree_min": 30,
+      "notions": [
+        "synthèse des besoins",
+        "trame d'entretien"
+      ],
+      "prerequis": [],
+      "licence": "Accès gratuit en ligne (OpenClassrooms), licence indiquée sur la page",
+      "verifie_le": null
+    },
+    {
+      "id": "oc-scripts-appels",
+      "source": "Réussissez vos rendez-vous commerciaux (OpenClassrooms)",
+      "titre": "Préparez des scripts pour cadrer vos appels",
+      "url": "https://openclassrooms.com/fr/courses/6391716-reussissez-vos-rendez-vous-commerciaux/6633876-preparez-des-scripts-pour-cadrer-vos-appels",
+      "type": "cours",
+      "duree_min": 30,
+      "notions": [
+        "trame d'entretien"
+      ],
+      "prerequis": [],
+      "licence": "Accès gratuit en ligne (OpenClassrooms), licence indiquée sur la page",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-ecoute-active",
+      "source": "Wikipédia",
+      "titre": "Écoute active",
+      "url": "https://fr.wikipedia.org/wiki/%C3%89coute_active",
+      "type": "cours",
+      "duree_min": 20,
+      "notions": [
+        "écoute active"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-reformulation",
+      "source": "Wikipédia",
+      "titre": "Reformulation",
+      "url": "https://fr.wikipedia.org/wiki/Reformulation",
+      "type": "cours",
+      "duree_min": 15,
+      "notions": [
+        "reformulation"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "oc-presentation-generale",
+      "source": "Réussissez vos rendez-vous commerciaux (OpenClassrooms)",
+      "titre": "Soignez votre présentation générale",
+      "url": "https://openclassrooms.com/fr/courses/6391716-reussissez-vos-rendez-vous-commerciaux/6633461-soignez-votre-presentation-generale",
+      "type": "cours",
+      "duree_min": 30,
+      "notions": [
+        "jeu de rôle"
+      ],
+      "prerequis": [],
+      "licence": "Accès gratuit en ligne (OpenClassrooms), licence indiquée sur la page",
+      "verifie_le": null
+    },
+    {
+      "id": "oc-cycle-vente",
+      "source": "Pilotez une prospection commerciale efficace (OpenClassrooms)",
+      "titre": "Identifiez votre cycle de vente",
+      "url": "https://openclassrooms.com/fr/courses/6380896-pilotez-une-prospection-commerciale-efficace/6512996-identifiez-votre-cycle-de-vente",
+      "type": "cours",
+      "duree_min": 30,
+      "notions": [
+        "objectif de la découverte"
+      ],
+      "prerequis": [],
+      "licence": "Accès gratuit en ligne (OpenClassrooms), licence indiquée sur la page",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-negociation",
+      "source": "Wikipédia",
+      "titre": "Négociation",
+      "url": "https://fr.wikipedia.org/wiki/N%C3%A9gociation",
+      "type": "cours",
+      "duree_min": 30,
+      "notions": [
+        "synthèse des besoins"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    }
+  ]
+}

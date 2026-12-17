@@ -1,0 +1,686 @@
+{
+  "format": "shuhari-plan",
+  "version": 1,
+  "depart": "2027-01-04",
+  "plan": {
+    "version_format": 1,
+    "objectif": "Lire et critiquer un article scientifique en santé",
+    "date_cible": "2027-02-15",
+    "rythme": {
+      "seances_par_semaine": 3
+    },
+    "echeance": "souple",
+    "evaluation": {
+      "depart": [
+        {
+          "notion": "structure IMRaD",
+          "niveau": "comprehension",
+          "question": "Dans quelle partie lit-on les chiffres obtenus par l'étude ?",
+          "choix": [
+            "Résultats",
+            "Introduction"
+          ],
+          "reponse": 0
+        },
+        {
+          "notion": "type d'étude",
+          "niveau": "comprehension",
+          "question": "Un essai randomisé attribue le traitement par tirage au sort.",
+          "choix": [
+            "Vrai",
+            "Faux"
+          ],
+          "reponse": 0
+        },
+        {
+          "notion": "biais de confusion",
+          "niveau": "comprehension",
+          "question": "Un lien entre deux faits prouve toujours que l'un cause l'autre.",
+          "choix": [
+            "Vrai",
+            "Faux"
+          ],
+          "reponse": 1
+        },
+        {
+          "notion": "intervalle de confiance",
+          "niveau": "application",
+          "question": "Un intervalle de confiance à 95 % va de 0,70 à 0,90. Contient-il 1 ?",
+          "choix": [
+            "Oui",
+            "Non"
+          ],
+          "reponse": 1
+        }
+      ],
+      "finale": [
+        {
+          "notion": "structure IMRaD",
+          "niveau": "comprehension",
+          "question": "Où les auteurs décrivent-ils les limites de leur étude ?",
+          "choix": [
+            "Discussion",
+            "Méthodes"
+          ],
+          "reponse": 0
+        },
+        {
+          "notion": "type d'étude",
+          "niveau": "comprehension",
+          "question": "Une cohorte suit des personnes dans le temps, sans leur attribuer de traitement.",
+          "choix": [
+            "Vrai",
+            "Faux"
+          ],
+          "reponse": 0
+        },
+        {
+          "notion": "biais de confusion",
+          "niveau": "comprehension",
+          "question": "Comparer des groupes de même âge et de même tabagisme réduit le risque de confusion.",
+          "choix": [
+            "Vrai",
+            "Faux"
+          ],
+          "reponse": 0
+        },
+        {
+          "notion": "intervalle de confiance",
+          "niveau": "application",
+          "question": "Risque relatif 0,8, intervalle de confiance à 95 % de 0,6 à 1,1 : est-ce significatif au seuil de 5 % ?",
+          "choix": [
+            "Oui",
+            "Non"
+          ],
+          "reponse": 1
+        }
+      ]
+    },
+    "competences": [
+      {
+        "titre": "Se repérer dans un article scientifique",
+        "capacites": [
+          "Retrouver dans un article la question, la méthode, les résultats et les limites.",
+          "Reconnaître le type d'une étude et la question qu'elle pose."
+        ],
+        "etapes": [
+          {
+            "titre": "La structure d'un article",
+            "notions": [
+              "structure IMRaD",
+              "résumé"
+            ],
+            "seances": [
+              {
+                "titre": "Les quatre parties d'un article : IMRaD",
+                "duree_min": 30,
+                "ressource": "wp-structure-articles"
+              },
+              {
+                "titre": "Lire un résumé structuré",
+                "duree_min": 30,
+                "ressource": "wp-structure-articles"
+              },
+              {
+                "titre": "Pourquoi lire de façon critique",
+                "duree_min": 30,
+                "ressource": "wp-medecine-fondee-faits"
+              }
+            ],
+            "jalon": {
+              "date": "2027-01-10",
+              "epreuve": {
+                "type": "quiz",
+                "consigne": "Réponds aux 2 questions, une par notion, sur les parties d'un article et sur le résumé.",
+                "critere_reussite": "2 bonnes réponses sur 2",
+                "seuil": 0.8,
+                "questions": [
+                  {
+                    "notion": "structure IMRaD",
+                    "niveau": "comprehension",
+                    "question": "Dans quelle partie lit-on comment l'étude a été menée ?",
+                    "choix": [
+                      "Méthodes",
+                      "Discussion",
+                      "Résultats"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "structure IMRaD",
+                    "niveau": "comprehension",
+                    "question": "Que veut dire le « R » de IMRaD ?",
+                    "choix": [
+                      "Résultats",
+                      "Résumé",
+                      "Recherche"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "structure IMRaD",
+                    "niveau": "comprehension",
+                    "question": "Dans quelle partie les auteurs comparent-ils leurs résultats à d'autres études ?",
+                    "choix": [
+                      "Discussion",
+                      "Méthodes"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "résumé",
+                    "niveau": "comprehension",
+                    "question": "Le résumé suffit-il pour juger la qualité d'une étude ?",
+                    "choix": [
+                      "Oui",
+                      "Non"
+                    ],
+                    "reponse": 1
+                  },
+                  {
+                    "notion": "résumé",
+                    "niveau": "comprehension",
+                    "question": "Dans un résumé structuré, la conclusion des auteurs se trouve…",
+                    "choix": [
+                      "À la fin",
+                      "Au début"
+                    ],
+                    "reponse": 0
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "titre": "La question de recherche et le type d'étude",
+            "notions": [
+              "question PICO",
+              "type d'étude"
+            ],
+            "seances": [
+              {
+                "titre": "Formuler une question avec PICO",
+                "duree_min": 30,
+                "ressource": "wp-medecine-fondee-faits"
+              },
+              {
+                "titre": "Les essais cliniques",
+                "duree_min": 30,
+                "ressource": "wp-essai-clinique"
+              },
+              {
+                "titre": "Cohortes et études cas-témoins",
+                "duree_min": 30,
+                "ressource": "has-analyse-litterature"
+              },
+              {
+                "titre": "Retrouver la question PICO dans deux résumés",
+                "duree_min": 30,
+                "ressource": "wp-medecine-fondee-faits"
+              }
+            ],
+            "jalon": {
+              "date": "2027-01-19",
+              "epreuve": {
+                "type": "quiz",
+                "consigne": "Réponds aux 2 questions, une par notion, sur PICO et sur les types d'études.",
+                "critere_reussite": "2 bonnes réponses sur 2",
+                "seuil": 0.8,
+                "questions": [
+                  {
+                    "notion": "question PICO",
+                    "niveau": "comprehension",
+                    "question": "Dans PICO, que désigne le « P » ?",
+                    "choix": [
+                      "Population",
+                      "Protocole",
+                      "Preuve"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "question PICO",
+                    "niveau": "comprehension",
+                    "question": "Dans PICO, que désigne le « C » ?",
+                    "choix": [
+                      "Le témoin",
+                      "La cause",
+                      "Le coût"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "question PICO",
+                    "niveau": "comprehension",
+                    "question": "Dans PICO, le « O » (outcome) désigne…",
+                    "choix": [
+                      "Le critère",
+                      "La cible"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "type d'étude",
+                    "niveau": "comprehension",
+                    "question": "Une étude qui suit des personnes dans le temps, sans leur attribuer de traitement, est…",
+                    "choix": [
+                      "Cohorte",
+                      "Essai"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "type d'étude",
+                    "niveau": "comprehension",
+                    "question": "Une étude qui part de malades et de non-malades pour chercher une exposition passée est…",
+                    "choix": [
+                      "Cas-témoin",
+                      "Cohorte"
+                    ],
+                    "reponse": 0
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "titre": "Juger la méthode et les résultats",
+        "capacites": [
+          "Repérer comment une étude limite les biais.",
+          "Lire un intervalle de confiance et une valeur p sans se tromper de conclusion."
+        ],
+        "etapes": [
+          {
+            "titre": "Tirage au sort, insu et biais",
+            "notions": [
+              "randomisation",
+              "insu",
+              "biais de confusion"
+            ],
+            "seances": [
+              {
+                "titre": "Le tirage au sort et le double aveugle",
+                "duree_min": 30,
+                "ressource": "wp-double-aveugle"
+              },
+              {
+                "titre": "Les biais de confusion",
+                "duree_min": 30,
+                "ressource": "wp-biais-confusion"
+              },
+              {
+                "titre": "La grille d'analyse d'un essai thérapeutique",
+                "duree_min": 30,
+                "ressource": "has-analyse-litterature"
+              },
+              {
+                "titre": "Repérer les biais sur un exemple",
+                "duree_min": 30,
+                "ressource": "wp-biais-confusion"
+              }
+            ],
+            "jalon": {
+              "date": "2027-01-28",
+              "epreuve": {
+                "type": "quiz",
+                "consigne": "Réponds aux 3 questions, une par notion, sur le tirage au sort, l'insu et les biais.",
+                "critere_reussite": "2 bonnes réponses sur 3",
+                "seuil": 0.6,
+                "questions": [
+                  {
+                    "notion": "randomisation",
+                    "niveau": "comprehension",
+                    "question": "Tirer au sort les groupes sert à les rendre…",
+                    "choix": [
+                      "Semblables",
+                      "Nombreux"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "randomisation",
+                    "niveau": "comprehension",
+                    "question": "Le tirage au sort garantit que l'étude n'a aucun biais.",
+                    "choix": [
+                      "Vrai",
+                      "Faux"
+                    ],
+                    "reponse": 1
+                  },
+                  {
+                    "notion": "insu",
+                    "niveau": "comprehension",
+                    "question": "En double aveugle, ni le participant ni l'évaluateur ne connaissent le groupe.",
+                    "choix": [
+                      "Vrai",
+                      "Faux"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "insu",
+                    "niveau": "comprehension",
+                    "question": "Le double aveugle limite surtout un biais de…",
+                    "choix": [
+                      "Mesure",
+                      "Sélection"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "biais de confusion",
+                    "niveau": "application",
+                    "question": "Les buveurs de café ont plus de cancers du poumon, car ils fument plus souvent. Le tabac est ici un facteur de…",
+                    "choix": [
+                      "Confusion",
+                      "Mesure"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "biais de confusion",
+                    "niveau": "comprehension",
+                    "question": "Un facteur de confusion est lié à la fois à l'exposition et au résultat.",
+                    "choix": [
+                      "Vrai",
+                      "Faux"
+                    ],
+                    "reponse": 0
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "titre": "Lire les résultats",
+            "notions": [
+              "intervalle de confiance",
+              "signification statistique"
+            ],
+            "seances": [
+              {
+                "titre": "L'intervalle de confiance",
+                "duree_min": 30,
+                "ressource": "wp-intervalle-confiance"
+              },
+              {
+                "titre": "La signification statistique et la valeur p",
+                "duree_min": 30,
+                "ressource": "wp-signification-statistique"
+              },
+              {
+                "titre": "Les méta-analyses",
+                "duree_min": 30,
+                "ressource": "wp-meta-analyse"
+              },
+              {
+                "titre": "Lire un graphique en forêt",
+                "duree_min": 30,
+                "ressource": "wp-graphique-foret"
+              }
+            ],
+            "jalon": {
+              "date": "2027-02-06",
+              "epreuve": {
+                "type": "quiz",
+                "consigne": "Réponds aux 2 questions, une par notion, sur l'intervalle de confiance et la valeur p.",
+                "critere_reussite": "2 bonnes réponses sur 2",
+                "seuil": 0.8,
+                "questions": [
+                  {
+                    "notion": "intervalle de confiance",
+                    "niveau": "application",
+                    "question": "Une différence de risque a un intervalle de confiance à 95 % de -2 % à +8 %. Est-elle significative au seuil de 5 % ?",
+                    "choix": [
+                      "Oui",
+                      "Non"
+                    ],
+                    "reponse": 1
+                  },
+                  {
+                    "notion": "intervalle de confiance",
+                    "niveau": "comprehension",
+                    "question": "Plus l'échantillon est grand, plus l'intervalle de confiance est…",
+                    "choix": [
+                      "Étroit",
+                      "Large"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "signification statistique",
+                    "niveau": "application",
+                    "question": "Seuil de 5 % et p = 0,03 : le résultat est-il statistiquement significatif ?",
+                    "choix": [
+                      "Oui",
+                      "Non"
+                    ],
+                    "reponse": 0
+                  },
+                  {
+                    "notion": "signification statistique",
+                    "niveau": "comprehension",
+                    "question": "Un résultat statistiquement significatif est forcément important en pratique.",
+                    "choix": [
+                      "Vrai",
+                      "Faux"
+                    ],
+                    "reponse": 1
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "titre": "Rédiger une lecture critique",
+        "capacites": [
+          "Appliquer une grille de lecture à un article entier.",
+          "Donner le niveau de preuve d'une étude et le justifier."
+        ],
+        "etapes": [
+          {
+            "titre": "Ta fiche de lecture critique",
+            "notions": [
+              "grille de lecture critique",
+              "niveau de preuve"
+            ],
+            "seances": [
+              {
+                "titre": "Niveau de preuve et gradation des recommandations",
+                "duree_min": 30,
+                "ressource": "has-niveau-preuve"
+              },
+              {
+                "titre": "Lire ton article avec la grille",
+                "duree_min": 30,
+                "ressource": "has-analyse-litterature"
+              },
+              {
+                "titre": "Rédiger ta fiche de lecture critique",
+                "duree_min": 30,
+                "ressource": "has-analyse-litterature"
+              }
+            ],
+            "jalon": {
+              "date": "2027-02-15",
+              "epreuve": {
+                "type": "production",
+                "consigne": "Choisis un essai randomisé publié en accès libre, lis-le en entier, puis rédige ta fiche de lecture critique avec la grille des séances. L'exercice porte sur la méthode de l'article, jamais sur la prise en charge d'une personne.",
+                "critere_reussite": "La fiche tient sur une à deux pages et donne : la question PICO, le type d'étude, deux forces et deux limites de la méthode, le résultat principal avec son intervalle de confiance, le niveau de preuve, et ta conclusion en trois phrases."
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "catalogue": [
+    {
+      "id": "wp-structure-articles",
+      "source": "Wikipédia",
+      "titre": "Structure des articles scientifiques",
+      "url": "https://fr.wikipedia.org/wiki/Structure_des_articles_scientifiques",
+      "type": "cours",
+      "duree_min": 20,
+      "notions": [
+        "structure IMRaD",
+        "résumé"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-medecine-fondee-faits",
+      "source": "Wikipédia",
+      "titre": "Médecine fondée sur les faits",
+      "url": "https://fr.wikipedia.org/wiki/M%C3%A9decine_fond%C3%A9e_sur_les_faits",
+      "type": "cours",
+      "duree_min": 30,
+      "notions": [
+        "question PICO",
+        "niveau de preuve"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-essai-clinique",
+      "source": "Wikipédia",
+      "titre": "Essai clinique",
+      "url": "https://fr.wikipedia.org/wiki/Essai_clinique",
+      "type": "cours",
+      "duree_min": 30,
+      "notions": [
+        "type d'étude",
+        "randomisation"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "has-analyse-litterature",
+      "source": "Haute Autorité de santé",
+      "titre": "Guide d'analyse de la littérature et gradation des recommandations (2000)",
+      "url": "https://www.has-sante.fr/upload/docs/application/pdf/analiterat.pdf",
+      "type": "cours",
+      "duree_min": 60,
+      "notions": [
+        "type d'étude",
+        "grille de lecture critique",
+        "biais de confusion"
+      ],
+      "prerequis": [],
+      "licence": "Document public gratuit (HAS), conditions de réutilisation sur le site",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-double-aveugle",
+      "source": "Wikipédia",
+      "titre": "Étude randomisée en double aveugle",
+      "url": "https://fr.wikipedia.org/wiki/%C3%89tude_randomis%C3%A9e_en_double_aveugle",
+      "type": "cours",
+      "duree_min": 20,
+      "notions": [
+        "randomisation",
+        "insu"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-biais-confusion",
+      "source": "Wikipédia",
+      "titre": "Biais de confusion",
+      "url": "https://fr.wikipedia.org/wiki/Biais_de_confusion",
+      "type": "cours",
+      "duree_min": 20,
+      "notions": [
+        "biais de confusion"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-intervalle-confiance",
+      "source": "Wikipédia",
+      "titre": "Intervalle de confiance",
+      "url": "https://fr.wikipedia.org/wiki/Intervalle_de_confiance",
+      "type": "cours",
+      "duree_min": 30,
+      "notions": [
+        "intervalle de confiance"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-signification-statistique",
+      "source": "Wikipédia",
+      "titre": "Signification statistique",
+      "url": "https://fr.wikipedia.org/wiki/Signification_statistique",
+      "type": "cours",
+      "duree_min": 20,
+      "notions": [
+        "signification statistique"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-meta-analyse",
+      "source": "Wikipédia",
+      "titre": "Méta-analyse",
+      "url": "https://fr.wikipedia.org/wiki/M%C3%A9ta-analyse",
+      "type": "cours",
+      "duree_min": 20,
+      "notions": [
+        "intervalle de confiance",
+        "niveau de preuve"
+      ],
+      "prerequis": [],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "wp-graphique-foret",
+      "source": "Wikipédia",
+      "titre": "Graphique en forêt",
+      "url": "https://fr.wikipedia.org/wiki/Graphique_en_for%C3%AAt",
+      "type": "cours",
+      "duree_min": 15,
+      "notions": [
+        "intervalle de confiance"
+      ],
+      "prerequis": [
+        "wp-intervalle-confiance"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "verifie_le": null
+    },
+    {
+      "id": "has-niveau-preuve",
+      "source": "Haute Autorité de santé",
+      "titre": "Niveau de preuve et gradation des recommandations de bonne pratique (2013)",
+      "url": "https://www.has-sante.fr/upload/docs/application/pdf/2013-06/etat_des_lieux_niveau_preuve_gradation.pdf",
+      "type": "cours",
+      "duree_min": 45,
+      "notions": [
+        "niveau de preuve"
+      ],
+      "prerequis": [],
+      "licence": "Document public gratuit (HAS), conditions de réutilisation sur le site",
+      "verifie_le": null
+    }
+  ]
+}
