@@ -39,7 +39,7 @@ const FIGURE_ETAPE = 96;
 
 /**
  * Installation (lot V4c, section 10.8, maquette Installation.png ; lot P1, section 8.3) :
- * quatre étapes, une par écran (Ton parcours, Bienvenue, Ton, Moments), sans onglets ni
+ * cinq étapes, une par écran (Ton parcours, Bienvenue, Ton compagnon, Ton, Moments), sans onglets ni
  * retour à l'écran. Le retour Android ramène à l'étape précédente. Le parcours n'est créé
  * qu'à « Commencer », avec le plan choisi à la première étape.
  */

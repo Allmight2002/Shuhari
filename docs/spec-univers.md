@@ -1,6 +1,8 @@
 # Lot U — L'univers galaxie et ses personnages, Mira et Rigel
 
-- Statut : spécification à confier à des agents, en attente de lancement.
+- Statut : **réalisée**. U1 (PR 14) et U2 (PR 17) sont fusionnés dans `main` le 17 décembre
+  2026, après validation de la planche par le propriétaire ; contrôles et écarts restants
+  dans [`compte-rendu-i.md`](compte-rendu-i.md).
 - Rédigée le 17 décembre 2026, à partir du cahier des charges (sections « Univers visuel »
   et « Le compagnon : ton et personnage », onglet « Personnages », exigences F5, F14, F22,
   F24).
@@ -145,7 +147,10 @@ gagne une étape :
   au rythme prévu et t'attend à chaque jalon. »
 - Trois `CarteChoix` : Mira (image palier 1, titre), Rigel (image palier 1, titre), « Un
   simple cercle » (le repère sobre, « Des messages factuels, sans personnage »).
-- Champ facultatif « Son nom », prérempli avec le nom par défaut, masqué pour le cercle.
+  *Dans `main` : des `CarteOption` avec la figure à droite, car `CarteChoix` n'a pas de
+  place pour une image (choix à valider de la PR 17).*
+- Champ facultatif « Son nom » (20 caractères au plus), prérempli avec le nom par défaut,
+  masqué pour le cercle.
 
 ### 6.2 Réglages
 

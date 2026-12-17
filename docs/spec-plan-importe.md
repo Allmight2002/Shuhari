@@ -1,6 +1,7 @@
 # Lot P — Plan importé : des objectifs autres que Python pour la bêta
 
-- Statut : spécification à confier à des agents, en attente de lancement.
+- Statut : **réalisée**. P2 (PR 13), P1 (PR 15) et P3 (PR 16) sont fusionnés dans `main` le
+  17 décembre 2026 ; contrôles et écarts restants dans [`compte-rendu-i.md`](compte-rendu-i.md).
 - Rédigée le 17 décembre 2026, après la décision d'ouvrir la bêta à des testeurs non
   informaticiens (vente, médecine…).
 - Place dans la feuille de route : [`feuille-de-route.md`](feuille-de-route.md). S'appuie sur
@@ -410,7 +411,11 @@ fusionnés).
 | P-D3 | Objectifs des plans d'exemple | **Vente** (entretien de découverte) et **santé** (lecture critique d'un article) ; à remplacer par des objectifs réels de testeurs si vous en avez. |
 | P-D4 | Fournisseur d'IA pendant la bêta | Celui de l'animateur ; la comparaison de 2 ou 3 fournisseurs reste au lot 3. |
 
+P-D1 à P-D3 sont appliquées selon la recommandation ; P-D4 reste ouverte.
+
 **Constat à traiter avant la bêta.** Les 43 ressources du catalogue Python ont toutes
 `verifie_le: null` : aucune n'a encore été ouverte par une personne. La règle P-D1 ne
 s'applique qu'aux plans importés, mais le parcours d'exemple mérite la même vérification
 (`npm run plan -- liens` puis `marquer` sur un fichier construit à partir du plan Python).
+Il en va de même pour les deux plans d'exemple de `data/exemples/` : tant que leurs liens ne
+sont pas marqués, l'application les refuse.
