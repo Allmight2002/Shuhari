@@ -1,7 +1,10 @@
 import Constants from 'expo-constants';
 import type { DemandePlan } from '../../ia/contrat.js';
 import { type ResultatCreation, creerPlan } from './logique/plan-genere';
-import type { SourcePlan, SourceComplete } from './parcours';
+import type { SourceComplete } from './parcours';
+import type { Plan } from '../../src/index.js';
+import type { Lecture } from '../../ia/lectures.js';
+import { chercherLectures, demandeLecturesDe } from './logique/lectures';
 
 /**
  * Branchement du plan sur mesure (lot 3, docs/spec-plan-ia.md, section 3) : l'adresse de la
@@ -25,9 +28,15 @@ export function creerPlanEnLigne(demande: DemandePlan, code?: string): Promise<R
 // Le plan choisi sur l'écran « Créer mon plan » attend ici que l'écran d'origine (installation
 // ou « Changer de parcours ») le reprenne, au retour.
 let enAttente: SourceComplete | null = null;
+/** Lot R4 : la réponse « Ton niveau » du diagnostic, gardée avec le parcours pour le profil. */
+let niveauEnAttente: string | undefined;
+/** Le code d'invitation saisi, s'il y en a un : la recherche de lectures en a besoin aussi. */
+let codeSaisi: string | undefined;
 
-export function deposerPlanCree(source: SourceComplete): void {
+export function deposerPlanCree(source: SourceComplete, niveau?: string, code?: string): void {
   enAttente = source;
+  niveauEnAttente = niveau?.trim() || undefined;
+  if (code?.trim()) codeSaisi = code.trim();
 }
 
 /** Rend le plan déposé, une seule fois. */
@@ -35,4 +44,25 @@ export function reprendrePlanCree(): SourceComplete | null {
   const s = enAttente;
   enAttente = null;
   return s;
+}
+
+/** Rend le niveau déclaré du dernier plan déposé, une seule fois. */
+export function reprendreNiveau(): string | undefined {
+  const n = niveauEnAttente;
+  niveauEnAttente = undefined;
+  return n;
+}
+
+/**
+ * Lot R2 : cherche des lectures vérifiées pour un plan (fonction serveur « /lectures »). Rend
+ * les lectures confirmées, ou `null` (pas de service, hors ligne, rien de confirmé).
+ */
+export async function chercherLecturesEnLigne(plan: Plan, niveau?: string): Promise<Lecture[] | null> {
+  const demande = demandeLecturesDe(plan, niveau);
+  if (!demande) return null;
+  const r = await chercherLectures(adresseService(), demande, plan.competences.length, {
+    fetch: globalThis.fetch.bind(globalThis),
+    ...(codeSaisi ? { code: codeSaisi } : {}),
+  });
+  return r.ok && r.lectures.length > 0 ? r.lectures : null;
 }

@@ -5,14 +5,17 @@ import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { jourDe } from '../../../src/index.js';
-import { enregistrer, modifier, ouvrir } from '../actions';
+import { enregistrer, lireMesParcours, lireTousLesParcours, modifier, ouvrir, restaurerTout } from '../actions';
 import { CarteContexte, CarteOption, Chargement, Entete, Page, Texte } from '../composants/ui';
 import { jourEnClair, maintenant } from '../horloge';
 import {
   TAILLE_MAX,
   confirmationRestauration,
+  confirmationRestaurationComplete,
   fichierExport,
   lireFichier,
+  lireTousLesParcours as tousDuFichier,
+  type SauvegardeComplete,
   phraseResume,
   remplacerPar,
   resumer,
@@ -75,7 +78,8 @@ export default function SauvegardeEcran() {
       // Relu sous le verrou, pour exporter le parcours tel qu'il est enregistré à cet instant.
       const p = (await ouvrir()) ?? parcours;
       if (!p) return;
-      const f = fichierExport(p, maintenant());
+      // Lot R : la sauvegarde contient tous les parcours, l'index et le profil (version 2).
+      const f = fichierExport(p, maintenant(), await lireTousLesParcours(p));
       await partager(f.nom, f.texte);
       setNote(`Sauvegarde « ${f.nom} » prête. Garde-la hors du téléphone (Drive, mail, ordinateur).`);
     } catch {
@@ -98,6 +102,20 @@ export default function SauvegardeEcran() {
       if (parcours === null && router.canDismiss()) router.dismissAll();
       setParcours(r.parcours);
       router.replace('/');
+    } catch {
+      setErreur('La restauration n’a pas pu se faire. Réessaie avant de supprimer quoi que ce soit.');
+    } finally {
+      setOccupe(false);
+    }
+  };
+
+  const restaurerComplete = async (c: SauvegardeComplete) => {
+    setOccupe(true);
+    try {
+      const p = await restaurerTout(c);
+      if (parcours === null && router.canDismiss()) router.dismissAll();
+      setParcours(p);
+      router.replace(p ? '/' : '/mes-parcours');
     } catch {
       setErreur('La restauration n’a pas pu se faire. Réessaie avant de supprimer quoi que ce soit.');
     } finally {
@@ -138,6 +156,27 @@ export default function SauvegardeEcran() {
       setErreur(lecture.raison);
       return;
     }
+    // Lot R : une sauvegarde de version 2 remplace tous les parcours ; une plus ancienne, le seul
+    // parcours affiché, comme avant.
+    const complete = tousDuFichier(texte, lecture.parcours, maintenant());
+    if (complete === false) {
+      setErreur('Cette sauvegarde est abîmée : un de ses parcours ne peut pas être relu. Rien n’a été changé.');
+      return;
+    }
+    if (complete) {
+      const surLeTelephone = (await lireMesParcours()).index.parcours.length;
+      const cc = confirmationRestaurationComplete(complete, surLeTelephone);
+      Alert.alert(
+        cc.titre,
+        cc.message,
+        [
+          { text: 'Annuler', style: 'cancel' },
+          { text: cc.bouton, style: surLeTelephone > 0 ? 'destructive' : 'default', onPress: () => void restaurerComplete(complete) },
+        ],
+        { cancelable: true },
+      );
+      return;
+    }
     const actuel = parcours ? phraseResume(resumer(parcours, aujourdhui), jourEnClair) : null;
     const nouveau = phraseResume(lecture.resume, jourEnClair);
     const c = confirmationRestauration(lecture.resume.objectif, nouveau, actuel);
@@ -174,8 +213,8 @@ export default function SauvegardeEcran() {
   return (
     <Page entete={<Entete titre="Sauvegarde" onRetour={() => router.back()} />}>
       <View style={st.intro}>
-        <Texte>Ton parcours n’existe que sur ce téléphone.</Texte>
-        <Texte>Exporte-le pour le garder, ou pour le retrouver sur un autre téléphone.</Texte>
+        <Texte>Tes parcours n’existent que sur ce téléphone.</Texte>
+        <Texte>Exporte-les pour les garder, ou pour les retrouver sur un autre téléphone. La sauvegarde contient tous tes parcours et ton profil.</Texte>
       </View>
 
       {erreur && <CarteContexte surtitre="Rien n’a changé" puce="alerte" phrase={erreur} />}

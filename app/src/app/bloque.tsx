@@ -6,6 +6,7 @@ import { EtatVide } from '../composants/EtatVide';
 import { CarteOption, Chargement, Entete, Page, Texte } from '../composants/ui';
 import { maintenant } from '../horloge';
 import { recours } from '../logique/bloque';
+import { lectureSurCompetence, lecturesDe } from '../logique/lectures';
 import { SECTIONS_BLOQUE, effetRenvoi } from '../logique/revoirLePlan';
 import type { Parcours } from '../parcours';
 import { ESPACE, type Theme, useStyles } from '../theme';
@@ -78,6 +79,17 @@ export default function Bloque() {
           Rien ne change tant que tu ne valides pas ton choix.
         </Texte>
       </Section>
+
+      {lectureSurCompetence(lecturesDe(parcours), r.competence) && (
+        <Section titre={SECTIONS_BLOQUE.lecture}>
+          <CarteOption
+            titre="Voir les lectures conseillées"
+            effet="Des titres vérifiés sur cette compétence, à lire à ton rythme"
+            accessibilityHint="Ouvre les lectures conseillées pour cette compétence"
+            onPress={() => router.push(`/lectures?competence=${r.competence}`)}
+          />
+        </Section>
+      )}
     </Page>
   );
 }

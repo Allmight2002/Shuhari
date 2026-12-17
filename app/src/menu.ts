@@ -4,7 +4,7 @@
  * l'écran Menu l'ajoute lui-même, après « Je bloque ».
  *
  * Pour ajouter une entrée : créer l'écran app/src/app/<nom>.tsx, puis ajouter UNE ligne à
- * MENU, avant « Changer de parcours » qui reste la dernière ; une ligne d'explication
+ * MENU, avant « Mes parcours » qui reste la dernière ; une ligne d'explication
  * facultative va dans DETAILS_MENU.
  */
 
@@ -16,15 +16,19 @@ export interface EntreeMenu {
 
 export const MENU: readonly EntreeMenu[] = [
   { libelle: 'Mon parcours', route: '/bilan' },
+  { libelle: 'Lectures conseillées', route: '/lectures' },
   { libelle: 'Je bloque', route: '/bloque' },
   { libelle: 'Réglages', route: '/reglages' },
   { libelle: 'Sauvegarde', route: '/sauvegarde' },
-  { libelle: 'Changer de parcours', route: '/changer-parcours' },
+  // Lot R3 : remplace « Changer de parcours » ; commencer un parcours n'efface plus l'autre.
+  { libelle: 'Mes parcours', route: '/mes-parcours' },
 ];
 
 /** Une ligne d'explication sous certaines entrées, par route. */
 export const DETAILS_MENU: Readonly<Record<string, string>> = {
   '/bilan': 'Compétences, bilans, date d’arrivée',
+  '/lectures': 'Livres et vidéos, par niveau',
   '/bloque': 'Alléger, revoir le plan, une lecture',
   '/reglages': 'Couleurs, compagnon, messages',
+  '/mes-parcours': 'En cours, terminés, en commencer un',
 };

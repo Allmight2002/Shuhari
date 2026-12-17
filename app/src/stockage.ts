@@ -59,7 +59,7 @@ async function migrer(): Promise<IndexParcours> {
   let objectif = 'Mon parcours';
   const catalogue = lireCatalogueStocke(catalogueBrut);
   if (catalogue.ok) {
-    const r = importerJournal(journal, catalogueDe({ catalogue: catalogue.valeur }));
+    const r = importerJournal(journal, catalogueDe(catalogue.valeur ? { catalogue: catalogue.valeur } : {}));
     if (r.ok) {
       debut = r.valeur.suivi.dateDebut;
       objectif = r.valeur.suivi.plan.objectif;
@@ -104,7 +104,7 @@ export async function lireParcours(id: string): Promise<Lecture> {
   if (!journal) return { etat: 'aucun' };
   const catalogue = lireCatalogueStocke(catalogueBrut);
   if (!catalogue.ok) return { etat: 'illisible', erreurs: catalogue.erreur };
-  const r = importerJournal(journal, catalogueDe({ catalogue: catalogue.valeur }));
+  const r = importerJournal(journal, catalogueDe(catalogue.valeur ? { catalogue: catalogue.valeur } : {}));
   if (!r.ok) return { etat: 'illisible', erreurs: r.erreur };
   let programmees: NotificationProgrammee[] = [];
   try {
@@ -174,14 +174,14 @@ function paires(id: string, p: Parcours): [string, string][] {
  * (restauration) ; s'il n'y a aucun parcours (installation), il devient le premier.
  * Renvoie le parcours avec son identifiant.
  */
-export async function ecrire(p: Parcours): Promise<Parcours> {
+export async function ecrire(p: Parcours, niveau?: string): Promise<Parcours> {
   let index = await lireIndexStocke();
   let id = p.id ?? index.affiche;
   const objectif = p.suivi.plan.objectif;
   const debut = p.suivi.dateDebut;
   if (!id || !entree(index, id)) {
     id = nouvelId(index, debut);
-    index = ajouter(index, { id, etat: 'en_cours', objectif, debut, fin: null }) ?? index;
+    index = ajouter(index, { id, etat: 'en_cours', objectif, debut, fin: null, ...(niveau ? { niveau } : {}) }) ?? index;
   } else {
     index = { ...index, parcours: index.parcours.map((e) => (e.id === id ? { ...e, objectif, debut } : e)) };
   }

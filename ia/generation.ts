@@ -1,5 +1,5 @@
 import { assembler, construirePrompt, verifier } from "../outils/plan/commandes.js";
-import type { CodeErreur, DemandePlan, ReponseGeneration } from "./contrat.js";
+import type { CodeErreur, DemandePlan, ParcoursPasse, ReponseGeneration } from "./contrat.js";
 import { MODELE_PROMPT } from "./modele-prompt.js";
 
 /**
@@ -58,6 +58,43 @@ export function entreesDuPrompt(d: DemandePlan) {
     ...(d.niveau !== undefined ? { niveau: d.niveau } : {}),
     ...(contraintes !== "" ? { contraintes } : {}),
   };
+}
+
+const ISSUES: Record<ParcoursPasse["issue"], string> = { en_cours: "en cours", termine: "terminé", arrete: "arrêté" };
+const virgule = (n: number) => String(n).replace(".", ",");
+
+/**
+ * Lot R4 (docs/spec-ressources-et-profil.md, section 7.1) : la section ajoutée au prompt quand
+ * la personne a coché des parcours. Chaîne vide sans historique.
+ */
+export function sectionHistorique(h: readonly ParcoursPasse[] | undefined): string {
+  if (!h || h.length === 0) return "";
+  const lignes = h.map((p) => {
+    const morceaux = [
+      `- « ${p.objectif} » (${ISSUES[p.issue]})`,
+      p.niveau_declare ? `  - Niveau déclaré au départ : ${p.niveau_declare}` : null,
+      `  - Compétences validées : ${p.competences_validees.length > 0 ? p.competences_validees.join(" ; ") : "aucune"}`,
+      p.notions_validees.length > 0 ? `  - Notions validées : ${p.notions_validees.join(", ")}` : null,
+      p.competences_non_validees.length > 0 ? `  - Compétences non validées : ${p.competences_non_validees.join(" ; ")}` : null,
+      `  - Rythme : ${virgule(p.rythme_tenu)} séances par semaine tenues sur ${p.rythme_demande} prévues`,
+    ];
+    return morceaux.filter((x): x is string => x !== null).join("\n");
+  });
+  return [
+    "",
+    "# Ce que la personne a déjà fait",
+    "",
+    "Mesuré par l'application, sur ses parcours précédents :",
+    "",
+    ...lignes,
+    "",
+    "Trois règles en plus :",
+    "",
+    "1. Ne refais pas une compétence validée : au plus une séance de rappel au début de l'étape qui s'en sert.",
+    "2. Pars du niveau prouvé par les compétences validées plutôt que du niveau déclaré, quand les deux diffèrent.",
+    "3. Une compétence non validée d'un parcours arrêté peut être reprise, mais autrement (autre angle, autres exercices).",
+    "",
+  ].join("\n");
 }
 
 /** Message qui renvoie à l'IA les erreurs du programme de vérification. */
@@ -134,6 +171,14 @@ function examiner(texte: string, d: DemandePlan): Examen {
 }
 
 /** Génère un plan à partir d'une demande déjà vérifiée par `validerDemande`. */
+/** Place la section de l'historique juste avant « # Ta réponse », ou à la fin. */
+export function avecHistorique(prompt: string, h: readonly ParcoursPasse[] | undefined): string {
+  const section = sectionHistorique(h);
+  if (section === "") return prompt;
+  const i = prompt.lastIndexOf("# Ta réponse");
+  return i < 0 ? `${prompt}\n${section}` : `${prompt.slice(0, i)}${section.trimStart()}\n${prompt.slice(i)}`;
+}
+
 export async function genererPlan(d: DemandePlan, fournisseur: Fournisseur, options: OptionsGeneration = {}): Promise<ReponseGeneration> {
   const essais = Math.max(1, options.essais ?? 2);
   const horloge = options.maintenant ?? Date.now;
@@ -143,7 +188,7 @@ export async function genererPlan(d: DemandePlan, fournisseur: Fournisseur, opti
 
   const messages: MessageIA[] = [
     { role: "system", content: SYSTEME },
-    { role: "user", content: prompt.valeur },
+    { role: "user", content: avecHistorique(prompt.valeur, d.historique) },
   ];
   let derniereErreur: string[] = [];
   /** Plan valide gardé en réserve quand on demande une correction du rythme : rendu si la correction échoue. */

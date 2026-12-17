@@ -175,9 +175,9 @@ describe("AI3 · relecture (F4) et entrées", () => {
     expect(lignes.find((l) => l.niveau === 1)!.texte).toMatch(/épreuve : /);
   });
 
-  it("l'installation et « Changer de parcours » proposent « Créer mon plan avec l'IA »", () => {
+  it("l'installation et « Commencer un parcours » proposent « Créer mon plan avec l'IA »", () => {
     expect(CHOIX_PARCOURS.creer.titre).toBe("Créer mon plan avec l’IA");
-    for (const f of ["installation", "changer-parcours"]) {
+    for (const f of ["installation", "commencer-parcours"]) {
       const s = readFileSync(new URL(`../app/src/app/${f}.tsx`, import.meta.url), "utf8");
       expect(s).toContain("creationDisponible()");
       expect(s).toContain("reprendrePlanCree()");

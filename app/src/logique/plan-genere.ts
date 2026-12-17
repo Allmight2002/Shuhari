@@ -2,6 +2,7 @@ import { type DateJour, ajouterJours } from '../../../src/index.js';
 import {
   type CodeErreur,
   type DemandePlan,
+  type ParcoursPasse,
   ENTETE_CODE,
   LIMITES_DEMANDE,
   lireReponse,
@@ -89,7 +90,7 @@ export const PHRASE_CONSENTEMENT =
   'Tes réponses partent chez DeepSeek, un service d’IA, pour écrire ton plan. N’y mets ni ton nom, ni d’information sur ta santé ou sur une autre personne.';
 
 /** Le plan est écrit pour commencer demain ; l'application le ramène au jour où il est choisi. */
-export function demandeDepuisDiagnostic(d: Diagnostic, aujourdhui: DateJour, remarque?: string): DemandePlan {
+export function demandeDepuisDiagnostic(d: Diagnostic, aujourdhui: DateJour, remarque?: string, historique?: ParcoursPasse[]): DemandePlan {
   const depart = ajouterJours(aujourdhui, 1);
   const demande: DemandePlan = {
     objectif: d.objectif.trim(),
@@ -102,6 +103,7 @@ export function demandeDepuisDiagnostic(d: Diagnostic, aujourdhui: DateJour, rem
   if (d.niveau.trim() !== '') demande.niveau = d.niveau.trim();
   if (d.contraintes.trim() !== '') demande.contraintes = d.contraintes.trim();
   if (remarque !== undefined && remarque.trim() !== '') demande.remarque = remarque.trim();
+  if (historique && historique.length > 0) demande.historique = historique;
   return demande;
 }
 

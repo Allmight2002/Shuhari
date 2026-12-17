@@ -1,3 +1,4 @@
+import { lireLectures } from '../../../ia/lectures.js';
 import {
   type DateJour,
   type EntreeCatalogue,
@@ -175,7 +176,12 @@ export function lireDonneesPlan(donnees: unknown, o: OptionsLecture): LecturePla
       return non(`Certains liens de ce plan n’ont pas été vérifiés :\n${listeErreurs(lignes)}`);
     }
   }
-  return { ok: true, source: { plan: plan.valeur, depart: donnees.depart, catalogue: catalogue.valeur } };
+  // Lot R : des lectures vérifiées peuvent accompagner le plan ; une entrée abîmée est écartée.
+  const lectures = lireLectures(donnees.lectures, plan.valeur.competences.length);
+  return {
+    ok: true,
+    source: { plan: plan.valeur, depart: donnees.depart, catalogue: catalogue.valeur, ...(lectures.length > 0 ? { lectures } : {}) },
+  };
 }
 
 // ---------------------------------------------------------------------------

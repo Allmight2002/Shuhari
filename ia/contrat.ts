@@ -18,9 +18,29 @@ export const LIMITES_DEMANDE = {
   semaines: { min: 2, max: 26 },
   seancesParSemaine: { min: 1, max: 7 },
   dureeSeance: { min: 10, max: 90 },
-  /** Taille du corps de la requête, en octets. */
-  corps: 8 * 1024,
+  /** Taille du corps de la requête, en octets (16 Ko depuis le lot R4, pour l'historique). */
+  corps: 16 * 1024,
+  /** Lot R4 : parcours passés envoyés, notions au total, longueur de chaque texte. */
+  historique: { parcours: 3, notions: 40, texte: 200, competences: 8 },
 } as const;
+
+export type IssueParcours = "en_cours" | "termine" | "arrete";
+
+/**
+ * Lot R4 (docs/spec-ressources-et-profil.md, section 7.1) : le résumé d'un parcours passé ou
+ * en cours, coché par la personne avant l'envoi. Jamais les notes, l'humeur ni le prénom.
+ */
+export interface ParcoursPasse {
+  objectif: string;
+  issue: IssueParcours;
+  niveau_declare?: string;
+  /** Titres. */
+  competences_validees: string[];
+  notions_validees: string[];
+  competences_non_validees: string[];
+  rythme_demande: number;
+  rythme_tenu: number;
+}
 
 export type Echeance = "fixe" | "souple";
 
@@ -39,6 +59,8 @@ export interface DemandePlan {
   contraintes?: string;
   /** « Une autre version » (F4) : ce que la personne veut changer par rapport à la précédente. */
   remarque?: string;
+  /** Lot R4 : ce que la personne a déjà fait, 3 parcours au plus. */
+  historique?: ParcoursPasse[];
 }
 
 /** Raisons d'un refus, pour que l'application choisisse son message. */
@@ -130,6 +152,8 @@ export function validerDemande(x: unknown): Resultat<DemandePlan, string[]> {
   const contraintes = texteFacultatif(x.contraintes, "contraintes", erreurs);
   const remarque = texteFacultatif(x.remarque, "remarque", erreurs);
 
+  const historique = x.historique === undefined ? undefined : lireHistoriqueEnvoye(x.historique, erreurs);
+
   if (erreurs.length > 0) return { ok: false, erreur: erreurs };
   const demande: DemandePlan = {
     objectif,
@@ -142,7 +166,62 @@ export function validerDemande(x: unknown): Resultat<DemandePlan, string[]> {
   if (niveau !== undefined) demande.niveau = niveau;
   if (contraintes !== undefined) demande.contraintes = contraintes;
   if (remarque !== undefined) demande.remarque = remarque;
+  if (historique !== undefined && historique.length > 0) demande.historique = historique;
   return { ok: true, valeur: demande };
+}
+
+function listeTextes(v: unknown, nom: string, max: number, erreurs: string[]): string[] {
+  const L = LIMITES_DEMANDE.historique;
+  if (!Array.isArray(v) || v.length > max) {
+    erreurs.push(`${nom} : liste de ${max} textes au plus attendue`);
+    return [];
+  }
+  const r: string[] = [];
+  for (const t of v) {
+    if (typeof t !== "string" || t.trim() === "" || [...t.trim()].length > L.texte) {
+      erreurs.push(`${nom} : textes de 1 à ${L.texte} caractères attendus`);
+      return [];
+    }
+    r.push(t.trim());
+  }
+  return r;
+}
+
+function lireHistoriqueEnvoye(v: unknown, erreurs: string[]): ParcoursPasse[] {
+  const L = LIMITES_DEMANDE.historique;
+  if (!Array.isArray(v) || v.length > L.parcours) {
+    erreurs.push(`historique : ${L.parcours} parcours au plus`);
+    return [];
+  }
+  const r: ParcoursPasse[] = [];
+  let notions = 0;
+  v.forEach((h, i) => {
+    const nom = `historique[${i}]`;
+    if (!estObjet(h)) return void erreurs.push(`${nom} : objet attendu`);
+    const objectif = typeof h.objectif === "string" ? h.objectif.trim() : "";
+    if (objectif === "" || [...objectif].length > L.texte) erreurs.push(`${nom}.objectif : 1 à ${L.texte} caractères`);
+    if (h.issue !== "en_cours" && h.issue !== "termine" && h.issue !== "arrete") erreurs.push(`${nom}.issue : en_cours, termine ou arrete`);
+    const niveau = h.niveau_declare === undefined ? undefined : texteFacultatif(h.niveau_declare, `${nom}.niveau_declare`, erreurs);
+    const validees = listeTextes(h.competences_validees, `${nom}.competences_validees`, L.competences, erreurs);
+    const nonValidees = listeTextes(h.competences_non_validees, `${nom}.competences_non_validees`, L.competences, erreurs);
+    const n = listeTextes(h.notions_validees, `${nom}.notions_validees`, L.notions, erreurs);
+    notions += n.length;
+    const tenu = typeof h.rythme_tenu === "number" && Number.isFinite(h.rythme_tenu) && h.rythme_tenu >= 0 && h.rythme_tenu <= 14;
+    if (!tenu) erreurs.push(`${nom}.rythme_tenu : nombre entre 0 et 14`);
+    const demande = entier(h.rythme_demande, `${nom}.rythme_demande`, 1, 7, erreurs);
+    r.push({
+      objectif,
+      issue: h.issue as IssueParcours,
+      ...(niveau !== undefined ? { niveau_declare: niveau } : {}),
+      competences_validees: validees,
+      notions_validees: n,
+      competences_non_validees: nonValidees,
+      rythme_demande: demande,
+      rythme_tenu: tenu ? Math.round((h.rythme_tenu as number) * 10) / 10 : 0,
+    });
+  });
+  if (notions > L.notions) erreurs.push(`historique : ${L.notions} notions au plus au total`);
+  return r;
 }
 
 /** Lit la réponse de la fonction ; toute forme inattendue devient une erreur « interne ». */

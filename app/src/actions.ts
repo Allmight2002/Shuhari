@@ -13,6 +13,7 @@ import {
   nouveauParcours,
 } from './parcours';
 import { type ResumeParcours, noterResume, resumerParcours } from './logique/historique';
+import type { Lecture } from '../../ia/lectures.js';
 import {
   type EntreeParcours,
   type IndexParcours,
@@ -53,7 +54,9 @@ import {
   lireIndexStocke,
   lireVues,
   marquerRepondue,
+  remplacerTout,
 } from './stockage';
+import type { SauvegardeComplete, TousLesParcours } from './logique/sauvegarde';
 import { erreursReglages } from './parcours';
 
 /** Opérations de l'application : lire, appliquer une action du moteur, enregistrer, reprogrammer. */
@@ -110,9 +113,9 @@ async function noterFin(p: Parcours): Promise<void> {
   await ecrireHistorique(noterResume(await lireHistoriqueStocke(), resumerParcours(p, entree(suite, p.id)!, aujourdhui)));
 }
 
-export async function enregistrer(p: Parcours): Promise<Parcours> {
+export async function enregistrer(p: Parcours, niveau?: string): Promise<Parcours> {
   return enSerie(async () => {
-    const q = await ecrire(actualiser(p, maintenant()));
+    const q = await ecrire(actualiser(p, maintenant()), niveau);
     await programmer(q);
     return q;
   });
@@ -144,6 +147,26 @@ export async function lireMesParcours(): Promise<MesParcours> {
       } else passes.push({ entree: e, parcours });
     }
     return { index, enCours, passes, historique: await lireHistoriqueStocke() };
+  });
+}
+
+/**
+ * Le profil mesuré (section 6.4) : les résumés de l'historique, puis ceux des parcours en
+ * cours, calculés à la demande sans être stockés.
+ */
+export async function lireResumes(): Promise<ResumeParcours[]> {
+  const m = await lireMesParcours();
+  const aujourdhui = jourDe(maintenant());
+  const enCours = m.enCours.map((x) => resumerParcours(x.parcours, x.entree, aujourdhui));
+  return [...m.historique.filter((h) => !enCours.some((e) => e.id === h.id)), ...enCours];
+}
+
+/** Lot R2 : range les lectures vérifiées trouvées pour un parcours (rien d'autre ne change). */
+export async function rangerLectures(id: string, lectures: Lecture[]): Promise<Parcours | null> {
+  return enSerie(async () => {
+    const l = await lire(id);
+    if (l.etat !== 'ok' || lectures.length === 0) return null;
+    return ecrire({ ...l.parcours, lectures });
   });
 }
 
@@ -211,6 +234,26 @@ export async function retirerDuProfil(id: string): Promise<void> {
     await ecrireIndexStocke(retirerDeIndex(index, id));
     await ecrireHistorique((await lireHistoriqueStocke()).filter((h) => h.id !== id));
     await effacerParcours(id);
+  });
+}
+
+/** Lot R : ce qu'une sauvegarde de version 2 ajoute au parcours affiché. */
+export async function lireTousLesParcours(principal: Parcours): Promise<TousLesParcours> {
+  const m = await lireMesParcours();
+  const autres = [...m.enCours, ...m.passes].filter(
+    (x): x is { entree: EntreeParcours; parcours: Parcours } => x.parcours !== null && x.entree.id !== principal.id,
+  );
+  return { index: m.index, autres, historique: m.historique };
+}
+
+/** Lot R : restaure une sauvegarde de version 2, qui remplace tous les parcours et l'historique. */
+export async function restaurerTout(c: SauvegardeComplete): Promise<Parcours | null> {
+  return enSerie(async () => {
+    await remplacerTout(c.liste, c.affiche, c.historique);
+    await toutRetirer();
+    await reprogrammer();
+    const l = await lire();
+    return l.etat === 'ok' ? l.parcours : null;
   });
 }
 

@@ -1,4 +1,5 @@
-import { type DateJour, ecartJours, estDateValide, jourDe } from '../../../src/index.js';
+import { type DateJour, type Plan, ecartJours, estDateValide, jourDe } from '../../../src/index.js';
+import { LIMITES_DEMANDE, type ParcoursPasse } from '../../../ia/contrat.js';
 import type { Parcours } from '../parcours';
 import { type EntreeParcours, competencesValidees } from './mesParcours';
 import { dureeMoyenne } from './reglages';
@@ -165,3 +166,93 @@ export function confirmationRetrait(objectif: string): { titre: string; message:
     bouton: 'Retirer',
   };
 }
+
+// ---------------------------------------------------------------------------
+// Lot R4 : ce qui part avec la demande de plan (section 7.1)
+// ---------------------------------------------------------------------------
+
+/** Les parcours proposés à l'envoi : les plus récents d'abord, trois au plus. */
+export function parcoursProposes(resumes: readonly ResumeParcours[]): ResumeParcours[] {
+  return [...resumes].sort((a, b) => (b.fin ?? '9999-12-31').localeCompare(a.fin ?? '9999-12-31') || b.debut.localeCompare(a.debut)).slice(0, LIMITES_DEMANDE.historique.parcours);
+}
+
+const couperTexte = (t: string) => [...t.trim()].slice(0, LIMITES_DEMANDE.historique.texte).join('');
+
+/**
+ * Le résumé envoyé à l'IA pour les parcours cochés : objectif, compétences validées ou non,
+ * notions validées (40 au plus au total), niveau déclaré, rythme demandé et tenu.
+ */
+export function historiqueAEnvoyer(resumes: readonly ResumeParcours[]): ParcoursPasse[] {
+  const L = LIMITES_DEMANDE.historique;
+  let reste: number = L.notions;
+  return resumes.slice(0, L.parcours).map((r) => {
+    const validees = r.competences.filter((c) => c.validee);
+    const notions = [...new Set(validees.flatMap((c) => c.notions).map(couperTexte).filter((n) => n !== ''))].slice(0, Math.max(0, reste));
+    reste -= notions.length;
+    return {
+      objectif: couperTexte(r.objectif),
+      issue: r.issue,
+      ...(r.niveauDeclare ? { niveau_declare: [...r.niveauDeclare.trim()].slice(0, LIMITES_DEMANDE.texte).join('') } : {}),
+      competences_validees: validees.map((c) => couperTexte(c.titre)).slice(0, L.competences),
+      notions_validees: notions,
+      competences_non_validees: r.competences.filter((c) => !c.validee).map((c) => couperTexte(c.titre)).slice(0, L.competences),
+      rythme_demande: Math.min(7, Math.max(1, r.rythmeDemande)),
+      rythme_tenu: Math.min(14, r.rythmeTenu),
+    };
+  });
+}
+
+/** La phrase de consentement, complétée quand des parcours sont cochés. */
+export function phraseConsentement(base: string, coches: number): string {
+  return coches > 0 ? `${base.replace(/\.$/, '')}, et le résumé des parcours cochés.` : base;
+}
+
+/**
+ * Rythme prérempli : celui tenu sur le dernier parcours terminé ou arrêté, arrondi, entre 1 et
+ * 7, avec la phrase qui l'explique ; `null` sans parcours passé avec au moins une séance.
+ */
+export function rythmePropose(resumes: readonly ResumeParcours[]): { valeur: number; phrase: string } | null {
+  const dernier = parcoursProposes(resumes.filter((r) => r.issue !== 'en_cours' && r.seancesFaites > 0))[0];
+  if (!dernier) return null;
+  const s = dernier.rythmeTenu >= 2 ? 'séances' : 'séance';
+  return {
+    valeur: Math.min(7, Math.max(1, Math.round(dernier.rythmeTenu))),
+    phrase: `Sur ton dernier parcours, tu as tenu ${dixieme(dernier.rythmeTenu)} ${s} par semaine.`,
+  };
+}
+
+const MOTS_VIDES = new Set(['le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'd', 'l', 'et', 'ou', 'en', 'à', 'a', 'au', 'aux', 'pour', 'son', 'sa', 'ses', 'ton', 'ta', 'tes', 'sur', 'avec', 'dans', 'par']);
+
+function mots(t: string): Set<string> {
+  return new Set(
+    t
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .split(/[^a-z0-9]+/)
+      .filter((m) => m.length > 2 && !MOTS_VIDES.has(m)),
+  );
+}
+
+/**
+ * Plan importé (rien n'est envoyé) : les compétences déjà validées dont le titre ou les
+ * notions recoupent une compétence du nouveau plan, par comparaison de mots, sans IA.
+ * Au moins deux mots en commun, ou une notion identique.
+ */
+export function dejaValidees(plan: Plan, resumes: readonly ResumeParcours[]): string[] {
+  const acquises = resumes.flatMap((r) => r.competences.filter((c) => c.validee));
+  const r: string[] = [];
+  for (const c of plan.competences) {
+    const motsNouveau = mots(`${c.titre} ${c.etapes.flatMap((e) => e.notions).join(' ')}`);
+    const notionsNouveau = new Set(c.etapes.flatMap((e) => e.notions).map((n) => n.toLowerCase().trim()));
+    for (const a of acquises) {
+      const communs = [...mots(`${a.titre} ${a.notions.join(' ')}`)].filter((m) => motsNouveau.has(m)).length;
+      const memeNotion = a.notions.some((n) => notionsNouveau.has(n.toLowerCase().trim()));
+      if ((communs >= 2 || memeNotion) && !r.includes(a.titre)) r.push(a.titre);
+    }
+  }
+  return r;
+}
+
+export const phraseDejaValidees = (titres: readonly string[]): string | null =>
+  titres.length === 0 ? null : `Tu as déjà validé : ${titres.join(' ; ')}`;
