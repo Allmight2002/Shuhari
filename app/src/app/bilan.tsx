@@ -1,9 +1,9 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { jourDe } from '../../../../src/index.js';
-import { ouvrir } from '../../actions';
-import { FigureCompagnon } from '../../composants/Compagnon';
+import { jourDe } from '../../../src/index.js';
+import { ouvrir } from '../actions';
+import { FigureCompagnon } from '../composants/Compagnon';
 import {
   BoutonPrincipal,
   CarteContexte,
@@ -13,11 +13,11 @@ import {
   LienAction,
   Page,
   Texte,
-} from '../../composants/ui';
-import { compagnonDe } from '../../compagnon-choisi';
-import { maintenant } from '../../horloge';
-import type { OuEnEs } from '../../logique/aujourdhui';
-import { bilanCompetence, bilanFinal, lireCible, raisonBilanFinalIndisponible, routeBilan } from '../../logique/bilan';
+} from '../composants/ui';
+import { compagnonDe } from '../compagnon-choisi';
+import { maintenant } from '../horloge';
+import { enTeteParcours } from '../logique/accueil';
+import { bilanCompetence, bilanFinal, lireCible, raisonBilanFinalIndisponible, routeBilan } from '../logique/bilan';
 import {
   type LigneCompetence,
   type ResumeFinal,
@@ -25,11 +25,11 @@ import {
   sectionsBilanCompetence,
   sectionsBilanFinal,
   vueBilans,
-} from '../../logique/carteEtBilans';
-import { etatCompagnon } from '../../logique/compagnon';
-import { evaluationAPasser, routeEvaluation } from '../../logique/evaluation';
-import type { Parcours } from '../../parcours';
-import { ESPACE, MESURES, OPACITES, type Theme, useStyles } from '../../theme';
+} from '../logique/carteEtBilans';
+import { etatCompagnon } from '../logique/compagnon';
+import { evaluationAPasser, routeEvaluation } from '../logique/evaluation';
+import { type Parcours, vueDuJour } from '../parcours';
+import { ESPACE, MESURES, OPACITES, type Theme, useStyles } from '../theme';
 
 /** Taille de la figure du compagnon dans la carte « Où tu en es ». */
 const FIGURE = 56;
@@ -37,9 +37,10 @@ const FIGURE = 56;
 const FIGURE_CHANGEMENT = 132;
 
 /**
- * Onglet Bilans (lots A7 et V4d, docs/spec-visuel.md, section 10.3). Sans paramètre : en
- * tête le bilan final quand le parcours est terminé, sinon la carte « Où tu en es » (les
- * chiffres retirés d'Aujourd'hui par V3) ; puis la liste des compétences, une ligne chacune.
+ * Mon parcours (lots A7, V4d et S ; docs/spec-simplification.md, section 7), ouvert depuis le
+ * menu. Sans paramètre : en tête le bilan final quand le parcours est terminé, sinon la figure
+ * du compagnon, deux lignes (séances, arrivée prévue) et son message ; puis la liste des
+ * compétences, une ligne chacune.
  * `?competence=<index>` : le bilan d'une compétence ; `?final=1` : le bilan final complet,
  * tous deux avec un en-tête et un retour vers la liste. Cet écran n'écrit rien.
  */
@@ -60,9 +61,9 @@ export default function EcranBilans() {
 
   if (parcours === null) {
     return (
-      <Page sansBas>
+      <Page>
         <Texte variante="titreEcran" accessibilityRole="header">
-          Bilans
+          Mon parcours
         </Texte>
         <Texte>Aucun parcours en cours.</Texte>
       </Page>
@@ -76,7 +77,6 @@ export default function EcranBilans() {
     const b = bilanCompetence(parcours, cible.index, aujourdhui);
     return (
       <Page
-        sansBas
         entete={<Entete titre="Bilan de compétence" onRetour={retour} />}
         pied={
           b?.derniere ? (
@@ -111,7 +111,7 @@ export default function EcranBilans() {
     const b = bilanFinal(parcours, aujourdhui);
     const finale = evaluationAPasser(parcours, 'finale', aujourdhui) !== null;
     return (
-      <Page sansBas entete={<Entete titre="Bilan final" onRetour={retour} />}>
+      <Page entete={<Entete titre="Bilan final" onRetour={retour} />}>
         {finale && <EvaluationFinale ouvrir={() => router.push(routeEvaluation('finale'))} />}
         {b ? (
           <>
@@ -127,17 +127,16 @@ export default function EcranBilans() {
 
   const v = vueBilans(parcours, aujourdhui);
   const compagnon = etatCompagnon(parcours, aujourdhui);
+  const tete = enTeteParcours(vueDuJour(parcours, aujourdhui), aujourdhui);
   return (
-    <Page sansBas>
-      <Texte variante="titreEcran" accessibilityRole="header">
-        Bilans
-      </Texte>
+    <Page entete={<Entete titre="Mon parcours" onRetour={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}>
       {v.evaluationFinale && <EvaluationFinale ouvrir={() => router.push(routeEvaluation('finale'))} />}
       {v.final && <CarteFinal resume={v.final} ouvrir={() => router.push(routeBilan({ type: 'final' }))} />}
       {v.ouEnEs && (
         <CarteOuEnEs
-          ouEnEs={v.ouEnEs}
-          figure={v.ouEnEs.palier ? <FigureCompagnon palier={compagnon.palier} registre={compagnon.registre} compagnon={compagnon.compagnon} taille={FIGURE} /> : null}
+          lignes={tete.lignes}
+          message={v.ouEnEs.message}
+          figure={<FigureCompagnon palier={compagnon.palier} registre={compagnon.registre} compagnon={compagnon.compagnon} taille={FIGURE} />}
         />
       )}
       <Competences
@@ -154,31 +153,27 @@ export default function EcranBilans() {
   );
 }
 
-/** Carte « Où tu en es » (section 10.3) : la figure et le palier, le message du compagnon, trois lignes au plus. */
-function CarteOuEnEs({ ouEnEs, figure }: { ouEnEs: OuEnEs; figure: ReactNode }) {
+/** En tête de Mon parcours (lot S, section 7) : la figure, deux lignes au plus, puis le message du compagnon. */
+function CarteOuEnEs({ lignes, message, figure }: { lignes: string[]; message: string | null; figure: ReactNode }) {
   const st = useStyles(styles);
   return (
     <CartePrincipale>
       <View style={st.ligne}>
         {figure}
         <View style={[st.bloc, st.flexible]}>
-          <Texte variante="surtitre">Où tu en es</Texte>
-          {ouEnEs.palier && <Texte variante="secondaire">{ouEnEs.palier}</Texte>}
+          {lignes.map((l) => (
+            <Texte key={l} couleur="texte">
+              {l}
+            </Texte>
+          ))}
         </View>
       </View>
-      {ouEnEs.message && <Texte>{ouEnEs.message}</Texte>}
-      <View style={st.bloc}>
-        {ouEnEs.lignes.map((l) => (
-          <Texte key={l} variante="secondaire" couleur="texte">
-            {l}
-          </Texte>
-        ))}
-      </View>
+      {message && <Texte variante="secondaire">« {message} »</Texte>}
     </CartePrincipale>
   );
 }
 
-/** Le bilan final en tête de l'onglet, quand le parcours est terminé. */
+/** Le bilan final en tête de Mon parcours, quand le parcours est terminé. */
 function CarteFinal({ resume, ouvrir }: { resume: ResumeFinal; ouvrir: () => void }) {
   const st = useStyles(styles);
   return (

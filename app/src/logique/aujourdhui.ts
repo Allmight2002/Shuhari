@@ -333,7 +333,7 @@ export function ouEnEs(p: Parcours, aujourdhui: DateJour): OuEnEs {
   if (etat.dateProjetee) lignes.push(`Arrivée au rythme actuel : ${jourEnLong(etat.dateProjetee, aujourdhui)}.`);
   const message = messageCompagnon(p.suivi, p.reglages, etat);
   return {
-    message: message?.texte ?? null,
+    message: message ? capitale(message.texte) : null,
     lignes,
     palier: sobre ? null : `Palier ${c.palier} sur 5`,
   };

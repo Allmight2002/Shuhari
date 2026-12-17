@@ -35,7 +35,7 @@ function Pile() {
   // L'en-tête natif est masqué partout (section 8) : chaque écran empilé affiche Entete.
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.couleurs.fond } }}>
-      <Stack.Screen name="(onglets)" />
+      <Stack.Screen name="index" />
       <Stack.Screen name="installation" options={{ gestureEnabled: false }} />
       <Stack.Screen name="reglages" />
     </Stack>

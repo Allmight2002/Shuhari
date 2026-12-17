@@ -9,18 +9,17 @@ import { enregistrer, ouvrir } from '../actions';
 import { ApercuTheme } from '../composants/ApercuTheme';
 import { Autorisations } from '../composants/Autorisations';
 import { ChampMotivation, ChampsPlage, ChoixCompagnon, ChoixTon } from '../composants/FormulaireReglages';
-import { Menu } from '../composants/Menu';
 import { BoutonPrincipal, BoutonSecondaire, CarteOption, Chargement, Entete, LienAction, Page, Texte } from '../composants/ui';
 import { maintenant } from '../horloge';
-import { entreesPlus, messagesAVenir } from '../logique/aujourdhui';
+import { messagesAVenir } from '../logique/aujourdhui';
 import { libelleMessagesAVenir, NOTE_ENREGISTRE, OPTIONS_THEME, reglagesModifies } from '../logique/reglages';
-import { MENU } from '../menu';
 import { type Parcours, erreursReglages } from '../parcours';
 import { effacer } from '../stockage';
 import { ESPACE, type Theme, useStyles, useTheme } from '../theme';
 
 /**
- * Réglages (lot V4c, section 10.9) : six sections séparées par un surtitre. Le thème
+ * Réglages (lots V4c et S, section 10.9) : cinq sections (la section « Plus » est devenue le
+ * menu de l'accueil, lot S) séparées par un surtitre. Le thème
  * s'applique tout de suite ; les autres réglages s'enregistrent avec « Enregistrer », qui
  * n'apparaît en bas que lorsqu'il y a quelque chose à enregistrer.
  */
@@ -59,7 +58,6 @@ export default function ReglagesEcran() {
   const modifie =
     reglagesModifies(parcours.reglages, reglages) || avant.personnage !== choisi.personnage || avant.nom !== choisi.nom;
   const messages = messagesAVenir(parcours, jourDe(maintenant()));
-  const plus = entreesPlus(MENU);
 
   const changer = (r: Reglages) => {
     setNote(null);
@@ -160,12 +158,6 @@ export default function ReglagesEcran() {
       <Section titre="Autorisations">
         <Autorisations />
       </Section>
-
-      {plus.length > 0 && (
-        <Section titre="Plus">
-          <Menu />
-        </Section>
-      )}
 
       <Section titre="Parcours">
         <BoutonSecondaire titre="Recommencer le parcours" onPress={recommencer} />
