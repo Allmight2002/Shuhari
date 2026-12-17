@@ -54,7 +54,7 @@ types de l'application et bundle Android vérifiés.
 
 | Lot | Contenu | Porte |
 |---|---|---|
-| **3 · Plan généré par l'IA** | **En cours** ([`spec-plan-ia.md`](spec-plan-ia.md)) : DeepSeek `deepseek-flash`, fonction serveur, diagnostic et génération dans l'application faits, en attente d'un hébergement. Reste : comparaison avec 1 ou 2 autres fournisseurs ; diagnostic de 3 à 5 questions (F2) ; fonction serveur qui garde la clé ; génération dans l'application (F3) ; relecture et modification du plan par l'utilisateur (F4) ; messages personnels sur son « pourquoi » (F30) ; plans de référence ; banque de questions ; décision sur la seconde niche. Reprend le prompt, le format et l'outil du lot P | Les plans générés sont jugés réalistes sur une série d'objectifs tests |
+| **3 · Plan généré par l'IA** | **En cours** ([`spec-plan-ia.md`](spec-plan-ia.md)) : DeepSeek `deepseek-flash`, fonction serveur, diagnostic et génération dans l'application faits, mise en ligne sur Cloudflare Workers en cours. Reste : comparaison avec 1 ou 2 autres fournisseurs ; diagnostic de 3 à 5 questions (F2) ; fonction serveur qui garde la clé ; génération dans l'application (F3) ; relecture et modification du plan par l'utilisateur (F4) ; messages personnels sur son « pourquoi » (F30) ; plans de référence ; banque de questions ; décision sur la seconde niche. Reprend le prompt, le format et l'outil du lot P | Les plans générés sont jugés réalistes sur une série d'objectifs tests |
 | **4 · Test réel** | 8 semaines avec un petit groupe ; indicateurs mesurés à partir des journaux exportés ; préparation de concours en parallèle si le lot 3 le décide ; devis d'illustrateurs | Élargir, corriger ou arrêter |
 
 ### Après la V1 (« Plus tard » dans le cahier)
@@ -90,7 +90,7 @@ spécification, pour mémoire ; celui de I a laissé place à son compte rendu.
 | PR 15 (lot P1) | 7 choix : catalogue rangé avec le parcours, clé toujours écrite, catégories de révision identifiées par la question, « Pas noté… » pour une catégorie inconnue, catalogue toujours exporté, « Commencer ce parcours » qui continue l'installation, lien de restauration à la première étape |
 | PR 17 (lot U2) | 7 choix : compagnon rangé avec le parcours, `CarteOption` avec image plutôt que `CarteChoix`, « Ton soi idéal » en registre sobre dans la replanification, nom qui suit le personnage tant qu'il n'est pas personnalisé, compagnon gardé au changement de parcours, Mira pour une ancienne sauvegarde, « Ton soi idéal » sur l'écran de bienvenue |
 | `compte-rendu-i.md` | 4 écarts restants (voir le compte rendu) |
-| `spec-plan-ia.md` § 6 | IA-D1 à IA-D4 : hébergement de la fonction (Supabase dans un projet neuf recommandé), liens non ouverts acceptés avec une note, réflexion désactivée, codes d'invitation |
+| `spec-plan-ia.md` § 6 | IA-D2 à IA-D4 (IA-D1 décidée : Cloudflare Workers) : liens non ouverts acceptés avec une note, réflexion désactivée, codes d'invitation |
 | Avant la bêta | Les ressources du catalogue Python et des deux plans d'exemple n'ont encore jamais été ouvertes par une personne (`verifie_le` vide) |
 
 ## Décisions prises

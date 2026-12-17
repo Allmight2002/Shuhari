@@ -17,6 +17,7 @@
     "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.2.7",
+    "wrangler": "^4.175.0"
   }
 }

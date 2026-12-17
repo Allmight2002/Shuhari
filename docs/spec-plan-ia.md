@@ -1,8 +1,8 @@
 # Lot 3 · Plan sur mesure écrit par l'IA dans l'application
 
 > État au 17 décembre 2026 : code et tests en place, fonction **cachée** dans l'application
-> tant qu'aucune adresse de serveur n'est réglée (section 3.4). Reste à choisir où héberger
-> la fonction et à y ranger la clé DeepSeek (section 6).
+> tant qu'aucune adresse de serveur n'est réglée (section 3.4). Reste à mettre en ligne
+> la fonction sur Cloudflare Workers et à y ranger la clé DeepSeek (section 4.5).
 
 ## 1. Ce que fait ce lot
 
@@ -124,6 +124,26 @@ npm run ia:local -- --faux   # serveur local sur le port 8787, avec un faux four
 ```
 
 Le même code tourne sur Supabase Edge Functions (Deno) et sur Cloudflare Workers.
+
+### 4.5 Mise en ligne sur Cloudflare Workers (choix retenu)
+
+`wrangler.jsonc`, à la racine, décrit le Worker `shuhari-plan` (point d'entrée
+`serveur/cloudflare.ts`). Cloudflare le construit et le met en ligne lui-même depuis GitHub
+à chaque fusion dans `main` (Workers Builds, commande par défaut `npx wrangler deploy`,
+wrangler épinglé dans `package.json`). Le propriétaire :
+
+1. crée son compte Cloudflare, puis **Workers & Pages** > **Create application** >
+   **GitHub**, choisit le dépôt Shuhari et garde le nom `shuhari-plan` (il doit être
+   identique à `name` dans `wrangler.jsonc`), puis **Save and Deploy** ;
+2. dans le Worker, **Settings** > **Variables and Secrets** > **Add**, type **Secret**,
+   nom `DEEPSEEK_API_KEY`, valeur : sa clé DeepSeek ; facultatif : `SHUHARI_CODES` ;
+3. transmet l'adresse `https://shuhari-plan.<sous-domaine>.workers.dev`, qui est ensuite
+   écrite dans `app.json` (`expo.extra.generationPlan.url`) avant de reconstruire l'APK.
+
+Offre gratuite (developers.cloudflare.com, page *Limits*, lue le 17 décembre 2026) :
+10 ms de calcul par requête, pas de limite de durée tant que le client attend,
+100 000 requêtes par jour. La vérification d'un plan prend moins de 5 ms de calcul
+(mesuré sur le plan d'exemple « vente » ; l'attente de DeepSeek ne compte pas).
 `ia/modele-prompt.ts` est une copie de `outils/plan/prompt.md` produite par
 `npm run ia:construire` ; un test vérifie qu'elles sont identiques.
 
@@ -137,7 +157,7 @@ faux fournisseur : aucun appel réel à DeepSeek.
 
 | N° | Question | Recommandation |
 |---|---|---|
-| IA-D1 | Où héberger la fonction | **Supabase, dans un projet neuf dédié à Shuhari** : déploiement par le connecteur déjà branché, secret rangé dans le projet. Limite de 150 s par appel en offre gratuite (la fonction s'arrête à 140 s). Ne pas la mettre dans un projet qui contient des données médicales. Cloudflare Workers est l'autre option, sans limite d'attente, mais le compte et le déploiement sont à faire par le propriétaire |
+| IA-D1 | Où héberger la fonction | **Décidé le 17 décembre 2026 : Cloudflare Workers** (section 4.5). Supabase, d'abord choisi, a refusé un troisième projet gratuit dans l'organisation, et un projet gratuit peu actif y est mis en pause après 7 jours. Pas dans un projet qui contient des données médicales |
 | IA-D2 | Accepter les liens non ouverts d'un plan écrit dans l'application | **Oui, avec la note** (section 3.2) ; sinon aucun plan généré ne pourrait être adopté |
 | IA-D3 | Réflexion de DeepSeek | **Désactivée** au départ pour rester sous la limite de temps ; à activer si les plans manquent de qualité |
 | IA-D4 | Codes d'invitation | **Oui pendant la bêta** : sans eux, quiconque trouve l'adresse peut consommer le crédit DeepSeek |
