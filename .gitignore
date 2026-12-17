@@ -4,3 +4,6 @@ coverage/
 dist/
 # Données réelles des testeurs : elles restent sur l'ordinateur de l'animateur.
 oz-donnees/
+# Plans des vrais testeurs (entrées, réponses de l'IA, fichiers de plan) : ils restent
+# sur l'ordinateur de l'animateur (lot P, docs/spec-plan-importe.md section 10).
+plans-testeurs/

@@ -8,7 +8,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "verifier": "npm run typecheck && npm run test",
-    "oz": "tsc -p tsconfig.outil.json && node dist/outils/oz/main.js"
+    "oz": "tsc -p tsconfig.outil.json && node dist/outils/oz/main.js",
+    "plan": "tsc -p tsconfig.outil.json && node dist/outils/plan/main.js"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
