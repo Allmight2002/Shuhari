@@ -54,6 +54,7 @@ interface Etape {
   seances: Seance[];
   jalon: Jalon;
   a_placer?: MotAPlacer[]; // 2 ou 3 mots à placer dans la journée (règle 15)
+  faits?: string[]; // 2 ou 3 faits « Le saviez-vous ? », 200 caractères au plus chacun (règle 16)
 }
 
 interface MotAPlacer {
@@ -120,6 +121,7 @@ interface EntreeCatalogue {
 13. Langue : français, tutoiement, phrases courtes.
 14. La première semaine est facile : la personne doit réussir sa première séance.
 15. Mots à placer : pour chaque étape, 2 ou 3 mots de son vocabulaire, chacun avec une idée concrète, légère et faisable en public pour l'utiliser dans la journée (une phrase à glisser dans une conversation, une petite blague, un objet à repérer autour de soi). L'idée est en tutoiement, sans jargon, et ne demande ni matériel ni écran.
+16. Le saviez-vous : pour chaque étape, 2 ou 3 faits courts, surprenants et exacts, liés à son sujet (une origine, un chiffre, une anecdote vérifiable). Chacun tient en une ou deux phrases de 200 caractères au plus, en tutoiement si besoin, sans source inventée ni chiffre approximatif présenté comme exact. Dans le doute sur un fait, n'en mets pas.
 
 # Un exemple court et valide
 
@@ -208,6 +210,10 @@ montrer la forme seulement (ton plan aura plus de compétences et suivra les rè
                 "mot": "modulo",
                 "idee": "Partage des bonbons ou des parts de gâteau : ce qui reste, c'est le modulo."
               }
+            ],
+            "faits": [
+              "En Python, 0.1 + 0.2 donne 0.30000000000000004 : l'ordinateur range les nombres à virgule en binaire.",
+              "Les entiers de Python n'ont pas de limite de taille : 2 ** 1000 se calcule sans erreur."
             ],
             "seances": [
               {

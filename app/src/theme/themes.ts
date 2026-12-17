@@ -160,6 +160,8 @@ export const AGRANDISSEMENT_MAX = 1.3;
 
 /** Couleur du voile derrière une feuille du bas (noir, l'opacité vient d'OPACITES.voile). */
 export const VOILE = '#000000';
+/** Couleur d'accent des notifications « Le saviez-vous ? » (lot N, section 6.4). */
+export const COULEUR_SAVOIR = '#E0A526';
 
 function typo(f: Familles): Record<StyleTexte, Typo> {
   return {

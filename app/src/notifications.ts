@@ -3,7 +3,8 @@ import { type Plan, jourDe } from '../../src/index.js';
 import { dateDe, maintenant } from './horloge';
 import { lireJourReporte } from './jourReporte';
 import { noterQuestionsPassees } from './logique/humeur';
-import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, fileLegere, habillerMessage } from './logique/rappels';
+import { COULEUR_SAVOIR } from './theme/themes';
+import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, PREFIXE_SAVOIR, fileLegere, fileSavoir, habillerMessage } from './logique/rappels';
 import type { Parcours } from './parcours';
 import { enCours } from './logique/mesParcours';
 import { fileCommune } from './logique/deuxParcours';
@@ -19,6 +20,9 @@ import { ecrireHumeur, lireAutresEnCours, lireHumeur, lireIndexStocke } from './
 export const CANAL = 'shuhari-messages';
 /** Lot N : canal des petites questions et du mot du jour, sans son ni vibration. */
 export const CANAL_LEGER = 'shuhari-legers';
+/** « Le saviez-vous ? » : canal à part, silencieux, que l'on peut couper seul (section 6.4). */
+export const CANAL_SAVOIR = 'shuhari-saviez-vous';
+
 const PREFIXE = 'msg-';
 
 /**
@@ -34,7 +38,7 @@ const DEUX_SEANCES = {
     { id: 'deux_demain', titre: 'Demain', ouvreApplication: true },
   ],
 } as const;
-const PREFIXES = [PREFIXE, ...Object.values(PREFIXES_LEGERS)];
+const PREFIXES = [PREFIXE, ...Object.values(PREFIXES_LEGERS), PREFIXE_SAVOIR];
 
 async function declarer(categories: readonly Pick<CategorieNotification, 'id' | 'boutons'>[]): Promise<void> {
   for (const c of categories) {
@@ -64,6 +68,15 @@ export async function preparerNotifications(): Promise<void> {
     sound: null,
     enableVibrate: false,
     vibrationPattern: null,
+  });
+  await Notifications.setNotificationChannelAsync(CANAL_SAVOIR, {
+    name: 'Le saviez-vous ?',
+    description: 'Un fait sur ce que tu apprends, un jour sur deux, sans son ni vibration',
+    importance: Notifications.AndroidImportance.DEFAULT,
+    sound: null,
+    enableVibrate: false,
+    vibrationPattern: null,
+    lightColor: COULEUR_SAVOIR,
   });
   await declarer(REPONSES);
   await declarer(CATEGORIES_LEGERES);
@@ -99,7 +112,7 @@ export async function toutRetirer(): Promise<void> {
 /**
  * Remplace toutes les notifications programmées : la file du moteur (rappel du soir et autres
  * messages) de chaque parcours en cours, puis les rappels légers du matin et de l'après-midi
- * (lot N), calculés pour le parcours affiché. Les questions dont l'heure est passée sont
+ * (lot N) et les « Le saviez-vous ? », calculés pour le parcours affiché. Les questions dont l'heure est passée sont
  * notées posées avant le calcul.
  *
  * Lot R3 : `p` est le parcours qui vient de changer ; l'autre parcours en cours, s'il y en a
@@ -181,6 +194,14 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
         ...(n.categorie ? { categoryIdentifier: n.categorie } : {}),
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: CANAL_LEGER },
+    });
+  }
+  // « Le saviez-vous ? » : sans bouton, texte déplié par Android, hors du plafond de trois.
+  for (const n of fileSavoir(p, quand)) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: n.identifiant,
+      content: { title: n.titre, body: n.corps, color: COULEUR_SAVOIR, data: { savoir: true } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: CANAL_SAVOIR },
     });
   }
 }

@@ -82,7 +82,7 @@ function Interrupteur({ titre, effet, valeur, onChange }: { titre: string; effet
   );
 }
 
-/** Les deux interrupteurs de Réglages > Messages (section 8). */
+/** Les interrupteurs de Réglages > Messages (sections 6.4 et 8). */
 export function InterrupteursRappels({ profil, onChange, plage }: { profil: Profil; onChange: (p: Profil) => void; plage: Reglages['plage'] }) {
   const st = useStyles(styles);
   return (
@@ -99,8 +99,14 @@ export function InterrupteursRappels({ profil, onChange, plage }: { profil: Prof
         valeur={profil.questions}
         onChange={(v) => onChange({ ...profil, questions: v })}
       />
+      <Interrupteur
+        titre="Le saviez-vous ?"
+        effet="Un jour sur deux, un fait surprenant sur ton étape."
+        valeur={profil.saviezVous}
+        onChange={(v) => onChange({ ...profil, saviezVous: v })}
+      />
       <Texte variante="secondaire">
-        {`Trois messages par jour au plus, entre ${plage.debut} et ${plage.fin}. Les questions et le mot du jour arrivent sans son ni vibration.`}
+        {`Trois rappels par jour au plus, entre ${plage.debut} et ${plage.fin}, et parfois un « Le saviez-vous ? ». Tout arrive sans son ni vibration, sauf le rappel de séance.`}
       </Texte>
     </View>
   );

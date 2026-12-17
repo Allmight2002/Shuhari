@@ -1,10 +1,10 @@
 /**
  * Le profil de l'utilisateur (lot N, docs/spec-notifications.md, sections 7 et 8) : son prénom
- * et les deux interrupteurs des petits rappels. Rangé sous la clé AsyncStorage
+ * et les interrupteurs des petits rappels. Rangé sous la clé AsyncStorage
  * « shuhari.profil », écrit avec le journal comme le compagnon (stockage.ts) et inclus dans la
  * sauvegarde (champ « profil »). Logique pure, sans React Native.
  *
- * Valeur absente ou illisible : pas de prénom, mot du jour et petites questions activés.
+ * Valeur absente ou illisible : pas de prénom, mot du jour, petites questions et « Le saviez-vous ? » activés.
  */
 
 export const CLE_PROFIL = 'shuhari.profil';
@@ -18,10 +18,12 @@ export interface Profil {
   motDuJour: boolean;
   /** Petites questions et score d'humeur (activés par défaut). */
   questions: boolean;
+  /** « Le saviez-vous ? » un jour sur deux (activé par défaut, section 6.4). */
+  saviezVous: boolean;
 }
 
 export function profilParDefaut(): Profil {
-  return { motDuJour: true, questions: true };
+  return { motDuJour: true, questions: true, saviezVous: true };
 }
 
 /** Erreur à montrer sous le champ du prénom, ou null s'il convient (vide = pas de prénom). */
@@ -54,6 +56,7 @@ export function profilValide(donnees: unknown): Profil {
     ...(prenom ? { prenom } : {}),
     motDuJour: o.motDuJour !== false,
     questions: o.questions !== false,
+    saviezVous: o.saviezVous !== false,
   };
 }
 

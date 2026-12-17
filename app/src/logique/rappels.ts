@@ -12,8 +12,10 @@ import {
   heureEnvoi,
   indexerEtapes,
   jourDe,
+  faitsDeLEtape,
   motsAPlacer,
 } from '../../../src/index.js';
+import { compagnonDe } from '../compagnon-choisi';
 import { type Parcours, vueDuJour } from '../parcours';
 import type { LigneASavoir } from './accueil';
 import { routeReplanifier } from './replanification';
@@ -54,6 +56,9 @@ const AVANCE_APRES_MIDI = 180;
 export const CATEGORIE_MATIN = 'matin';
 export const CATEGORIE_APRES_MIDI = 'apresmidi';
 export const PREFIXES_LEGERS: Readonly<Record<Moment, string>> = { matin: 'mat-', apresmidi: 'apm-' };
+/** Identifiants des « Le saviez-vous ? » (section 6.4). */
+export const PREFIXE_SAVOIR = 'sav-';
+export const TITRE_SAVOIR = '💡 Le saviez-vous ?';
 
 /** Catégories des petites questions : leurs boutons répondent sans ouvrir l'application. */
 export const CATEGORIES_LEGERES: readonly { id: string; boutons: { id: ReponseHumeur; titre: string }[] }[] = (
@@ -475,4 +480,84 @@ export function lignesRappels(c: Omit<ContexteRappels, 'maintenant'>, aujourdhui
     lignes.push({ id: 'prenom', phrase: 'Comment veux-tu que je t’appelle ?', lien: 'Ajouter', route: '/reglages', puce: 'lueur' });
   }
   return lignes;
+}
+
+// ---------------------------------------------------------------------------
+// « Le saviez-vous ? » (section 6.4)
+// ---------------------------------------------------------------------------
+
+/** Écart minimal avec les autres notifications du jour, de chaque côté. */
+const ECART_SAVOIR = 60;
+
+/**
+ * L'heure du « Le saviez-vous ? » : le milieu du plus grand creux de la plage entre les autres
+ * notifications du jour (mot du matin, question de l'après-midi, rappel de séance), arrondi à
+ * 5 minutes. Null si aucun creux ne laisse une heure de chaque côté.
+ */
+export function heureSavoir(r: Reglages): string | null {
+  const m = momentsDuJour(r);
+  const debut = minutes(r.plage.debut);
+  const fin = minutes(r.plage.fin);
+  const pris = [m.matin, m.apresmidi, m.seance].filter((h): h is string => h !== null).map(minutes);
+  const bornes = [...new Set([debut, ...pris.filter((x) => x > debut && x < fin), fin])].sort((a, b) => a - b);
+  let meilleur: number | null = null;
+  let ecart = 0;
+  for (let i = 0; i + 1 < bornes.length; i += 1) {
+    const a = bornes[i]!;
+    const b = bornes[i + 1]!;
+    // Une borne de la plage qui n'est pas une notification ne demande pas d'écart.
+    const libreA = pris.includes(a) ? ECART_SAVOIR : 0;
+    const libreB = pris.includes(b) ? ECART_SAVOIR : 0;
+    if (b - a - libreA - libreB < 0 || b - a <= ecart) continue;
+    const milieu = Math.round((a + libreA + (b - libreB)) / 2 / 5) * 5;
+    if (milieu - a < libreA || b - milieu < libreB) continue;
+    ecart = b - a;
+    meilleur = milieu;
+  }
+  return meilleur === null ? null : enHHMM(meilleur);
+}
+
+/**
+ * Le fait du jour : un jour sur deux, un fait de l'étape en cours, qui tourne. Null les autres
+ * jours, en fin de parcours, ou quand l'étape n'a pas de fait (plans sans champ « faits »).
+ */
+export function faitDuJour(p: Parcours, jour: DateJour, aujourdhui: DateJour = jour): string | null {
+  const n = ecartJours(p.suivi.dateDebut, jour);
+  if (n < 0 || n % 2 === 0) return null;
+  const etat = calculerEtat(p.suivi, aujourdhui);
+  if (etat.termine || !etat.etapeCourante) return null;
+  const faits = faitsDeLEtape(indexerEtapes(p.suivi.plan)[etat.etapeCourante.index]!.etape);
+  if (faits.length === 0) return null;
+  return faits[Math.floor(n / 2) % faits.length]!;
+}
+
+export interface NotificationSavoir {
+  identifiant: string;
+  quand: Instant;
+  titre: string;
+  /** Le fait, puis la signature du compagnon sur une ligne à part. */
+  corps: string;
+}
+
+/**
+ * Les « Le saviez-vous ? » des 7 prochains jours : sans bouton, signés par le compagnon, hors
+ * du plafond de trois rappels. Rien pendant une absence, ni quand l'interrupteur est coupé.
+ */
+export function fileSavoir(p: Parcours, maintenant: Instant, jours = 7): NotificationSavoir[] {
+  if (!profilDe(p).saviezVous) return [];
+  const heure = heureSavoir(p.reglages);
+  if (!heure) return [];
+  const aujourdhui = jourDe(maintenant);
+  const nom = compagnonDe(p).nom;
+  const file: NotificationSavoir[] = [];
+  for (let i = 0; i < jours; i += 1) {
+    const jour = ajouterJours(aujourdhui, i);
+    const quand: Instant = `${jour}T${heure}`;
+    if (quand <= maintenant || jour < p.suivi.dateDebut) continue;
+    if (calculerEtat(p.suivi, jour).situation === 'absence') continue;
+    const fait = faitDuJour(p, jour, aujourdhui);
+    if (!fait) continue;
+    file.push({ identifiant: `${PREFIXE_SAVOIR}${jour}`, quand, titre: TITRE_SAVOIR, corps: `${fait}\n— ${nom}` });
+  }
+  return file;
 }

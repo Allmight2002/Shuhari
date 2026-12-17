@@ -133,7 +133,7 @@ describe("R3 · historique (profil mesuré)", () => {
     let p = p0();
     p = ok(avancer(p, `${JOUR}T19:00`, "une note très personnelle"));
     p = ok(avancer(p, "2026-12-19T19:00"));
-    p = { ...p, profil: { prenom: "Bonheur", motDuJour: true, questions: true } };
+    p = { ...p, profil: { prenom: "Bonheur", motDuJour: true, questions: true, saviezVous: true } };
     const r = resumerParcours(p, { ...entreeDe("p20261217a"), etat: "arrete", fin: "2026-12-31", niveau: "Débutant" }, "2027-01-02");
     expect(r).toMatchObject({ issue: "arrete", fin: "2026-12-31", niveauDeclare: "Débutant", seancesFaites: 2, evaluationFinale: null });
     expect(r.rythmeTenu).toBe(1);
