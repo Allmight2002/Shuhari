@@ -460,3 +460,4 @@ Une ligne par lot fusionné, ajoutée **après** la fusion, dans un commit sépa
 | V4b | fusionné | `visuel/v4b` | Révision, Revoir le plan, Je bloque ; fichiers propres `logique/revisionEcran.ts`, `logique/revoirLePlan.ts` et `composants/EtatVide.tsx` (à promouvoir dans `ui/` ou non en V6) ; non vu sur téléphone |
 | V4a | fusionné | `visuel/v4a` | Épreuve, évaluations, quiz ; fichiers propres `logique/quiz.ts` et `composants/BlocCompagnon.tsx` (à promouvoir dans `ui/` ou non en V6) ; non vu sur téléphone |
 | V2 | fusionné | `visuel/v2-icone` | Icône, icône adaptative et monochrome, écran de démarrage, icône et couleur de notification ; images générées par `outils/icones.ts` ; non vu sur téléphone |
+| V4d | fusionné | `lot-v4d-carte-bilans` | Onglet « Galaxie » affiché « Carte » (route `/galaxie` inchangée), Bilans avec « Où tu en es » en tête ; fichier propre `logique/carteEtBilans.ts` ; non vu sur téléphone |
