@@ -1,12 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ONGLETS, entreesPlus } from "../app/src/logique/aujourdhui";
-import { MENU } from "../app/src/menu";
 
 /**
  * Lot V6 (docs/spec-visuel.md, section 14) : aucune couleur écrite en dur hors du thème,
- * anciens styles retirés, et l'onglet « Carte » partout où l'utilisateur le voit.
+ * anciens styles retirés, et jamais « Galaxie » dans un texte affiché (lot S : plus d'onglets, la carte est l'accueil).
  */
 
 const RACINE = join(__dirname, "..", "app", "src");
@@ -65,13 +63,7 @@ describe("V6-2 · anciens styles retirés", () => {
   });
 });
 
-describe("V6-3 · l'onglet s'appelle « Carte »", () => {
-  it("libellé de l'onglet et du registre, route /galaxie inchangée", () => {
-    expect(ONGLETS.find((o) => o.route === "/galaxie")?.libelle).toBe("Carte");
-    expect(MENU.find((e) => e.route === "/galaxie")?.libelle).toBe("Carte");
-    expect(entreesPlus(MENU).some((e) => e.route === "/galaxie")).toBe(false);
-  });
-
+describe("V6-3 · le mot « Galaxie » n'est jamais affiché", () => {
   it("aucun texte affiché ne dit « Galaxie »", () => {
     // Les commentaires, les noms internes et la route peuvent garder le mot.
     const textes = HORS_THEME.flatMap((f) =>

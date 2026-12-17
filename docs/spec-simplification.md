@@ -4,9 +4,11 @@
 - Demande du propriétaire : « une simplification globale, intuitive, pas trop chargée, avec
   les informations nécessaires ». L'application tourne autour de la carte : on touche la zone
   où l'on se trouve, elle brille, et on dit si la séance du jour est faite ou non.
-- Maquettes : [`maquettes/simplification.png`](maquettes/simplification.png) (sources SVG à
-  côté)
-- Statut : **proposée**, à valider par le propriétaire avant d'écrire du code
+- Maquettes : [`maquettes/simplification.png`](maquettes/simplification.png) (sources SVG dans
+  [`maquettes/simplification/`](maquettes/simplification/), générées par
+  `outils/maquettes/simplification.mjs`)
+- Statut : **validée** par le propriétaire le 17 décembre 2026 (« Oui, code-la »), **livrée**
+  (lots S1 à S4 en une branche, voir § 10)
 
 Ce lot change l'organisation des écrans et quelques textes. Il ne change ni le moteur (`src/`),
 ni les données (`data/`), ni les règles du parcours. Aucune fonction ne disparaît : chacune

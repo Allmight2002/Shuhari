@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { type DateJour, jourDe } from '../../../src/index.js';
 import { ouvrir, traiterReponse } from '../actions';
-import { useOuvertureDepuisNotification } from '../cartes/Revision';
+import { useOuvertureDepuisNotification } from '../ouvertureNotification';
 import { CarteAccueil } from '../composants/CarteAccueil';
 import { FeuilleAstre } from '../composants/FeuilleAstre';
 import { FeuilleDuJour } from '../composants/FeuilleDuJour';
@@ -104,7 +104,7 @@ export default function Accueil() {
         pulse={ind.pulse}
         etiquette={ind.etiquette}
         bulle={bulleCompagnon(vue.situation, geste)}
-        aSavoir={aSavoir.length > 0 && etat !== 'attend'}
+        aSavoir={aSavoir.length > 0}
       />
 
       <FeuilleDuJour

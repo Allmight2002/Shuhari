@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { ONGLETS } from "../app/src/logique/aujourdhui";
 import { bilanCompetence, bilanFinal } from "../app/src/logique/bilan";
 import {
   TITRE_CARTE,
@@ -59,10 +58,9 @@ function carteAvec(g: Galaxie, n: number, enCours: number | null): Galaxie {
   };
 }
 
-describe("V4d-1 · nom de l'onglet", () => {
-  it("l'onglet et l'écran s'appellent « Carte », la route reste /galaxie", () => {
+describe("V4d-1 · nom de la carte", () => {
+  it("la carte s'appelle « Carte »", () => {
     expect(TITRE_CARTE).toBe("Carte");
-    expect(ONGLETS.find((o) => o.cle === "galaxie")).toMatchObject({ libelle: "Carte", route: "/galaxie" });
   });
 });
 

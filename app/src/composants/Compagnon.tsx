@@ -1,54 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, SvgXml } from 'react-native-svg';
 import type { Palier, Registre } from '../../../src/index.js';
 import type { CompagnonChoisi } from '../compagnon-choisi';
-import { compagnonDuJour } from '../logique/aujourdhui';
 import { type Apparence, apparenceCompagnon } from '../logique/compagnon';
-import type { Parcours, VueDuJour } from '../parcours';
 import { palierDe, personnage } from '../univers';
-import { ESPACE, MESURES, OPACITES, type Theme, useStyles, useTheme } from '../theme';
-import { Progression, Texte } from './ui';
-
-/** Tailles de la figure sur Aujourd'hui (section 10.1). */
-const FIGURE_LARGE = 132;
-const FIGURE_COMPACTE = 80;
-
-/**
- * Le compagnon en tête d'Aujourd'hui (lots A6 et V3) : la figure et la phrase de situation.
- * Disposition large sans carte de contexte (figure centrée, phrase en grand, progression),
- * compacte avec une carte de contexte (figure à gauche, phrase à droite).
- */
-export function Compagnon({
-  vue,
-  parcours,
-  disposition,
-}: {
-  vue: VueDuJour;
-  parcours: Parcours;
-  disposition: 'large' | 'compacte';
-}) {
-  const st = useStyles(styles);
-  const c = compagnonDuJour(parcours, vue);
-  if (disposition === 'compacte') {
-    return (
-      <View style={st.compacte}>
-        <Figure apparence={c.apparence} taille={FIGURE_COMPACTE} />
-        <Texte style={[st.phrase, st.phraseCompacte]}>{c.situation}</Texte>
-      </View>
-    );
-  }
-  return (
-    <View style={st.large}>
-      <Figure apparence={c.apparence} taille={FIGURE_LARGE} />
-      <Texte centre style={[st.phrase, st.phraseLarge]}>
-        {c.situation}
-      </Texte>
-      <View style={st.progression}>
-        <Progression valeur={c.progression.valeur} max={c.progression.max} legende={c.progression.legende} />
-      </View>
-    </View>
-  );
-}
+import { MESURES, OPACITES, useTheme } from '../theme';
 
 /**
  * Le compagnon (lot U2, section 6.3) : en registre personnage, l'image du personnage choisi au
@@ -124,13 +80,3 @@ function Figure({ apparence: a, taille }: { apparence: Apparence; taille: number
     </View>
   );
 }
-
-const styles = (t: Theme) =>
-  StyleSheet.create({
-    large: { alignItems: 'center', gap: ESPACE.xl },
-    compacte: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.m },
-    phrase: { fontFamily: t.familles.titre },
-    phraseLarge: { fontSize: MESURES.phraseLarge, lineHeight: MESURES.phraseLargeInterligne },
-    phraseCompacte: { flex: 1, fontSize: MESURES.phraseCompacte, lineHeight: MESURES.phraseCompacteInterligne },
-    progression: { alignSelf: 'stretch' },
-  });

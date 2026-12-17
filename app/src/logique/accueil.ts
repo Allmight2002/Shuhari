@@ -58,10 +58,15 @@ export function memeZone(a: Selection | null, b: Selection | null): boolean {
 /** Où en est la journée : la séance attend, elle est faite, ou elle est reportée à demain. */
 export type EtatDuJour = 'attend' | 'faite' | 'reportee';
 
-/** Vrai si une séance, une épreuve ou une évaluation a été notée ce jour-là. */
+/**
+ * Vrai si la tâche du jour a été notée ce jour-là : une séance, une épreuve ou l'évaluation
+ * finale. L'évaluation de départ, facultative, ne remplace pas la séance du jour (spec § 3).
+ */
 export function actifCeJour(p: Parcours, aujourdhui: DateJour): boolean {
   return p.suivi.journal.some(
-    (e) => (e.type === 'seance' || e.type === 'epreuve' || e.type === 'evaluation') && jourDe(e.quand) === aujourdhui,
+    (e) =>
+      (e.type === 'seance' || e.type === 'epreuve' || (e.type === 'evaluation' && e.moment === 'finale')) &&
+      jourDe(e.quand) === aujourdhui,
   );
 }
 

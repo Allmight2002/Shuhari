@@ -105,7 +105,7 @@ export function CarteAccueil({
                     { left: centre.x * echelle - CIBLE_DU_JOUR / 2, top: centre.y * echelle - CIBLE_DU_JOUR / 2 },
                   ]}
                 />
-                {aSavoir && (
+                {aSavoir && !etiquette && (
                   <View
                     pointerEvents="none"
                     style={[st.point, { left: centre.x * echelle + halo * 0.6, top: centre.y * echelle - halo * 0.9 }]}
@@ -117,9 +117,12 @@ export function CarteAccueil({
                     onPress={() => toucher(zone)}
                     style={[st.etiquette, { top: centre.y * echelle + halo + ESPACE.xxs, left: centre.x * echelle - BULLE / 2 }]}
                   >
-                    <Texte variante="secondaire" couleur="lueur" centre style={st.gras}>
-                      {etiquette}
-                    </Texte>
+                    <View style={st.ligneEtiquette}>
+                      <Texte variante="secondaire" couleur="lueur" centre style={st.gras}>
+                        {etiquette}
+                      </Texte>
+                      {aSavoir && <View style={[st.point, st.pointEnLigne]} />}
+                    </View>
                   </Pressable>
                 )}
                 <Bulle
@@ -208,6 +211,8 @@ const styles = (t: Theme) =>
       justifyContent: 'center',
       alignItems: 'center',
     },
+    ligneEtiquette: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.xs },
+    pointEnLigne: { position: 'relative' },
     gras: { fontFamily: t.familles.titre },
     bulle: { position: 'absolute', width: BULLE, transform: [{ translateY: -ESPACE.xxl * 1.6 }] },
     bulleCorps: {
