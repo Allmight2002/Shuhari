@@ -447,3 +447,4 @@ Une ligne par lot fusionné, ajoutée **après** la fusion, dans un commit sépa
 | A9 | fusionné | `lot-2-a9-bloque` | Aucune écriture au journal ; décalage par défaut de 1 jour à revoir ; 8 choix à valider |
 | A5 | fusionné | `lot-2-a5-galaxie` | Disposition fixe, indépendante des dates ; habillage dans `HABILLAGE`, à revoir après le test Magicien d'Oz |
 | A7 | fusionné | `lot-2-a7-bilans` | Textes dans `TEXTES_BILAN` (rien dans `data/`) ; carte affichée 7 jours, sans marqueur « vu » ; 2 choix à valider |
+| A10 | fusionné | `lot-2-a10-integration` | APK construit sur GitHub Actions (pré-version `apk-4a55d92`) ; parcours complet IN1-IN8 ; 5 écarts et liste de contrôle dans `docs/compte-rendu-a10.md` |
