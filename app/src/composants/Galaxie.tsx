@@ -1,47 +1,31 @@
+import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, G, Line } from 'react-native-svg';
-import { type EtatAstre, type Galaxie as Carte, type Selection, libelleAstre } from '../logique/galaxie';
-import { COULEURS } from '../theme';
+import { type HabillageCarte, habillageCarte } from '../logique/carteEtBilans';
+import { type Galaxie as Carte, type Selection, libelleAstre } from '../logique/galaxie';
+import { useTheme } from '../theme';
 import { FigureCompagnon } from './Compagnon';
 
 /**
- * Carte de la galaxie (lot A5). Le dessin est en react-native-svg ; les zones
- * à toucher sont des Pressable posés par-dessus, pour une cible d'au moins
- * 44 points et des libellés lisibles par le lecteur d'écran.
+ * Dessin de la carte du parcours, vue « galaxie » (lots A5 et V4d). Le dessin est en
+ * react-native-svg ; les zones à toucher sont des Pressable posés par-dessus, pour une cible
+ * d'au moins 44 points et des libellés lisibles par le lecteur d'écran.
  *
- * Tout l'habillage est dans HABILLAGE : couleurs, rayons et traits par état.
- * Pour rhabiller la carte après le test Magicien d'Oz, on change cet objet
- * (ou ce fichier) ; la logique (logique/galaxie.ts) ne bouge pas.
+ * L'habillage (couleurs par jeton du thème, rayons et traits par état) est calculé par
+ * habillageCarte (logique/carteEtBilans.ts, testé sans React Native) à partir du thème courant :
+ * HABILLAGE ci-dessous. Pour rhabiller la carte après le test Magicien d'Oz, on change cette
+ * fonction ; la logique et la disposition (logique/galaxie.ts) ne bougent pas.
  * Pas d'animation : la progression se voit aux changements d'état.
  */
 
-export const HABILLAGE = {
-  planete: {
-    rayon: 13,
-    remplissage: { a_venir: COULEURS.carte, en_cours: COULEURS.accentFond, acquise: COULEURS.accent },
-    contour: { a_venir: COULEURS.bord, en_cours: COULEURS.accent, acquise: COULEURS.accent },
-  },
-  soleil: {
-    rayon: 20,
-    rayonObjectif: 26,
-    remplissage: { a_venir: COULEURS.carte, en_cours: '#6b5a3a', acquise: COULEURS.alerte },
-    contour: { a_venir: COULEURS.bord, en_cours: COULEURS.alerte, acquise: COULEURS.alerte },
-    /** Halo d'un soleil acquis : « il brille ». */
-    halo: { couleur: COULEURS.alerte, opacite: 0.22, ecart: 12 },
-  },
-  /** Anneau autour de la planète en cours : la place de l'utilisateur. */
-  utilisateur: { couleur: COULEURS.texte, ecart: 7 },
-  selection: { couleur: COULEURS.texte, ecart: 4 },
-  route: { parcourue: COULEURS.accent, aVenir: COULEURS.bord, epaisseur: 2, pointilles: '4 6' },
-  etoile: COULEURS.texte,
-  /** Taille du compagnon, en unités de la carte. */
-  compagnon: 40,
-  /** Côté minimal d'une zone à toucher, en points d'écran. */
-  cible: 44,
-} as const;
+/** L'habillage, fonction des jetons du thème (section 10.2) : `HABILLAGE(theme.couleurs)`. */
+export const HABILLAGE = habillageCarte;
 
-type Couleurs = Record<EtatAstre, string>;
-const couleur = (c: Couleurs, e: EtatAstre) => c[e];
+/** L'habillage du thème courant. */
+function useHabillage(): HabillageCarte {
+  const { theme } = useTheme();
+  return useMemo(() => HABILLAGE(theme.couleurs), [theme]);
+}
 
 export function Galaxie({
   carte,
@@ -57,7 +41,7 @@ export function Galaxie({
 }) {
   const echelle = largeur / carte.largeur;
   const hauteur = carte.hauteur * echelle;
-  const H = HABILLAGE;
+  const H = useHabillage();
   const estChoisi = (type: Selection['type'], index: number) => selection?.type === type && selection.index === index;
   const cible = (x: number, y: number, r: number) => {
     const cote = Math.max(H.cible, 2 * r * echelle);
@@ -75,7 +59,7 @@ export function Galaxie({
         importantForAccessibility="no-hide-descendants"
       >
         {carte.etoiles.map((e, i) => (
-          <Circle key={`e${i}`} cx={e.x} cy={e.y} r={e.rayon} fill={H.etoile} opacity={e.eclat} />
+          <Circle key={`e${i}`} cx={e.x} cy={e.y} r={H.etoile.rayon} fill={H.etoile.couleur} opacity={e.eclat} />
         ))}
 
         {carte.traits.map((t, i) => (
@@ -102,13 +86,21 @@ export function Galaxie({
                 cx={s.x}
                 cy={s.y}
                 r={r}
-                fill={couleur(H.soleil.remplissage, s.etat)}
-                stroke={couleur(H.soleil.contour, s.etat)}
-                strokeWidth={2}
+                fill={H.soleil.remplissage[s.etat]}
+                stroke={s.objectif ? H.soleil.objectif.contour : H.soleil.contour[s.etat]}
+                strokeWidth={H.soleil.trait}
+                strokeDasharray={s.objectif ? H.soleil.objectif.pointilles : undefined}
               />
-              {s.objectif && <Circle cx={s.x} cy={s.y} r={r - 7} fill="none" stroke={COULEURS.fond} strokeWidth={2} />}
               {estChoisi('soleil', s.index) && (
-                <Circle cx={s.x} cy={s.y} r={r + H.selection.ecart} fill="none" stroke={H.selection.couleur} strokeWidth={1.5} />
+                <Circle
+                  cx={s.x}
+                  cy={s.y}
+                  r={r + H.selection.ecart}
+                  fill="none"
+                  stroke={H.selection.couleur}
+                  strokeWidth={H.selection.trait}
+                  strokeDasharray={H.selection.pointilles}
+                />
               )}
             </G>
           );
@@ -123,26 +115,27 @@ export function Galaxie({
                 r={H.planete.rayon + H.utilisateur.ecart}
                 fill="none"
                 stroke={H.utilisateur.couleur}
-                strokeWidth={1.5}
-                strokeDasharray="3 3"
+                strokeWidth={H.utilisateur.trait}
               />
             )}
             <Circle
               cx={p.x}
               cy={p.y}
               r={H.planete.rayon}
-              fill={couleur(H.planete.remplissage, p.etat)}
-              stroke={couleur(H.planete.contour, p.etat)}
-              strokeWidth={2}
+              fill={H.planete.remplissage[p.etat]}
+              stroke={H.planete.contour[p.etat]}
+              strokeWidth={H.planete.trait}
             />
-            {estChoisi('planete', p.index) && (
+            {/* La planète en cours a déjà son anneau : la sélection ne s'y ajoute pas. */}
+            {estChoisi('planete', p.index) && p.etat !== 'en_cours' && (
               <Circle
                 cx={p.x}
                 cy={p.y}
                 r={H.planete.rayon + H.selection.ecart}
                 fill="none"
                 stroke={H.selection.couleur}
-                strokeWidth={1.5}
+                strokeWidth={H.selection.trait}
+                strokeDasharray={H.selection.pointilles}
               />
             )}
           </G>

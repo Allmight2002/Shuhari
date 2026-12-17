@@ -1,27 +1,43 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
+import { useCallback, useEffect, useState } from 'react';
 import { preparerNotifications } from '../notifications';
-import { COULEURS } from '../theme';
+import { FICHIERS_POLICES, FournisseurTheme, useTheme } from '../theme';
+
+// L'écran de démarrage reste affiché tant que les polices et le thème ne sont pas prêts (section 5).
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function Disposition() {
+  const [polices, erreurPolices] = useFonts(FICHIERS_POLICES);
+  const [themePret, setThemePret] = useState(false);
+  const surThemePret = useCallback(() => setThemePret(true), []);
+  // Si une police ne se charge pas, l'application s'ouvre quand même, avec la police du système.
+  const pret = (polices || erreurPolices !== null) && themePret;
+
   useEffect(() => {
     void preparerNotifications();
   }, []);
+
+  useEffect(() => {
+    if (pret) void SplashScreen.hideAsync().catch(() => {});
+  }, [pret]);
+
   return (
-    <>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: COULEURS.fond },
-          headerTintColor: COULEURS.texte,
-          contentStyle: { backgroundColor: COULEURS.fond },
-        }}
-      >
-        <Stack.Screen name="index" options={{ title: 'Aujourd’hui' }} />
-        <Stack.Screen name="installation" options={{ title: 'Bienvenue', headerBackVisible: false }} />
-        <Stack.Screen name="reglages" options={{ title: 'Réglages' }} />
-      </Stack>
-    </>
+    <FournisseurTheme onPret={surThemePret}>
+      {(polices || erreurPolices !== null) && <Pile />}
+    </FournisseurTheme>
+  );
+}
+
+function Pile() {
+  const { theme } = useTheme();
+  // L'en-tête natif est masqué partout (section 8) : chaque écran empilé affiche Entete.
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.couleurs.fond } }}>
+      <Stack.Screen name="(onglets)" />
+      <Stack.Screen name="installation" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="reglages" />
+    </Stack>
   );
 }

@@ -1,33 +1,24 @@
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, Text, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { type ReactNode, useCallback, useState } from 'react';
+import { Linking, StyleSheet, View } from 'react-native';
 import { ouvrir } from '../actions';
-import { Bouton } from '../composants/Bouton';
+import { EtatVide } from '../composants/EtatVide';
+import { CarteOption, Chargement, Entete, Icone, Page, Texte } from '../composants/ui';
 import { maintenant } from '../horloge';
 import { type RessourceProposee, recours } from '../logique/bloque';
+import { SECTIONS_BLOQUE, effetRenvoi, ligneRessource } from '../logique/revoirLePlan';
 import type { Parcours } from '../parcours';
-import { COULEURS, s } from '../theme';
+import { ESPACE, MESURES, type Theme, useStyles, useTheme } from '../theme';
 
 /**
- * « Je suis bloqué » (lot A9) : revoir la ressource, en essayer une autre sur
- * la même notion, puis alléger ou décaler via l'écran de replanification
- * (lot A4), ouvert avec l'option présélectionnée. Cet écran n'écrit rien.
+ * « Je bloque » (lots A9 et V4b, section 10.7) : revoir la ressource, en essayer une autre
+ * sur la même notion, puis alléger ou décaler via Revoir le plan (lot A4), ouvert avec
+ * l'option présélectionnée. Pas de bouton principal : chaque option est une action. Cet
+ * écran n'écrit rien.
  */
-
-function Ressource({ r, titre }: { r: RessourceProposee; titre: string }) {
-  return (
-    <View style={s.carte}>
-      <Text style={s.fort}>{r.titre}</Text>
-      <Text style={s.petit}>
-        {r.source} · {r.duree} min · {r.notions.join(', ')}
-      </Text>
-      <Bouton second titre={titre} onPress={() => void Linking.openURL(r.url)} />
-    </View>
-  );
-}
-
 export default function Bloque() {
   const router = useRouter();
+  const st = useStyles(styles);
   const [parcours, setParcours] = useState<Parcours | null | undefined>(undefined);
 
   useFocusEffect(
@@ -36,72 +27,106 @@ export default function Bloque() {
     }, []),
   );
 
-  const titre = <Stack.Screen options={{ title: 'Je suis bloqué' }} />;
+  if (parcours === undefined) return <Chargement />;
 
-  if (parcours === undefined) {
-    return (
-      <View style={[s.page, { justifyContent: 'center' }]}>
-        {titre}
-        <ActivityIndicator color={COULEURS.accent} />
-      </View>
-    );
-  }
+  const retour = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const entete = <Entete titre="Je bloque" onRetour={retour} />;
 
   if (parcours === null) {
     return (
-      <View style={[s.page, s.contenu]}>
-        {titre}
-        <Text style={s.texte}>Aucun parcours en cours.</Text>
-      </View>
+      <Page entete={entete}>
+        <EtatVide titre="Aucun parcours en cours" />
+      </Page>
     );
   }
 
-  const r = recours(parcours.suivi, maintenant());
+  const quand = maintenant();
+  const r = recours(parcours.suivi, quand);
+
+  if (r.moment === 'termine') {
+    return (
+      <Page entete={entete}>
+        <EtatVide parcours={parcours} titre="Parcours terminé" phrase="Il n’y a plus de séance ni d’épreuve en cours." />
+      </Page>
+    );
+  }
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.contenu}>
-      {titre}
-      <Text style={s.texte}>{r.contexte}</Text>
+    <Page entete={entete}>
+      <Texte>{r.contexte}</Texte>
 
       {r.aRevoir.length > 0 && (
-        <>
-          <Text style={s.sous}>1. Revoir la ressource</Text>
-          <Text style={s.texte}>
-            {r.moment === 'epreuve'
-              ? 'Reprendre les ressources de l’étape avant l’épreuve.'
-              : 'Relire ou refaire la ressource de la séance, à ton rythme.'}
-          </Text>
+        <Section titre={SECTIONS_BLOQUE.revoir}>
           {r.aRevoir.map((x) => (
-            <Ressource key={x.id} r={x} titre="Ouvrir" />
+            <OptionRessource key={x.id} r={x} />
           ))}
-        </>
+        </Section>
       )}
 
       {r.alternatives.length > 0 && (
-        <>
-          <Text style={s.sous}>2. Essayer une autre explication</Text>
-          <Text style={s.texte}>D’autres ressources du catalogue sur les mêmes notions.</Text>
+        <Section titre={SECTIONS_BLOQUE.autreChose}>
           {r.alternatives.map((x) => (
-            <Ressource key={x.id} r={x} titre="Ouvrir" />
+            <OptionRessource key={x.id} r={x} />
           ))}
-        </>
+        </Section>
       )}
 
-      {r.moment !== 'termine' && (
-        <>
-          <Text style={s.sous}>{r.alternatives.length > 0 ? '3' : '2'}. Adapter le plan</Text>
-          {r.replanifier.map((o) => (
-            <View key={o.option} style={s.carte}>
-              <Text style={s.fort}>{o.titre}</Text>
-              <Text style={s.texte}>{o.effet}</Text>
-              <Bouton second titre="Choisir" onPress={() => router.push(o.route)} />
-            </View>
-          ))}
-          {r.sansReplanification && <Text style={s.texte}>{r.sansReplanification}</Text>}
-          {r.revoirLePlan && <Bouton second titre="Revoir le plan" onPress={() => router.push(r.revoirLePlan!)} />}
-          <Text style={s.petit}>Rien ne change tant que tu ne valides pas ton choix sur l’écran suivant.</Text>
-        </>
-      )}
-    </ScrollView>
+      <Section titre={SECTIONS_BLOQUE.adapter}>
+        {r.replanifier.map((o) => (
+          <CarteOption
+            key={o.option}
+            titre={o.titre}
+            effet={effetRenvoi(parcours.suivi, o, quand)}
+            accessibilityHint="Ouvre Revoir le plan avec ce choix"
+            onPress={() => router.push(o.route)}
+          />
+        ))}
+        {r.sansReplanification && <Texte couleur="texteDoux">{r.sansReplanification}</Texte>}
+        {r.revoirLePlan && (
+          <CarteOption
+            titre="Revoir le plan"
+            effet="Choisir un rythme pour ta date"
+            accessibilityHint="Ouvre Revoir le plan"
+            onPress={() => router.push(r.revoirLePlan!)}
+          />
+        )}
+        <Texte variante="secondaire" style={st.note}>
+          Rien ne change tant que tu ne valides pas ton choix.
+        </Texte>
+      </Section>
+    </Page>
   );
 }
+
+/** Une section : un surtitre et ses options. */
+function Section({ titre, children }: { titre: string; children: ReactNode }) {
+  const st = useStyles(styles);
+  return (
+    <View style={st.section}>
+      <Texte variante="surtitre" accessibilityRole="header">
+        {titre}
+      </Texte>
+      {children}
+    </View>
+  );
+}
+
+/** Une ressource du catalogue : toucher l'ouvre dans le navigateur. */
+function OptionRessource({ r }: { r: RessourceProposee }) {
+  const { theme } = useTheme();
+  return (
+    <CarteOption
+      titre={r.titre}
+      effet={ligneRessource(r)}
+      accessibilityHint="Ouvre la ressource dans le navigateur"
+      onPress={() => void Linking.openURL(r.url)}
+      apres={<Icone nom="ressource" taille={MESURES.icone} couleur={theme.couleurs.texteDoux} />}
+    />
+  );
+}
+
+const styles = (_t: Theme) =>
+  StyleSheet.create({
+    section: { gap: ESPACE.s },
+    note: { paddingTop: ESPACE.xxs },
+  });

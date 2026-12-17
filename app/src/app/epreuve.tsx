@@ -1,25 +1,40 @@
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { jourDe, type ReponseEpreuve } from '../../../src/index.js';
 import { modifier, ouvrir } from '../actions';
-import { Bouton } from '../composants/Bouton';
+import { BlocCompagnon } from '../composants/BlocCompagnon';
 import { Quiz } from '../composants/Quiz';
+import {
+  BoutonPrincipal,
+  CarteContexte,
+  CarteOption,
+  CartePrincipale,
+  ChampTexte,
+  Chargement,
+  Entete,
+  LienAction,
+  Page,
+  Texte,
+} from '../composants/ui';
 import { maintenant } from '../horloge';
 import { type BilanEpreuve, epreuveDuJour, transformationEpreuve } from '../logique/epreuve';
+import { resultatEpreuve, surtitreEpreuve } from '../logique/quiz';
 import type { Parcours } from '../parcours';
-import { COULEURS, s } from '../theme';
+import { ESPACE, MESURES, type Theme, useStyles } from '../theme';
 
 /**
- * Épreuve du jalon : quiz (Quiz.tsx), sortie de programme recopiée, ou
- * auto-évaluation face au critère. La tentative est enregistrée par
- * modifier() ; le résultat s'affiche ensuite, avec la suite.
+ * Épreuve du jalon (lots A1 et V4a, section 10.4) : quiz (une question par écran, Quiz.tsx),
+ * sortie de programme recopiée, ou auto-évaluation face au critère. La tentative est
+ * enregistrée par modifier() ; le résultat s'affiche ensuite, avec un seul bouton.
  */
 export default function EpreuveEcran() {
   const router = useRouter();
+  const st = useStyles(styles);
   const [parcours, setParcours] = useState<Parcours | null | undefined>(undefined);
   const [bilan, setBilan] = useState<BilanEpreuve | null>(null);
   const [sortie, setSortie] = useState('');
+  const [auto, setAuto] = useState<boolean | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
 
@@ -33,16 +48,10 @@ export default function EpreuveEcran() {
     }, [charger]),
   );
 
-  const entete = <Stack.Screen options={{ title: 'Épreuve' }} />;
+  const retour = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const entete = <Entete titre="Épreuve" onRetour={retour} />;
 
-  if (parcours === undefined) {
-    return (
-      <View style={[s.page, { justifyContent: 'center' }]}>
-        {entete}
-        <ActivityIndicator color={COULEURS.accent} />
-      </View>
-    );
-  }
+  if (parcours === undefined) return <Chargement />;
 
   const e = parcours ? epreuveDuJour(parcours, jourDe(maintenant())) : null;
 
@@ -62,6 +71,7 @@ export default function EpreuveEcran() {
       else if (recu) {
         setBilan(recu);
         setSortie('');
+        setAuto(null);
       }
     } catch {
       setErreur('La tentative n’a pas pu être enregistrée. Réessaie.');
@@ -70,125 +80,153 @@ export default function EpreuveEcran() {
     }
   };
 
-  const retour = <Bouton second titre="Retour à Aujourd’hui" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />;
+  // État d'erreur (section 11) : la phrase de la logique, et de quoi recharger l'épreuve.
+  const carteErreur = erreur && (
+    <CarteContexte
+      surtitre="Rien n’a été noté"
+      puce="alerte"
+      phrase={erreur}
+      lien={{ titre: 'Recharger l’épreuve', navigation: false, onPress: () => void charger().then(() => setErreur(null)) }}
+    />
+  );
 
   if (bilan) {
+    const r = resultatEpreuve(bilan, e !== null);
     return (
-      <ScrollView style={s.page} contentContainerStyle={s.contenu}>
-        {entete}
-        <Text style={s.titre}>{bilan.reussie ? 'Épreuve réussie' : 'Pas encore'}</Text>
-        <View style={s.carte}>
-          {bilan.total !== undefined && (
-            <Text style={s.texte}>
-              {bilan.bonnes} bonne{(bilan.bonnes ?? 0) > 1 ? 's' : ''} réponse{(bilan.bonnes ?? 0) > 1 ? 's' : ''} sur{' '}
-              {bilan.total}.
-            </Text>
-          )}
-          {bilan.reussie ? (
-            <Text style={s.texte}>
-              {bilan.etapeSuivante
-                ? `Jalon validé. Étape suivante : ${bilan.etapeSuivante}.`
-                : 'Jalon validé : c’était le dernier, le parcours est terminé.'}
-            </Text>
-          ) : (
-            <>
-              <Text style={s.texte}>Aucune pénalité : le jalon reste à valider, tu peux retenter quand tu veux.</Text>
-              {bilan.notionsARevoir.length > 0 && (
-                <Text style={s.texte}>
-                  À revoir : {bilan.notionsARevoir.map((n) => `« ${n} »`).join(', ')}.
-                </Text>
+      <Page
+        entete={entete}
+        pied={<BoutonPrincipal titre={r.action.titre} onPress={r.action.type === 'nouvelle' ? () => setBilan(null) : retour} />}
+      >
+        <BlocCompagnon parcours={parcours} titre={r.titre} phrase={r.phrase}>
+          {(r.score !== null || r.notions.length > 0) && (
+            <CartePrincipale>
+              {r.score !== null && <Texte variante="titreCarte">{r.score}</Texte>}
+              {r.notions.length > 0 && (
+                <View style={st.liste}>
+                  <Texte variante="surtitre">À revoir</Texte>
+                  {r.notions.map((n) => (
+                    <View key={n} style={st.ligne}>
+                      <View style={st.puce} />
+                      <Texte style={st.flexible}>{n}</Texte>
+                    </View>
+                  ))}
+                </View>
               )}
-              {bilan.prochaineTentative !== null && bilan.total !== undefined && (
-                <Text style={s.petit}>
-                  La tentative {bilan.prochaineTentative + 1} pose d’autres questions quand l’épreuve en a plusieurs par
-                  notion.
-                </Text>
-              )}
-            </>
+            </CartePrincipale>
           )}
-        </View>
-        {bilan.message && (
-          <View style={s.carte}>
-            <Text style={s.texte}>{bilan.message}</Text>
-          </View>
-        )}
-        {!bilan.reussie && e && <Bouton titre="Nouvelle tentative" onPress={() => setBilan(null)} />}
-        {retour}
-      </ScrollView>
+          <Texte variante="secondaire" centre>
+            {r.suite}
+          </Texte>
+        </BlocCompagnon>
+      </Page>
     );
   }
 
   if (!e) {
     return (
-      <ScrollView style={s.page} contentContainerStyle={s.contenu}>
-        {entete}
-        <Text style={s.texte}>
-          {parcours ? 'Aucune épreuve n’est à passer pour l’instant.' : 'Aucun parcours en cours.'}
-        </Text>
-        {retour}
-      </ScrollView>
+      <Page entete={entete}>
+        <BlocCompagnon
+          parcours={parcours}
+          phrase={parcours ? 'Aucune épreuve n’est à passer pour l’instant.' : 'Aucun parcours en cours.'}
+        >
+          <LienAction titre="Retour à Aujourd’hui" navigation centre onPress={retour} />
+        </BlocCompagnon>
+      </Page>
     );
   }
 
-  return (
-    <ScrollView style={s.page} contentContainerStyle={s.contenu} keyboardShouldPersistTaps="handled">
-      {entete}
-      <Text style={s.petit}>
-        {e.competence} · jalon {e.numero} sur {e.total}
-        {e.tentative > 0 ? ` · tentative ${e.tentative + 1}` : ''}
-      </Text>
-      <Text style={s.titre}>{e.titre}</Text>
-      <View style={s.carte}>
-        <Text style={s.texte}>{e.consigne}</Text>
-        <Text style={s.petit}>Critère : {e.critere}</Text>
-      </View>
+  if (e.forme === 'quiz') {
+    return (
+      <Quiz
+        key={`${e.etape}-${e.tentative}`}
+        surtitre={surtitreEpreuve(e)}
+        questions={e.questions}
+        desactive={envoi}
+        occupe={envoi}
+        onValider={(reponses) => void envoyer({ type: 'quiz', reponses })}
+        disposition={({ contenu, action }) => (
+          <Page entete={entete} pied={action}>
+            {contenu}
+            {carteErreur}
+          </Page>
+        )}
+      />
+    );
+  }
 
-      {e.forme === 'quiz' && (
-        <Quiz
-          key={`${e.etape}-${e.tentative}`}
-          questions={e.questions}
-          desactive={envoi}
-          onValider={(reponses) => void envoyer({ type: 'quiz', reponses })}
+  const valider =
+    e.forme === 'sortie'
+      ? { possible: sortie.trim() !== '', reponse: { type: 'sortie', sortie } as ReponseEpreuve }
+      : { possible: auto !== null, reponse: { type: 'auto', reussie: auto === true } as ReponseEpreuve };
+
+  return (
+    <Page
+      entete={entete}
+      pied={
+        <BoutonPrincipal
+          titre="Valider"
+          desactive={!valider.possible}
+          occupe={envoi}
+          onPress={() => {
+            if (valider.possible) void envoyer(valider.reponse);
+          }}
+        />
+      }
+    >
+      <View style={st.tete}>
+        <Texte variante="surtitre">{surtitreEpreuve(e)}</Texte>
+        <Texte variante="titreCarte" accessibilityRole="header">
+          {e.titre}
+        </Texte>
+      </View>
+      <CartePrincipale>
+        <Texte>{e.consigne}</Texte>
+        <Texte variante="secondaire">Critère : {e.critere}</Texte>
+      </CartePrincipale>
+
+      {e.forme === 'sortie' && (
+        <ChampTexte
+          libelle="Sortie de ton programme"
+          valeur={sortie}
+          onChange={setSortie}
+          placeholder="Colle ici la sortie de ton programme"
+          autoCapitalize="none"
+          autoCorrect={false}
+          multiligne
+          chasseFixe
+          editable={!envoi}
         />
       )}
 
-      {e.forme === 'sortie' && (
-        <View style={{ gap: 10 }}>
-          <TextInput
-            style={[s.champ, { fontFamily: 'monospace', minHeight: 96, textAlignVertical: 'top' }]}
-            value={sortie}
-            onChangeText={setSortie}
-            placeholder="Colle ici la sortie de ton programme"
-            placeholderTextColor="#6b6f90"
-            autoCapitalize="none"
-            autoCorrect={false}
-            multiline
-            editable={!envoi}
-          />
-          <Bouton
-            titre="Valider"
-            desactive={envoi || sortie.trim() === ''}
-            onPress={() => void envoyer({ type: 'sortie', sortie })}
-          />
-        </View>
-      )}
-
       {e.forme === 'auto' && (
-        <View style={{ gap: 10 }}>
-          <Text style={s.texte}>Compare ta réalisation au critère, puis réponds honnêtement.</Text>
-          <Bouton titre="Critère atteint" desactive={envoi} onPress={() => void envoyer({ type: 'auto', reussie: true })} />
-          <Bouton
-            second
+        <View style={st.options} accessibilityRole="radiogroup">
+          <Texte variante="secondaire">Compare ta réalisation au critère, puis réponds honnêtement.</Texte>
+          <CarteOption titre="Critère atteint" selectionne={auto === true} desactive={envoi} onPress={() => setAuto(true)} />
+          <CarteOption
             titre="Pas encore atteint"
+            selectionne={auto === false}
             desactive={envoi}
-            onPress={() => void envoyer({ type: 'auto', reussie: false })}
+            onPress={() => setAuto(false)}
           />
         </View>
       )}
 
-      {erreur && <Text style={s.erreur}>{erreur}</Text>}
-      {erreur && <Bouton second titre="Recharger l’épreuve" onPress={() => void charger().then(() => setErreur(null))} />}
-      {retour}
-    </ScrollView>
+      {carteErreur}
+    </Page>
   );
 }
+
+const styles = (t: Theme) =>
+  StyleSheet.create({
+    tete: { gap: ESPACE.xs },
+    options: { gap: ESPACE.s },
+    liste: { gap: ESPACE.xs },
+    ligne: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.s },
+    puce: {
+      width: MESURES.pucePastille,
+      height: MESURES.pucePastille,
+      borderRadius: MESURES.pucePastille / 2,
+      backgroundColor: t.couleurs.lueur,
+    },
+    flexible: { flex: 1 },
+  });

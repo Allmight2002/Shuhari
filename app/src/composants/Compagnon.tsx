@@ -1,40 +1,49 @@
-import { Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import type { Palier, Registre } from '../../../src/index.js';
-import { type Apparence, apparenceCompagnon, vueCompagnon } from '../logique/compagnon';
+import { compagnonDuJour } from '../logique/aujourdhui';
+import { type Apparence, apparenceCompagnon } from '../logique/compagnon';
 import type { Parcours, VueDuJour } from '../parcours';
-import { COULEURS, s } from '../theme';
+import { ESPACE, MESURES, OPACITES, type Theme, useStyles, useTheme } from '../theme';
+import { Progression, Texte } from './ui';
+
+/** Tailles de la figure sur Aujourd'hui (section 10.1). */
+const FIGURE_LARGE = 132;
+const FIGURE_COMPACTE = 80;
 
 /**
- * Carte du compagnon en tête de l'écran Aujourd'hui (lot A6).
- * Registre « personnage » : le soi idéal, une silhouette par palier, et son
- * message du jour à la première personne. Registre « sobre » : un repère en
- * cercle, la même information en chiffres et en phrases neutres.
- * L'apparence est provisoire jusqu'au test Magicien d'Oz.
+ * Le compagnon en tête d'Aujourd'hui (lots A6 et V3) : la figure et la phrase de situation.
+ * Disposition large sans carte de contexte (figure centrée, phrase en grand, progression),
+ * compacte avec une carte de contexte (figure à gauche, phrase à droite).
  */
-export function Compagnon({ vue, parcours }: { vue: VueDuJour; parcours: Parcours }) {
-  const c = vueCompagnon(parcours, vue);
-  const sobre = c.registre === 'sobre';
-  return (
-    <View style={s.carte}>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Figure apparence={c.apparence} taille={sobre ? 44 : 64} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={s.petit}>{c.nom}</Text>
-          <Text style={s.fort}>{c.situation}</Text>
-        </View>
+export function Compagnon({
+  vue,
+  parcours,
+  disposition,
+}: {
+  vue: VueDuJour;
+  parcours: Parcours;
+  disposition: 'large' | 'compacte';
+}) {
+  const st = useStyles(styles);
+  const c = compagnonDuJour(parcours, vue);
+  if (disposition === 'compacte') {
+    return (
+      <View style={st.compacte}>
+        <Figure apparence={c.apparence} taille={FIGURE_COMPACTE} />
+        <Texte style={[st.phrase, st.phraseCompacte]}>{c.situation}</Texte>
       </View>
-      {c.message && (
-        <Text style={[s.texte, sobre ? null : { fontStyle: 'italic' }]}>
-          {sobre ? c.message.texte : `« ${c.message.texte} »`}
-        </Text>
-      )}
-      <Piste utilisateur={c.partUtilisateur} compagnon={c.partCompagnon} libelle={sobre ? 'plan' : 'soi idéal'} />
-      {c.chiffres.map((ligne, i) => (
-        <Text key={i} style={i === 0 ? s.texte : s.petit}>
-          {ligne}
-        </Text>
-      ))}
+    );
+  }
+  return (
+    <View style={st.large}>
+      <Figure apparence={c.apparence} taille={FIGURE_LARGE} />
+      <Texte centre style={[st.phrase, st.phraseLarge]}>
+        {c.situation}
+      </Texte>
+      <View style={st.progression}>
+        <Progression valeur={c.progression.valeur} max={c.progression.max} legende={c.progression.legende} />
+      </View>
     </View>
   );
 }
@@ -44,29 +53,46 @@ export function FigureCompagnon({ palier, registre, taille = 64 }: { palier: Pal
   return <Figure apparence={apparenceCompagnon(palier, registre)} taille={taille} />;
 }
 
+/** Boîte de dessin de la figure (section 7) : 120 × 120, disque de rayon 36 au dernier palier. */
+const BOITE = 120;
+const CENTRE = BOITE / 2;
+/** Les rayons d'A6 sont donnés sur une boîte de 100 : 30 au palier 5 donne 36 ici. */
+const ECHELLE_A6 = BOITE / 100;
+const ORBITE = 50;
+const SATELLITE = 5;
+
 function Figure({ apparence: a, taille }: { apparence: Apparence; taille: number }) {
-  const orbite = a.rayon + 12;
+  const { theme } = useTheme();
+  const c = theme.couleurs;
+  const rayon = a.rayon * ECHELLE_A6;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={a.description}>
-      <Svg width={taille} height={taille} viewBox="0 0 100 100">
+      <Svg width={taille} height={taille} viewBox={`0 0 ${BOITE} ${BOITE}`}>
         {a.forme === 'repere' ? (
           <>
-            <Circle cx={50} cy={50} r={a.rayon} stroke={COULEURS.doux} strokeWidth={4} fill="none" />
-            <Circle cx={50} cy={50} r={4} fill={COULEURS.doux} />
+            <Circle cx={CENTRE} cy={CENTRE} r={rayon} stroke={c.accent} strokeWidth={4} fill="none" />
+            <Circle cx={CENTRE} cy={CENTRE} r={5} fill={c.accent} />
           </>
         ) : (
           <>
-            {a.halo && <Circle cx={50} cy={50} r={48} fill={COULEURS.accentFond} />}
-            {a.satellites > 0 && <Circle cx={50} cy={50} r={orbite} stroke={COULEURS.bord} strokeWidth={1.5} fill="none" />}
+            {a.halo && <Circle cx={CENTRE} cy={CENTRE} r={ORBITE + 8} fill={c.lueur} opacity={OPACITES.halo} />}
+            <Circle cx={CENTRE} cy={CENTRE} r={ORBITE} stroke={c.bord} strokeWidth={MESURES.traitFort} fill="none" />
             {Array.from({ length: a.satellites }, (_, i) => {
-              const angle = -Math.PI / 2 + (i * 2 * Math.PI) / a.satellites;
+              // Premier point en haut à droite, comme sur la maquette, puis répartis sur l'orbite.
+              const angle = -Math.PI / 4 + (i * 2 * Math.PI) / Math.max(1, a.satellites);
               return (
-                <Circle key={i} cx={50 + orbite * Math.cos(angle)} cy={50 + orbite * Math.sin(angle)} r={4} fill={COULEURS.alerte} />
+                <Circle
+                  key={i}
+                  cx={CENTRE + ORBITE * Math.cos(angle)}
+                  cy={CENTRE + ORBITE * Math.sin(angle)}
+                  r={SATELLITE}
+                  fill={c.lueur}
+                />
               );
             })}
-            <Circle cx={50} cy={50} r={a.rayon} fill={COULEURS.accent} />
-            <Circle cx={50 - a.rayon * 0.35} cy={50 - a.rayon * 0.15} r={a.rayon * 0.12} fill={COULEURS.texte} />
-            <Circle cx={50 + a.rayon * 0.35} cy={50 - a.rayon * 0.15} r={a.rayon * 0.12} fill={COULEURS.texte} />
+            <Circle cx={CENTRE} cy={CENTRE} r={rayon} fill={c.accent} />
+            <Circle cx={CENTRE - rayon * 0.32} cy={CENTRE - rayon * 0.08} r={rayon * 0.12} fill={c.surAccent} />
+            <Circle cx={CENTRE + rayon * 0.32} cy={CENTRE - rayon * 0.08} r={rayon * 0.12} fill={c.surAccent} />
           </>
         )}
       </Svg>
@@ -74,22 +100,12 @@ function Figure({ apparence: a, taille }: { apparence: Apparence; taille: number
   );
 }
 
-/** Piste du parcours : la barre suit l'utilisateur, le trait la courbe prévue (le compagnon). */
-function Piste({ utilisateur, compagnon, libelle }: { utilisateur: number; compagnon: number; libelle: string }) {
-  const pct = (x: number) => `${Math.round(x * 1000) / 10}%` as const;
-  return (
-    <View
-      accessible
-      accessibilityLabel={`Avancement : toi ${Math.round(utilisateur * 100)} %, ${libelle} ${Math.round(compagnon * 100)} %`}
-      style={{ marginVertical: 6, gap: 4 }}
-    >
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: COULEURS.bord }}>
-        <View style={{ width: pct(utilisateur), height: 6, borderRadius: 3, backgroundColor: COULEURS.accent }} />
-        <View
-          style={{ position: 'absolute', left: pct(compagnon), top: -4, width: 3, height: 14, marginLeft: -1, backgroundColor: COULEURS.texte }}
-        />
-      </View>
-      <Text style={s.petit}>Barre : toi · trait : {libelle}</Text>
-    </View>
-  );
-}
+const styles = (t: Theme) =>
+  StyleSheet.create({
+    large: { alignItems: 'center', gap: ESPACE.xl },
+    compacte: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.m },
+    phrase: { fontFamily: t.familles.titre },
+    phraseLarge: { fontSize: MESURES.phraseLarge, lineHeight: MESURES.phraseLargeInterligne },
+    phraseCompacte: { flex: 1, fontSize: MESURES.phraseCompacte, lineHeight: MESURES.phraseCompacteInterligne },
+    progression: { alignSelf: 'stretch' },
+  });
