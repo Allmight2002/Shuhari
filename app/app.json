@@ -60,6 +60,11 @@
     "backgroundColor": "#1f1424",
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "generationPlan": {
+        "url": "https://shuhari-plan.raymondpenlap.workers.dev"
+      }
     }
   }
 }
