@@ -445,3 +445,5 @@ Une ligne par lot fusionné, ajoutée **après** la fusion, dans un commit sépa
 | A2 | fusionné | `lot-2-a2-evaluations` | Comparaison finale à rendre accessible par A7 ; 5 choix à valider |
 | A6 | fusionné | `lot-2-a6-compagnon` | `etatCompagnon` et `FigureCompagnon` pour A5 ; « 0 séances » à accorder ; 6 choix à valider |
 | A9 | fusionné | `lot-2-a9-bloque` | Aucune écriture au journal ; décalage par défaut de 1 jour à revoir ; 8 choix à valider |
+| A5 | fusionné | `lot-2-a5-galaxie` | Disposition fixe, indépendante des dates ; habillage dans `HABILLAGE`, à revoir après le test Magicien d'Oz |
+| A7 | fusionné | `lot-2-a7-bilans` | Textes dans `TEXTES_BILAN` (rien dans `data/`) ; carte affichée 7 jours, sans marqueur « vu » ; 2 choix à valider |
