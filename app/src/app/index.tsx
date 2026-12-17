@@ -5,6 +5,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { type DateJour, jourDe } from '../../../src/index.js';
 import { ouvrir, traiterReponse } from '../actions';
 import { useOuvertureDepuisNotification } from '../ouvertureNotification';
+import { BandeauCompagnon } from '../composants/BandeauCompagnon';
 import { CarteAccueil } from '../composants/CarteAccueil';
 import { FeuilleAstre } from '../composants/FeuilleAstre';
 import { FeuilleDuJour } from '../composants/FeuilleDuJour';
@@ -84,10 +85,25 @@ export default function Accueil() {
   return (
     <Page
       sansDefilement
+      pied={
+        <BandeauCompagnon
+          texte={bulleCompagnon(vue.situation, geste)}
+          appel={ind.etiquette}
+          aSavoir={aSavoir.length > 0}
+          ouvrir={() => {
+            if (!zone) return;
+            setGeste(null);
+            setOuverte(zone);
+          }}
+          palier={carte.compagnon.palier}
+          registre={carte.compagnon.registre}
+          compagnon={carte.compagnon.compagnon}
+        />
+      }
       entete={
         <View style={st.entete}>
           <View style={st.compteur}>
-            <Progression valeur={c.valeur} max={c.max} legende={c.legende} />
+            <Progression valeur={c.valeur} max={c.max} legende={c.legende} legendeDessus />
           </View>
           <BoutonRond icone="menu" libelle="Menu" onPress={() => router.push('/menu')} />
         </View>
@@ -102,9 +118,6 @@ export default function Accueil() {
           setOuverte(s);
         }}
         pulse={ind.pulse}
-        etiquette={ind.etiquette}
-        bulle={bulleCompagnon(vue.situation, geste)}
-        aSavoir={aSavoir.length > 0}
       />
 
       <FeuilleDuJour

@@ -145,17 +145,23 @@ export function legendeCarte(sobre: boolean, nom: string = compagnonParDefaut().
 export function habillageCarte(c: Couleurs) {
   return {
     planete: {
-      rayon: 13,
+      /** Petites : une étape. Les soleils (compétences) sont plus de deux fois plus gros. */
+      rayon: 10,
       trait: MESURES.traitFort,
       remplissage: { a_venir: c.surface, en_cours: c.surfaceAlt, acquise: c.accent } satisfies Record<EtatAstre, string>,
       contour: { a_venir: c.bord, en_cours: c.accent, acquise: c.accent } satisfies Record<EtatAstre, string>,
     },
     soleil: {
-      rayon: 20,
-      rayonObjectif: 26,
+      rayon: 24,
+      rayonObjectif: 30,
       trait: MESURES.traitFort,
       remplissage: { a_venir: c.surface, en_cours: c.surfaceAlt, acquise: c.lueur } satisfies Record<EtatAstre, string>,
-      contour: { a_venir: c.bord, en_cours: c.bord, acquise: c.lueur } satisfies Record<EtatAstre, string>,
+      /** Contour toujours `lueur` : la couleur chaude n'appartient qu'aux soleils (retour du 17 décembre 2026). */
+      contour: { a_venir: c.lueur, en_cours: c.lueur, acquise: c.lueur } satisfies Record<EtatAstre, string>,
+      /** Les rayons du soleil, tout autour : ce qui le distingue d'une planète au premier coup d'œil. */
+      rayons: { nombre: 12, de: 4, a: 10, trait: MESURES.traitFort, couleur: c.lueur, opaciteAVenir: 0.5 },
+      /** Nom de la compétence écrit à côté du soleil, sur deux lignes au plus. */
+      libelle: { jeton: 'texte' as const, ecart: 6, largeurMax: 128, hauteur: 44, taille: 13, interligne: 17 },
       /** Halo d'un soleil allumé : « il brille ». */
       halo: { couleur: c.lueur, opacite: OPACITES.halo, ecart: 12 },
       /** Le dernier soleil, l'objectif, a un contour en pointillés `lueur` quel que soit son état. */
