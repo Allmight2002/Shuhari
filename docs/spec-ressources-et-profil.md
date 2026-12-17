@@ -395,3 +395,23 @@ après le lot N si celui-ci est fusionné d'abord, pour reprendre sa clé `shuha
 | R-D8 | Le compagnon avec deux parcours | **Un seul compagnon**, dont le palier suit le parcours affiché |
 | R-D9 | Ce que l'historique envoie à l'IA | **Objectif, compétences et notions validées ou non, niveau déclaré, rythme demandé et tenu**, 3 parcours au plus, visible et décochable avant l'envoi ; jamais les notes, l'humeur ni le prénom |
 | R-D10 | Contact dans l'en-tête Open Library | **Sans contact** (1 requête par seconde suffit pour 12 lectures) ; avec une adresse de contact que vous choisiriez, 3 par seconde |
+
+## 10. Ce qui a été codé autrement (lot R, décembre 2026)
+
+Décisions R-D1 à R-D10 validées telles que recommandées. Écarts avec le texte ci-dessus :
+
+1. **Liste du plan d'exemple** : un fichier `data/lectures-python-fr.json`, vérifié par
+   `outils/lectures/verifier.ts` (workflow `lectures.yml`), plutôt qu'une liste dans
+   `moteur.ts`. Deux titres proposés (Swinnen, Briggs) ont été écartés : Open Library ne
+   les confirmait pas avec l'auteur attendu. Dix lectures sont gardées.
+2. **File de notifications** : une clé par parcours (`shuhari.p.<id>.file`), pas une clé
+   commune ; la notification unique des jours à deux séances est calculée à la
+   programmation (`logique/deuxParcours.ts`).
+3. **Rappels du lot N** (questions, mot du jour, « Le saviez-vous ? ») : calculés pour le
+   parcours affiché seulement ; ils n'alternent pas entre les deux parcours.
+4. **Parcours terminé** : sans parcours en cours, la carte garde le dernier parcours
+   terminé (son bilan reste visible). Après un arrêt, l'accueil mène à « Mes parcours ».
+5. **Sauvegarde** : un fichier de version 2 remplace tous les parcours et l'historique ;
+   un fichier plus ancien ne remplace que le parcours affiché, comme avant. La sauvegarde
+   ne s'exporte que s'il y a un parcours affiché.
+6. **Bilan d'un parcours passé** : en lecture seule (`/bilan?id=…`), sans l'évaluation finale.
