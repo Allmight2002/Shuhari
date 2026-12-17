@@ -2,9 +2,10 @@ import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, G, Line } from 'react-native-svg';
 import { type HabillageCarte, habillageCarte } from '../logique/carteEtBilans';
-import { type Galaxie as Carte, type Selection, libelleAstre } from '../logique/galaxie';
+import { type Galaxie as Carte, type Selection, libelleAstre, libellesSoleils } from '../logique/galaxie';
 import { useTheme } from '../theme';
 import { FigureCompagnon } from './Compagnon';
+import { Texte } from './ui';
 
 /**
  * Dessin de la carte du parcours, vue « galaxie » (lots A5 et V4d). Le dessin est en
@@ -82,6 +83,24 @@ export function Galaxie({
               {s.etat === 'acquise' && (
                 <Circle cx={s.x} cy={s.y} r={r + H.soleil.halo.ecart} fill={H.soleil.halo.couleur} opacity={H.soleil.halo.opacite} />
               )}
+              {Array.from({ length: H.soleil.rayons.nombre }, (_, k) => {
+                const angle = (2 * Math.PI * k) / H.soleil.rayons.nombre;
+                const de = r + H.soleil.rayons.de;
+                const a = r + H.soleil.rayons.a;
+                return (
+                  <Line
+                    key={`r${k}`}
+                    x1={s.x + de * Math.cos(angle)}
+                    y1={s.y + de * Math.sin(angle)}
+                    x2={s.x + a * Math.cos(angle)}
+                    y2={s.y + a * Math.sin(angle)}
+                    stroke={H.soleil.rayons.couleur}
+                    strokeWidth={H.soleil.rayons.trait}
+                    strokeLinecap="round"
+                    opacity={s.etat === 'a_venir' ? H.soleil.rayons.opaciteAVenir : 1}
+                  />
+                );
+              })}
               <Circle
                 cx={s.x}
                 cy={s.y}
@@ -157,6 +176,34 @@ export function Galaxie({
           taille={tailleCompagnon}
         />
       </View>
+
+      {libellesSoleils(carte, H.soleil).map((l) => (
+        <View
+          key={`ls${l.index}`}
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: l.x * echelle,
+            top: l.y * echelle,
+            width: l.l * echelle,
+            height: l.h * echelle,
+            justifyContent: 'center',
+          }}
+        >
+          <Texte
+            variante="secondaire"
+            couleur={H.soleil.libelle.jeton}
+            numberOfLines={2}
+            style={{
+              textAlign: l.cote === 'gauche' ? 'right' : 'left',
+              fontSize: H.soleil.libelle.taille,
+              lineHeight: H.soleil.libelle.interligne,
+            }}
+          >
+            {l.titre}
+          </Texte>
+        </View>
+      ))}
 
       {carte.soleils.map((s) => (
         <Pressable

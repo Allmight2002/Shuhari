@@ -74,7 +74,10 @@ describe("V4d-2 · habillage de la carte par jetons (section 10.2)", () => {
     expect(h.soleil.remplissage.acquise).toBe(c.lueur);
     expect(h.soleil.halo).toMatchObject({ couleur: c.lueur, opacite: 0.22 });
     expect(h.soleil.remplissage.a_venir).toBe(c.surface);
-    expect(h.soleil.contour.a_venir).toBe(c.bord);
+    // Contour et rayons chauds sur tous les soleils : on les distingue des planètes d'un coup d'œil.
+    expect(h.soleil.contour).toEqual({ acquise: c.lueur, en_cours: c.lueur, a_venir: c.lueur });
+    expect(h.soleil.rayons.couleur).toBe(c.lueur);
+    expect(h.soleil.rayon).toBeGreaterThanOrEqual(2 * h.planete.rayon);
     expect(h.soleil.objectif.contour).toBe(c.lueur);
     expect(h.soleil.objectif.pointilles).toBeTruthy();
     expect(h.route).toMatchObject({ parcourue: c.accent, aVenir: c.bord });
