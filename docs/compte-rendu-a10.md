@@ -135,3 +135,9 @@ Chacun peut devenir un lot.
 - [ ] Les textes s'affichent sans coupure sur un petit écran, et le lecteur d'écran
       (TalkBack) lit les boutons.
 - [ ] Après un redémarrage du téléphone, les notifications reviennent.
+
+## Suivi des écarts (mis à jour le 17 décembre 2026)
+
+- Écarts 1 et 2 : réglés par le lot C (PR 12), la notification de révision pose la première
+  notion à boutons et rappelle les notions dues.
+- Écarts 3 à 5 : ouverts (voir `feuille-de-route.md`, décisions ouvertes).

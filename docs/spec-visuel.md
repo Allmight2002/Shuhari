@@ -7,6 +7,10 @@
   planche éditable pour le propriétaire du projet :
   [Shuhari — pistes d'identité visuelle](https://claude.ai/artifact/DeUom2DrPE5S2F1uxSXjRC)
 - Découpage en lots et prompts : section 14 de ce document
+- Statut : **réalisée** (V1 à V6 fusionnés le 17 décembre 2026, [`compte-rendu-v6.md`](compte-rendu-v6.md)).
+  Depuis : « Je bloque » partout (lot C), étapes « Ton parcours » (P1) et « Ton compagnon »
+  (U2) à l'installation, « Changer de parcours » dans « Plus » (P1), choix du compagnon dans
+  les réglages (U2). Les sections 8 et 10 ci-dessous en tiennent compte.
 
 Ce document décrit **l'apparence et l'organisation des écrans**. Il ne change ni le moteur
 (`src/`), ni les données (`data/`), ni les règles du parcours. Chaque comportement existant
@@ -238,9 +242,10 @@ Onglets (BarreOnglets)
 Écrans empilés, avec Entete et retour
 ├── Réglages               (depuis le bouton rond d'Aujourd'hui)
 │   ├── Sauvegarde
-│   └── Je suis bloqué     (aussi depuis la carte de séance)
+│   ├── Je bloque          (aussi depuis la carte de séance)
+│   └── Changer de parcours
 ├── Épreuve, Évaluation, Révision, Revoir le plan
-└── Installation           (sans onglets ni retour)
+└── Installation           (sans onglets ni retour ; Ton parcours, Bienvenue, Ton compagnon, Ton, Moments)
 ```
 
 - Groupe `expo-router` `(onglets)` avec `Tabs` et une barre dessinée par `BarreOnglets`
@@ -249,7 +254,8 @@ Onglets (BarreOnglets)
   lots A3 (ouverture de `/revision`) et A4 (`/replanifier?option=…`).
 - L'en-tête natif de `Stack` est masqué partout ; chaque écran empilé affiche `Entete`.
 - Le registre `MENU` (lot A0) ne s'affiche plus sur Aujourd'hui. Ses entrées non couvertes
-  par les onglets (Sauvegarde, Je suis bloqué) s'affichent dans Réglages, section « Plus ».
+  par les onglets (Sauvegarde, Je bloque, Changer de parcours) s'affichent dans Réglages,
+  section « Plus ».
 - La liste « Prochains messages » quitte Aujourd'hui pour Réglages, section « Messages »,
   repliée par défaut.
 
@@ -364,7 +370,7 @@ pastille possible plus tard ; aucune pour l'instant.
 - `Compteur` sous les options, pour l'option sélectionnée seulement.
 - `BoutonPrincipal` « Appliquer » en bas, `LienAction` « Plus tard » en `texteDoux` dessous.
 
-### 10.7 Je suis bloqué
+### 10.7 Je bloque
 
 - `Entete` « Je bloque ». Trois sections, chacune un surtitre et des `CarteOption` :
   « Revoir » (ressource de la séance), « Essayer autre chose » (jusqu'à 3 ressources),
@@ -387,9 +393,11 @@ La motivation reste facultative, à l'étape 2, repliée derrière « Ajouter un
 Lien discret « Restaurer une sauvegarde » à l'étape 1 si le choix A8 n° 1 est validé
 (document des choix à valider) ; sinon, rien.
 
-Avec les lots P et U, l'étape 1 commence par le choix du parcours (P1 : exemple Python ou
-« Ouvrir mon plan ») et une étape « Ton compagnon » (U2 : Mira, Rigel ou un simple cercle)
-s'insère entre Bienvenue et Ton. Voir [`spec-plan-importe.md`](spec-plan-importe.md) et
+**Dans `main` (lots C, P1 et U2)**, l'installation compte cinq étapes : « Ton parcours »
+(« Ouvrir mon plan » avec son aperçu, « Essayer le parcours d'exemple », et le lien « J'ai
+déjà une sauvegarde »), « Bienvenue », « Ton compagnon » (Mira, Rigel ou un simple cercle,
+et son nom), « Ton » (sans le choix personnage ou sobre, passé à l'étape précédente) et
+« Moments ». Voir [`spec-plan-importe.md`](spec-plan-importe.md) et
 [`spec-univers.md`](spec-univers.md).
 
 ### 10.9 Réglages et Sauvegarde
@@ -397,10 +405,10 @@ s'insère entre Bienvenue et Ton. Voir [`spec-plan-importe.md`](spec-plan-import
 Réglages : `Entete` « Réglages », sections séparées par un surtitre :
 
 1. **Apparence** : trois `CarteOption` de jeu de couleurs, chacune avec deux pastilles de couleur.
-2. **Compagnon** : ton, registre, motivation.
+2. **Compagnon** : ton, Mira, Rigel ou un simple cercle et son nom (lot U2), motivation.
 3. **Messages** : plage horaire ; « Messages à venir » repliable.
 4. **Autorisations** : le composant actuel, restylé.
-5. **Plus** : entrées du registre `MENU` hors onglets (Sauvegarde, Je bloque).
+5. **Plus** : entrées du registre `MENU` hors onglets (Sauvegarde, Je bloque, Changer de parcours).
 6. **Recommencer le parcours** : `BoutonSecondaire` en bas, confirmation inchangée.
 
 Sauvegarde : `Entete` « Sauvegarde », deux `CarteOption` (« Exporter », « Importer ») avec

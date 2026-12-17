@@ -111,3 +111,10 @@ fois de plus en Aube avec la taille de police du téléphone au maximum.
 - [ ] Chaque écran empilé a son en-tête avec retour ; le retour Android fonctionne aussi.
 - [ ] Aucun texte coupé ni chevauché avec la police au maximum.
 - [ ] Aucun texte difficile à lire (contraste) dans aucun des trois thèmes.
+
+## Suivi des écarts (mis à jour le 17 décembre 2026)
+
+- Écart 1 : réglé par le lot C (PR 12), « Je bloque » partout.
+- Écart 2 : réglé, « Carte » est le choix du propriétaire et `spec-visuel.md` le dit.
+- Écart 3 : réglé par le lot C, `EtatVide` est devenu un réglage de `BlocCompagnon`.
+- Écarts 4 et 5 : ouverts (voir `feuille-de-route.md`, décisions ouvertes).
