@@ -9,6 +9,7 @@ import {
   compterQuestionsEnBoutons,
   dejaRevisee,
   habillerRevision,
+  idCategorieQuestion,
   ouvreRevision,
   questionDeRevision,
   questionsDuPlan,
@@ -26,6 +27,7 @@ import {
   categorieDeReponse,
   erreursRegistre,
   habillage,
+  registre,
 } from "../app/src/reponses";
 import {
   type Instant,
@@ -98,13 +100,16 @@ describe("RV1 · questions dont les choix tiennent en boutons", () => {
   it("le registre déclare la catégorie générique, puis une catégorie par question éligible, toutes valides", () => {
     expect(erreursRegistre()).toEqual([]);
     expect(CATEGORIES_REVISION).toHaveLength(42);
-    expect(REPONSES.filter((c) => c.id.startsWith("revision"))).toHaveLength(42);
+    // Lot P1 : REPONSES ne garde que les catégories fixes ; celles des questions dépendent du plan.
+    expect(REPONSES.filter((c) => c.id.startsWith("revision"))).toHaveLength(1);
+    expect(registre(PLAN).filter((c) => c.id.startsWith("revision"))).toHaveLength(42);
+    expect(erreursRegistre(registre(PLAN))).toEqual([]);
     const generique = categorie("revision")!;
     expect(generique.cles).toEqual(["revision"]);
     expect(generique.boutons).toEqual([{ id: "ouvrir", titre: "Réviser", ouvreApplication: true }]);
     const qs = questionsDuPlan(PLAN);
     for (const c of CATEGORIES_REVISION.slice(1)) {
-      const q = qs[Number(c.id.slice("revision_".length))]!;
+      const q = qs.find((x) => idCategorieQuestion(x) === c.id)!;
       expect(c.cles).toEqual([]);
       expect(c.boutons.map((b) => b.titre)).toEqual(q.choix);
       expect(c.boutons.every((b) => !b.ouvreApplication && !b.saisie)).toBe(true);
@@ -148,11 +153,11 @@ describe("RV3 · notification de révision", () => {
     // Toutes dues le même jour : la première par nom, « division entière ».
     const q = questionDeRevision(p.suivi, "division entière")!;
     expect(tientEnBoutons(q)).toBe(true);
-    expect(h.categorie).toMatch(/^revision_\d+$/);
+    expect(h.categorie).toMatch(/^revision_[0-9a-z]+$/);
     // Lot C : une dernière ligne rappelle les autres notions dues (écart A10 n° 1).
     expect(h.texte).toBe(`révision due.\n${q.question}\nEncore 3 notions à revoir dans l’application.`);
     expect(h.donnees).toEqual({ notion: "division entière", question: q.question });
-    expect(categorie(h.categorie)!.boutons.map((b) => b.titre)).toEqual(q.choix);
+    expect(categorie(h.categorie, p.suivi.plan)!.boutons.map((b) => b.titre)).toEqual(q.choix);
   });
 
   it("la file réelle du parcours contient une révision, habillée avec des boutons", () => {

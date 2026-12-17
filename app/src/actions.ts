@@ -3,6 +3,7 @@ import { jourDe } from '../../src/index.js';
 import { maintenant } from './horloge';
 import { confirmer, programmer } from './notifications';
 import { type Parcours, type Transformation, actualiser, appliquer, avancer } from './parcours';
+import { ACTION_TOUCHER, confirmationQuestionInconnue } from './logique/revision';
 import { aiguiller, categorieDeReponse, categoriePourAction } from './reponses';
 import { ecrire, enSerie, lire, marquerRepondue } from './stockage';
 
@@ -66,12 +67,19 @@ export async function traiterReponse(r: Notifications.NotificationResponse): Pro
   const contenu = r.notification.request.content;
   const donnees = contenu.data ?? {};
   const categorie = categorieDeReponse(donnees, contenu.categoryIdentifier ?? null);
-  // Catégorie inconnue ou bouton qu'elle ne déclare pas (ex. : toucher la notification elle-même) : rien.
-  if (!categoriePourAction(categorie, r.actionIdentifier)) return;
+  // Toucher la notification elle-même ouvre l'application : aucune réponse à noter.
+  if (r.actionIdentifier === ACTION_TOUCHER) return;
   await enSerie(async () => {
     const l = await lire();
     const identifiant = r.notification.request.identifier;
     if (l.etat !== 'ok') return;
+    // Les catégories des questions viennent du plan du parcours enregistré (lot P1).
+    if (!categoriePourAction(categorie, r.actionIdentifier, l.parcours.suivi.plan)) {
+      // Question d'un ancien plan : rien n'est noté, la confirmation invite à ouvrir l'application.
+      const texte = confirmationQuestionInconnue(categorie);
+      if (texte && (await marquerRepondue(identifiant))) await confirmer(identifiant, texte);
+      return;
+    }
     // Une même réponse peut arriver deux fois (tâche et écran) : une notification ne prend qu'une réponse.
     if (!(await marquerRepondue(identifiant))) return;
     const quand = maintenant();

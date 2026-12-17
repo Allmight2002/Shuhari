@@ -330,6 +330,6 @@ describe("AJ9 · navigation", () => {
   });
 
   it("section « Plus » : les entrées du menu hors onglets", () => {
-    expect(entreesPlus(MENU).map((e) => e.route)).toEqual(["/sauvegarde", "/bloque"]);
+    expect(entreesPlus(MENU).map((e) => e.route)).toEqual(["/sauvegarde", "/bloque", "/changer-parcours"]);
   });
 });

@@ -19,4 +19,5 @@ export const MENU: readonly EntreeMenu[] = [
   { libelle: 'Je bloque', route: '/bloque' },
   { libelle: 'Carte', route: '/galaxie' },
   { libelle: 'Bilans', route: '/bilan' },
+  { libelle: 'Changer de parcours', route: '/changer-parcours' },
 ];

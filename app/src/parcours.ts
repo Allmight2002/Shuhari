@@ -1,9 +1,11 @@
 import {
   type DateJour,
+  type EntreeCatalogue,
   type ErreurAction,
   type Etat,
   type Instant,
   type NotificationProgrammee,
+  type Plan,
   type Reglages,
   type Resultat,
   type Situation,
@@ -19,7 +21,7 @@ import {
   noterNotificationsPassees,
   pluriel,
 } from '../../src/index.js';
-import { CATALOGUE, DEPART_DU_PLAN, PLAN, TEXTES } from './moteur';
+import { CATALOGUE_EXEMPLE, DEPART_EXEMPLE, PLAN_EXEMPLE, TEXTES } from './moteur';
 
 /**
  * Logique de l'application, sans React Native : elle se teste avec le moteur.
@@ -31,7 +33,28 @@ export interface Parcours {
   reglages: Reglages;
   /** Notifications programmées sur le téléphone lors du dernier calcul. */
   file: NotificationProgrammee[];
+  /**
+   * Catalogue des ressources du parcours (lot P1) : celui du plan importé. Absent : le
+   * catalogue du parcours d'exemple (parcours du lot 2, parcours d'exemple).
+   */
+  catalogue?: EntreeCatalogue[];
 }
+
+/** Catalogue actif du parcours : le sien, sinon celui du parcours d'exemple. */
+export function catalogueDe(p: Pick<Parcours, 'catalogue'>): EntreeCatalogue[] {
+  return p.catalogue ?? CATALOGUE_EXEMPLE;
+}
+
+/** Ce qu'il faut pour démarrer un parcours : un plan, le jour pour lequel ses dates sont écrites, son catalogue. */
+export interface SourcePlan {
+  plan: Plan;
+  depart: DateJour;
+  /** Absent : parcours d'exemple, avec son catalogue intégré. */
+  catalogue?: EntreeCatalogue[];
+}
+
+/** Le parcours d'exemple (plan Python du lot 2). */
+export const SOURCE_EXEMPLE: SourcePlan = { plan: PLAN_EXEMPLE, depart: DEPART_EXEMPLE };
 
 export const REGLAGES_PAR_DEFAUT: Reglages = {
   ton: 'encourageant',
@@ -52,14 +75,24 @@ export function erreursReglages(r: Reglages): string[] {
   return erreurs;
 }
 
-/** Démarre le parcours aujourd'hui : le plan Python est daté à partir d'aujourd'hui. */
-export function nouveauParcours(reglages: Reglages, aujourdhui: DateJour): Resultat<Parcours, string> {
+/**
+ * Démarre le parcours aujourd'hui : les dates du plan sont décalées pour que son jour de
+ * départ devienne aujourd'hui. Sans source, le parcours d'exemple.
+ */
+export function nouveauParcours(
+  reglages: Reglages,
+  aujourdhui: DateJour,
+  source: SourcePlan = SOURCE_EXEMPLE,
+): Resultat<Parcours, string> {
   const erreurs = erreursReglages(reglages);
   if (erreurs.length > 0) return { ok: false, erreur: erreurs.join(' ') };
-  const plan = decalerPlan(PLAN, ecartJours(DEPART_DU_PLAN, aujourdhui));
+  const plan = decalerPlan(source.plan, ecartJours(source.depart, aujourdhui));
   const suivi = demarrerSuivi(plan, aujourdhui);
   if (!suivi.ok) return { ok: false, erreur: 'Le plan n’a pas pu être daté.' };
-  return { ok: true, valeur: { suivi: suivi.valeur, reglages, file: [] } };
+  return {
+    ok: true,
+    valeur: { suivi: suivi.valeur, reglages, file: [], ...(source.catalogue ? { catalogue: source.catalogue } : {}) },
+  };
 }
 
 /**
@@ -158,7 +191,7 @@ export function vueDuJour(p: Parcours, aujourdhui: DateJour): VueDuJour {
   const courante = etat.etapeCourante;
   const indexSeance = etat.seancesUtilisateur - (courante?.debut ?? 0);
   const seance = courante && etat.seancesUtilisateur < courante.fin ? courante.etape.seances[indexSeance] : undefined;
-  const ressource = seance ? CATALOGUE.find((c) => c.id === seance.ressource) : undefined;
+  const ressource = seance ? catalogueDe(p).find((c) => c.id === seance.ressource) : undefined;
   const competence = courante ? p.suivi.plan.competences[courante.competence] : undefined;
   return {
     etat,

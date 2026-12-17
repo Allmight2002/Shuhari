@@ -6,7 +6,7 @@ import {
   indexerEtapes,
   jourDe,
 } from '../../../src/index.js';
-import { CATALOGUE } from '../moteur';
+import { CATALOGUE_EXEMPLE } from '../moteur';
 import { apercu, optionsProposees, routeReplanifier } from './replanification';
 
 /**
@@ -120,7 +120,7 @@ function renvois(suivi: Suivi, quand: Instant): RenvoiReplanification[] {
 }
 
 /** Contenu de l'écran « Je suis bloqué » à l'instant `quand`. */
-export function recours(suivi: Suivi, quand: Instant, catalogue: readonly EntreeCatalogue[] = CATALOGUE): Recours {
+export function recours(suivi: Suivi, quand: Instant, catalogue: readonly EntreeCatalogue[] = CATALOGUE_EXEMPLE): Recours {
   const etat = calculerEtat(suivi, jourDe(quand));
   const courante = etat.etapeCourante;
   if (etat.termine || !courante) {

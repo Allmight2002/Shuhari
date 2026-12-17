@@ -7,7 +7,7 @@ import { CarteOption, Chargement, Entete, Icone, Page, Texte } from '../composan
 import { maintenant } from '../horloge';
 import { type RessourceProposee, recours } from '../logique/bloque';
 import { SECTIONS_BLOQUE, effetRenvoi, ligneRessource } from '../logique/revoirLePlan';
-import type { Parcours } from '../parcours';
+import { type Parcours, catalogueDe } from '../parcours';
 import { ESPACE, MESURES, type Theme, useStyles, useTheme } from '../theme';
 
 /**
@@ -41,7 +41,7 @@ export default function Bloque() {
   }
 
   const quand = maintenant();
-  const r = recours(parcours.suivi, quand);
+  const r = recours(parcours.suivi, quand, catalogueDe(parcours));
 
   if (r.moment === 'termine') {
     return (
