@@ -9,12 +9,30 @@ Date : 17 décembre 2026. Base : `main` après la vague 3 (lots A5 et A7 fusionn
 | `npm run verifier` à la racine | Types verts ; 29 fichiers, 474 tests verts (dont les 13 du parcours complet ci-dessous) |
 | `npx tsc --noEmit` dans `app/` | Vert |
 | Bundle Android (`npx expo export:embed --platform android --dev false`) | Construit, 1407 modules |
-| APK de release | Voir « APK » plus bas |
+| APK de release | Construit sur GitHub Actions (`.github/workflows/apk.yml`), publié en pré-version `apk-4a55d92` |
 | Test sur téléphone | **Non fait** : il revient à l'utilisateur (liste de contrôle en fin de document) |
 
 Environnement : Node 24 ; dépendances de `app/` installées avec `npm ci --legacy-peer-deps`
 (un `npm ci` simple échoue sur un conflit de pairs entre `react` 19.3.0 et `react-dom`
 19.3.1), sans modifier `package.json` ni les fichiers de verrouillage.
+
+## APK
+
+Le SDK Android ne se télécharge pas depuis l'environnement de l'agent (site de Google
+refusé). L'APK est donc construit par GitHub Actions, sur le runner Ubuntu qui a le SDK :
+`npm run verifier`, `tsc` d'`app/`, `expo prebuild --platform android`, puis
+`./gradlew assembleRelease` (Java 17, arm64-v8a seulement). Le workflow se lance à chaque
+push sur `lot-2-a10-integration`, ou à la main (workflow_dispatch), et publie l'APK dans
+une pré-version du dépôt.
+
+- Pré-version : `apk-4a55d92`, fichier `shuhari-4a55d92.apk`, 28,2 Mo.
+- SHA-256 : `59ffc8bb2e0180bf902150577f1ba4802d1ca0a2fb6f07b84bc4fd07b07d75fa`.
+- Contenu vérifié : bloc de signature APK présent, bibliothèques arm64-v8a, bundle
+  JavaScript embarqué.
+- Signé avec la clé de débogage du gabarit Expo : l'APK s'installe pour les tests ; une
+  publication sur le Play Store demandera une clé de release (futur lot).
+- Premier essai sur GitHub : échec transitoire de résolution du plugin Gradle
+  `foojay-resolver-convention` ; la relance a réussi sans changement.
 
 ## Parcours complet sur la logique pure
 
@@ -64,7 +82,10 @@ Chacun peut devenir un lot.
    premiers jours, la carte « Retard » annonce une arrivée le 13 octobre 2027 au lieu du
    30 mars : le chiffre est exact au sens de la règle E5, mais très alarmant pour un
    utilisateur qui vient de faire une pause.
-4. **Dépendances de `app/`** : `npm ci` échoue sans `--legacy-peer-deps` (react 19.3.0 et
+4. **Thème système** : `expo prebuild` signale que `userInterfaceStyle` demande
+   `expo-system-ui`, absent des dépendances. Le thème sombre de l'application ne dépend
+   pas de ce réglage, mais la barre système peut rester claire. À vérifier sur le téléphone.
+5. **Dépendances de `app/`** : `npm ci` échoue sans `--legacy-peer-deps` (react 19.3.0 et
    react-dom 19.3.1 dans le fichier de verrouillage). À aligner dans un lot qui a le droit
    de toucher `app/package.json`.
 
