@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 import { ESPACE, MESURES, type Theme, useStyles, useTheme } from '../theme';
 import { Icone, LienAction, Texte } from './ui';
 
@@ -48,22 +48,27 @@ export function Autorisations() {
         action="Autoriser"
         onPress={() => void Notifications.requestPermissionsAsync().then(lire)}
       />
-      <Ligne
-        titre="Heure exacte"
-        etat={exact}
-        action="Autoriser"
-        onPress={() => void Notifications.requestExactAlarmPermissionsAsync().then(lire).catch(lire)}
-      />
-      <Ligne
-        titre="Batterie sans restriction"
-        detail="Touche « Batterie », puis « Aucune restriction »."
-        action="Ouvrir"
-        icone
-        onPress={() => void Linking.openSettings()}
-      />
-      <Texte variante="secondaire">
-        Sur certains téléphones, désactive aussi la mise en pause des applications peu utilisées.
-      </Texte>
+      {/* Sur iPhone, l'heure exacte et la batterie ne se règlent pas : seule la première ligne compte. */}
+      {Platform.OS !== 'ios' && (
+        <>
+          <Ligne
+            titre="Heure exacte"
+            etat={exact}
+            action="Autoriser"
+            onPress={() => void Notifications.requestExactAlarmPermissionsAsync().then(lire).catch(lire)}
+          />
+          <Ligne
+            titre="Batterie sans restriction"
+            detail="Touche « Batterie », puis « Aucune restriction »."
+            action="Ouvrir"
+            icone
+            onPress={() => void Linking.openSettings()}
+          />
+          <Texte variante="secondaire">
+            Sur certains téléphones, désactive aussi la mise en pause des applications peu utilisées.
+          </Texte>
+        </>
+      )}
     </View>
   );
 }
