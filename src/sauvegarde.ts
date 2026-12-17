@@ -1,5 +1,6 @@
 import { type Instant, estDateValide, estHeureValide, estInstantValide, jourDe } from "./dates.js";
-import { indexerEtapes } from "./plan.js";
+import type { NotificationProgrammee } from "./notifications.js";
+import { type EtapeIndexee, indexerEtapes } from "./plan.js";
 import type { CleMessage, EntreeCatalogue, Evenement, Reglages, Resultat, Suivi } from "./types.js";
 import { validerPlanAvecCatalogue } from "./validation.js";
 
@@ -45,6 +46,24 @@ function estEntier(v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): v is
   return typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 }
 
+/**
+ * Relit une file de notifications gardée sur le téléphone : seules les entrées complètes
+ * (instant, clé de message connue, variante, texte) restent. Une valeur qui n'est pas une
+ * liste donne une file vide, recalculée à la prochaine ouverture. Une clé inconnue entrerait
+ * dans le journal (noterNotificationsPassees) et le rendrait illisible : elle est écartée.
+ */
+export function lireFileProgrammee(v: unknown): NotificationProgrammee[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter(
+    (n): n is NotificationProgrammee =>
+      estObjet(n) &&
+      estInstantValide(n["quand"]) &&
+      CLES_MESSAGE.includes(n["cle"] as CleMessage) &&
+      estEntier(n["variante"], 0) &&
+      typeof n["texte"] === "string",
+  );
+}
+
 export function exporterJournal(suivi: Suivi, reglages: Reglages, maintenant: Instant): string {
   return JSON.stringify(
     { format: FORMAT_SAUVEGARDE, version: VERSION_SAUVEGARDE, exporte_le: maintenant, suivi, reglages },
@@ -83,6 +102,33 @@ function erreurEvenement(e: unknown, nbEtapes: number, notions: ReadonlySet<stri
     default:
       return "type d'événement inconnu";
   }
+}
+
+/**
+ * Rejoue le journal avec les règles du moteur (déclarer une séance, passer une épreuve) :
+ * une épreuve porte sur l'étape en cours, toutes ses séances déclarées ; aucune séance tant
+ * que l'épreuve de l'étape attend ou une fois le parcours terminé. Un fichier modifié à la
+ * main ne peut donc pas valider plusieurs fois la même étape ni sauter des séances.
+ * Les replanifications ne changent que des dates : les bornes des étapes restent celles du plan.
+ */
+function erreursSequence(journal: readonly Evenement[], etapes: readonly EtapeIndexee[]): string[] {
+  const erreurs: string[] = [];
+  let seances = 0;
+  let jalons = 0;
+  journal.forEach((e, i) => {
+    const courante = etapes[jalons];
+    if (e.type === "seance") {
+      if (!courante) erreurs.push(`suivi.journal[${i}] : séance après la fin du parcours`);
+      else if (seances >= courante.fin) erreurs.push(`suivi.journal[${i}] : séance avant l'épreuve de l'étape ${jalons + 1}`);
+      seances += 1;
+    } else if (e.type === "epreuve") {
+      if (!courante) erreurs.push(`suivi.journal[${i}] : épreuve après la fin du parcours`);
+      else if (e.etape !== courante.index) erreurs.push(`suivi.journal[${i}] : épreuve de l'étape ${e.etape + 1} pendant l'étape ${jalons + 1}`);
+      else if (seances < courante.fin) erreurs.push(`suivi.journal[${i}] : épreuve avant la fin des séances de l'étape`);
+      else if (e.reussie) jalons += 1;
+    }
+  });
+  return erreurs;
 }
 
 function erreursReglages(r: unknown): string[] {
@@ -140,6 +186,7 @@ export function importerJournal(texte: string, catalogue: readonly EntreeCatalog
       if (quand < precedent) erreurs.push(`${chemin} : hors de l'ordre chronologique`);
       precedent = quand;
     });
+    if (erreurs.length === 0) erreurs.push(...erreursSequence(journal as Evenement[], etapes));
   }
   erreurs.push(...erreursReglages(donnees["reglages"]));
 

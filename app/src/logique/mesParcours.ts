@@ -62,6 +62,8 @@ export const EN_COURS_MAX = 2;
 export const INDEX_VIDE: IndexParcours = { parcours: [], affiche: null };
 
 const RE_ID = /^p\d{8}[a-z]+$/;
+/** Un identifiant de parcours bien formé (« p » + date + lettres). */
+export const estIdParcours = (id: string): boolean => RE_ID.test(id);
 const ETATS: readonly EtatParcours[] = ['en_cours', 'termine', 'arrete'];
 const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 

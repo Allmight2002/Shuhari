@@ -37,6 +37,7 @@ vi.mock("../app/node_modules/@react-native-async-storage/async-storage", () => (
     setItem: async (k: string, v: string) => void magasin.set(k, v),
     multiSet: async (l: [string, string][]) => l.forEach(([k, v]) => magasin.set(k, v)),
     multiRemove: async (l: string[]) => l.forEach((k) => magasin.delete(k)),
+    getAllKeys: async () => [...magasin.keys()],
   },
 }));
 const programmees: { identifier: string; content: { title: string; data: Record<string, unknown> } }[] = [];

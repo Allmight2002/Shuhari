@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { exporterJournal, importerJournal, jourDe, type NotificationProgrammee } from '../../src/index.js';
+import { calculerEtat, exporterJournal, importerJournal, jourDe, lireFileProgrammee, type NotificationProgrammee } from '../../src/index.js';
 import { lireLectures } from '../../ia/lectures.js';
 import { maintenant } from './horloge';
 import { ajouterRepondue } from './logique/repondues';
@@ -13,10 +13,12 @@ import {
   type EntreeParcours,
   type InfosEntree,
   type IndexParcours,
+  EN_COURS_MAX,
   INDEX_VIDE,
   ajouter,
   enCours as parcoursEnCours,
   entree,
+  estIdParcours,
   infosPropres,
   lireIndex,
   normaliser,
@@ -83,10 +85,63 @@ async function migrer(): Promise<IndexParcours> {
   return index;
 }
 
-/** L'index des parcours ; migre l'ancien parcours unique au premier appel. */
+/**
+ * Reconstruit l'index à partir des parcours encore présents (« shuhari.p.<id>.journal »), quand
+ * l'index est illisible ou absent alors que des parcours existent. Sans cela, le téléphone
+ * s'afficherait comme une installation neuve alors que les journaux sont toujours là.
+ * Un parcours terminé reste terminé ; au-delà de deux parcours en cours, les plus anciens
+ * passent « arrêtés » (leur journal est gardé). Un journal illisible est laissé tel quel, hors
+ * de l'index. Renvoie null s'il n'y a aucun parcours à retrouver.
+ */
+async function reconstruireIndex(): Promise<IndexParcours | null> {
+  const cles = await AsyncStorage.getAllKeys();
+  const ids = cles.flatMap((c) => {
+    const m = /^shuhari\.p\.(.+)\.journal$/.exec(c);
+    return m && estIdParcours(m[1]!) ? [m[1]!] : [];
+  });
+  if (ids.length === 0) return null;
+  const aujourdhui = jourDe(maintenant());
+  const entrees: EntreeParcours[] = [];
+  for (const id of ids.sort()) {
+    const [journal, catalogueBrut] = await Promise.all([
+      AsyncStorage.getItem(cleParcours(id, 'journal')),
+      AsyncStorage.getItem(cleParcours(id, 'catalogue')),
+    ]);
+    const catalogue = lireCatalogueStocke(catalogueBrut);
+    if (!journal || !catalogue.ok) continue;
+    const r = importerJournal(journal, catalogueDe(catalogue.valeur ? { catalogue: catalogue.valeur } : {}));
+    if (!r.ok) continue;
+    const { suivi } = r.valeur;
+    const termine = calculerEtat(suivi, aujourdhui).termine;
+    const dernier = suivi.journal[suivi.journal.length - 1];
+    entrees.push({
+      id,
+      etat: termine ? 'termine' : 'en_cours',
+      objectif: suivi.plan.objectif,
+      debut: suivi.dateDebut,
+      fin: termine ? (dernier ? jourDe(dernier.quand) : aujourdhui) : null,
+    });
+  }
+  if (entrees.length === 0) return null;
+  const enCoursTrie = entrees.filter((e) => e.etat === 'en_cours').sort((a, b) => (a.debut < b.debut ? 1 : -1));
+  const arretes = new Set(enCoursTrie.slice(EN_COURS_MAX).map((e) => e.id));
+  const index = normaliser({
+    parcours: entrees.map((e) => (arretes.has(e.id) ? { ...e, etat: 'arrete' as const, fin: aujourdhui } : e)),
+    affiche: null,
+  });
+  await ecrireIndex(index);
+  console.warn(`Shuhari : index des parcours reconstruit (${index.parcours.length} parcours)`);
+  return index;
+}
+
+/**
+ * L'index des parcours ; migre l'ancien parcours unique au premier appel. Un index illisible
+ * ou absent est reconstruit à partir des parcours encore présents avant toute migration.
+ */
 export async function lireIndexStocke(): Promise<IndexParcours> {
   const index = lireIndex(await AsyncStorage.getItem(CLE_INDEX));
-  return index ?? migrer();
+  if (index) return index;
+  return (await reconstruireIndex()) ?? migrer();
 }
 
 async function ecrireIndex(index: IndexParcours): Promise<void> {
@@ -110,7 +165,8 @@ export async function lireParcours(id: string): Promise<Lecture> {
   if (!r.ok) return { etat: 'illisible', erreurs: r.erreur };
   let programmees: NotificationProgrammee[] = [];
   try {
-    programmees = file ? (JSON.parse(file) as NotificationProgrammee[]) : [];
+    // Lue champ par champ : un JSON valide qui n'est pas une file ferait planter l'ouverture.
+    programmees = file ? lireFileProgrammee(JSON.parse(file)) : [];
   } catch {
     programmees = [];
   }
@@ -235,14 +291,20 @@ export async function remplacerTout(
   historique: readonly ResumeParcours[],
 ): Promise<void> {
   const ancien = await lireIndexStocke();
-  await AsyncStorage.multiRemove(ancien.parcours.flatMap((e) => PARTIES.map((x) => cleParcours(e.id, x))));
   const index = normaliser({ parcours: liste.map((x) => x.entree), affiche });
+  // Tout est écrit d'un seul coup (parcours, index, historique) avant d'effacer quoi que ce
+  // soit : si l'écriture échoue, les anciens parcours et l'ancien index sont intacts.
   await AsyncStorage.multiSet([
     ...liste.flatMap((x) => paires(x.entree.id, x.parcours).slice(0, 4)),
     ...(liste[0] ? paires(liste[0].entree.id, liste[0].parcours).slice(4) : []),
     [CLE_INDEX, JSON.stringify(index)],
     [CLE_HISTORIQUE, JSON.stringify(historique)],
   ]);
+  // Puis seulement les parcours qui ne sont plus dans la sauvegarde (les autres viennent
+  // d'être réécrits, leurs quatre parties comprises).
+  const gardes = new Set(liste.map((x) => x.entree.id));
+  const partis = ancien.parcours.filter((e) => !gardes.has(e.id));
+  if (partis.length > 0) await AsyncStorage.multiRemove(partis.flatMap((e) => PARTIES.map((x) => cleParcours(e.id, x))));
 }
 
 export async function effacer(): Promise<void> {
