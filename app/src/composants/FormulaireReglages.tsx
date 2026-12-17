@@ -1,9 +1,18 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Reglages } from '../../../src/index.js';
-import { avecPlage, OPTIONS_REGISTRE, OPTIONS_TON, registreDe } from '../logique/reglages';
+import {
+  type CompagnonChoisi,
+  NOM_MAX,
+  appliquerChoix,
+  choixActuel,
+  erreurNom,
+  optionsCompagnon,
+} from '../compagnon-choisi';
+import { avecPlage, OPTIONS_TON } from '../logique/reglages';
 import { erreursReglages } from '../parcours';
 import { ESPACE, useStyles } from '../theme';
+import { FigureCompagnon } from './Compagnon';
 import { CarteOption, ChampTexte, LienAction, Texte } from './ui';
 
 /**
@@ -29,26 +38,6 @@ export function ChoixTon({ valeur, onChange }: Proprietes) {
           effet={o.effet}
           selectionne={valeur.ton === o.valeur}
           onPress={() => onChange({ ...valeur, ton: o.valeur })}
-        />
-      ))}
-    </View>
-  );
-}
-
-/** Registre du compagnon : deux CarteOption plus petites. */
-export function ChoixRegistre({ valeur, onChange }: Proprietes) {
-  const st = useStyles(styles);
-  const registre = registreDe(valeur);
-  return (
-    <View style={st.liste} accessibilityRole="radiogroup">
-      {OPTIONS_REGISTRE.map((o) => (
-        <CarteOption
-          key={o.valeur}
-          titre={o.titre}
-          effet={o.effet}
-          compacte
-          selectionne={registre === o.valeur}
-          onPress={() => onChange({ ...valeur, registre: o.valeur })}
         />
       ))}
     </View>
@@ -124,3 +113,65 @@ const styles = () =>
     ligne: { flexDirection: 'row', gap: ESPACE.s },
     moitie: { flex: 1 },
   });
+
+/** Taille de l'image d'un personnage dans sa carte de choix. */
+const FIGURE_CHOIX = 48;
+
+/**
+ * Le compagnon (lot U2, sections 6.1 et 6.2) : Mira, Rigel ou un simple cercle, puis son nom
+ * (masqué pour le cercle). Partagé par l'installation et la section « Compagnon » des réglages.
+ * `nom` est le texte du champ tel qu'il est tapé ; le nom retenu est calculé à l'enregistrement.
+ */
+export function ChoixCompagnon({
+  valeur,
+  compagnon,
+  nom,
+  onChange,
+  onNom,
+}: {
+  valeur: Reglages;
+  compagnon: CompagnonChoisi;
+  nom: string;
+  onChange: (r: Reglages, c: CompagnonChoisi) => void;
+  onNom: (texte: string) => void;
+}) {
+  const st = useStyles(styles);
+  const actuel = choixActuel(valeur.registre, compagnon);
+  return (
+    <View style={st.bloc}>
+      <View style={st.liste} accessibilityRole="radiogroup">
+        {optionsCompagnon().map((o) => (
+          <CarteOption
+            key={o.valeur}
+            titre={o.titre}
+            effet={o.effet}
+            selectionne={actuel === o.valeur}
+            onPress={() => {
+              const r = appliquerChoix(valeur, compagnon, o.valeur);
+              onChange(r.reglages, r.compagnon);
+            }}
+            apres={
+              <FigureCompagnon
+                palier={1}
+                registre={o.valeur === 'cercle' ? 'sobre' : 'personnage'}
+                compagnon={o.valeur === 'cercle' ? undefined : { personnage: o.valeur, nom: o.titre }}
+                taille={FIGURE_CHOIX}
+              />
+            }
+          />
+        ))}
+      </View>
+      {actuel !== 'cercle' && (
+        <ChampTexte
+          libelle="Son nom"
+          valeur={nom}
+          onChange={onNom}
+          erreur={erreurNom(nom) ?? undefined}
+          maxLength={NOM_MAX + 10}
+          autoCapitalize="words"
+          placeholder={compagnon.nom}
+        />
+      )}
+    </View>
+  );
+}

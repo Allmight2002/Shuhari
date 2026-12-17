@@ -21,6 +21,7 @@ import {
   noterNotificationsPassees,
   pluriel,
 } from '../../src/index.js';
+import { type CompagnonChoisi, compagnonDe } from './compagnon-choisi';
 import { CATALOGUE_EXEMPLE, DEPART_EXEMPLE, PLAN_EXEMPLE, TEXTES } from './moteur';
 
 /**
@@ -38,6 +39,11 @@ export interface Parcours {
    * catalogue du parcours d'exemple (parcours du lot 2, parcours d'exemple).
    */
   catalogue?: EntreeCatalogue[];
+  /**
+   * Compagnon choisi (lot U2) : personnage et nom, rangé sous « shuhari.compagnon ». Absent :
+   * Mira et son nom par défaut (voir compagnonDe).
+   */
+  compagnon?: CompagnonChoisi;
 }
 
 /** Catalogue actif du parcours : le sien, sinon celui du parcours d'exemple. */
@@ -167,7 +173,7 @@ export interface VueDuJour {
   peutAvancer: boolean;
 }
 
-function phraseSituation(s: Situation, etat: Etat): string {
+function phraseSituation(s: Situation, etat: Etat, nom: string): string {
   switch (s) {
     case 'termine':
       return 'Parcours terminé : tous les jalons sont validés.';
@@ -176,11 +182,11 @@ function phraseSituation(s: Situation, etat: Etat): string {
     case 'absence':
       return `Aucune activité depuis ${pluriel(etat.joursSansActivite, 'jour')}. Une séance suffit pour reprendre.`;
     case 'attend':
-      return `Ton soi idéal est au jalon et t’attend depuis ${pluriel(etat.joursAttenteCompagnon, 'jour')}.`;
+      return `${nom} est au jalon et t’attend depuis ${pluriel(etat.joursAttenteCompagnon, 'jour')}.`;
     case 'retard':
-      return `Ton soi idéal a ${pluriel(etat.ecart, 'séance')} d’avance sur toi.`;
+      return `${nom} a ${pluriel(etat.ecart, 'séance')} d’avance sur toi.`;
     case 'en_avance':
-      return `Tu as ${pluriel(-etat.ecart, 'séance')} d’avance sur ton soi idéal.`;
+      return `Tu as ${pluriel(-etat.ecart, 'séance')} d’avance sur ${nom}.`;
     case 'ensemble':
       return 'Vous avancez ensemble.';
   }
@@ -196,7 +202,7 @@ export function vueDuJour(p: Parcours, aujourdhui: DateJour): VueDuJour {
   return {
     etat,
     objectif: p.suivi.plan.objectif,
-    situation: phraseSituation(etat.situation, etat),
+    situation: phraseSituation(etat.situation, etat, compagnonDe(p).nom),
     etape:
       courante && competence
         ? { titre: courante.etape.titre, competence: competence.titre, numero: courante.index + 1, total: indexerTotalEtapes(p) }

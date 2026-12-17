@@ -98,7 +98,7 @@ export default function EcranCarte() {
 
       <FeuilleBas ouverte={legende} onFermer={() => setLegende(false)} titre="Lire la carte">
         <View style={st.bloc}>
-          {legendeCarte(carte.compagnon.registre === 'sobre').map((l) => (
+          {legendeCarte(carte.compagnon.registre === 'sobre', carte.compagnon.compagnon.nom).map((l) => (
             <Texte key={l}>{l}</Texte>
           ))}
         </View>

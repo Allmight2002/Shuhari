@@ -17,7 +17,9 @@ import {
 } from '../../../src/index.js';
 import { TEXTES } from '../moteur';
 import { jourEnClair } from '../horloge';
+import { type CompagnonChoisi, compagnonDe, compagnonParDefaut } from '../compagnon-choisi';
 import type { Parcours, VueDuJour } from '../parcours';
+import { descriptionAccessible, personnage } from '../univers';
 
 /**
  * Compagnon (lot A6), sans React Native. Le compagnon est le « soi idéal » :
@@ -67,6 +69,8 @@ export interface EtatCompagnon {
   etapeCompagnon: number | null;
   /** Le compagnon a fini les séances de l'étape en cours et attend au jalon. */
   auJalon: boolean;
+  /** Personnage et nom choisis (lot U2) ; sans effet en registre sobre. */
+  compagnon: CompagnonChoisi;
 }
 
 export function registreDe(p: Parcours): Registre {
@@ -105,7 +109,19 @@ export function etatCompagnonDepuis(p: Parcours, etat: Etat): EtatCompagnon {
     position: positionDe(etat.ecart),
     etapeCompagnon: etapeDuCompagnon(p.suivi.plan, etat),
     auJalon: etat.compagnonAuJalon,
+    compagnon: compagnonDe(p),
   };
+}
+
+/** Ce que disent les phrases quand le registre est sobre : personne n'est nommé. */
+export const SANS_NOM = 'Ton soi idéal';
+
+/**
+ * Le nom du compagnon dans les phrases à la troisième personne (lot U2, section 6.6) :
+ * « Mira t'attend au jalon ». Le registre sobre ne nomme personne : « Ton soi idéal » reste.
+ */
+export function nomCompagnon(p: Parcours): string {
+  return registreDe(p) === 'sobre' ? SANS_NOM : compagnonDe(p).nom;
 }
 
 /** État du compagnon un jour donné, pour l'afficher hors de l'écran Aujourd'hui. */
@@ -128,6 +144,8 @@ export interface Apparence {
   halo: boolean;
   /** Description pour l'accessibilité. */
   description: string;
+  /** Personnage dessiné (lot U2) ; absent pour le repère sobre. */
+  compagnon?: CompagnonChoisi;
 }
 
 const RAYONS: Record<Palier, number> = { 1: 18, 2: 21, 3: 24, 4: 27, 5: 30 };
@@ -137,7 +155,7 @@ const RAYONS: Record<Palier, number> = { 1: 18, 2: 21, 3: 24, 4: 27, 5: 30 };
  * chaque palier, un halo au palier 5. En registre sobre, un cercle fixe, sans
  * visage ni palier : la progression se lit dans les chiffres.
  */
-export function apparenceCompagnon(palier: Palier, registre: Registre): Apparence {
+export function apparenceCompagnon(palier: Palier, registre: Registre, compagnon: CompagnonChoisi = compagnonParDefaut()): Apparence {
   if (registre === 'sobre') {
     return { forme: 'repere', palier, rayon: 22, satellites: 0, halo: false, description: 'Repère du plan' };
   }
@@ -147,7 +165,9 @@ export function apparenceCompagnon(palier: Palier, registre: Registre): Apparenc
     rayon: RAYONS[palier],
     satellites: palier - 1,
     halo: palier === 5,
-    description: `Ton soi idéal, palier ${palier} sur 5`,
+    // Lot U2 : « Mira, apprentie mage des étoiles, palier 2 sur 5 : carnet d'étoiles ».
+    description: descriptionAccessible(personnage(compagnon.personnage), palier, compagnon.nom),
+    compagnon,
   };
 }
 
@@ -229,7 +249,7 @@ export function messageCompagnon(suivi: Suivi, reglages: Parcours['reglages'], e
 
 export interface VueCompagnon extends EtatCompagnon {
   apparence: Apparence;
-  /** Nom affiché : « Ton soi idéal » ou « Repère du plan ». */
+  /** Nom affiché : celui du compagnon (« Mira ») ou « Repère du plan ». */
   nom: string;
   /** Phrase de situation, neutre en registre sobre. */
   situation: string;
@@ -273,12 +293,12 @@ export function vueCompagnon(p: Parcours, vue: VueDuJour): VueCompagnon {
   const part = (n: number) => (etat.totalSeances > 0 ? Math.min(1, Math.max(0, n / etat.totalSeances)) : 0);
   const seances = sobre
     ? `Séances : ${etat.seancesUtilisateur} faites · ${etat.seancesCompagnon} prévues à ce jour · ${etat.totalSeances} au total`
-    : `Toi : ${etat.seancesUtilisateur} séances · ton soi idéal : ${etat.seancesCompagnon} · sur ${etat.totalSeances}`;
+    : `Toi : ${etat.seancesUtilisateur} séances · ${base.compagnon.nom} : ${etat.seancesCompagnon} · sur ${etat.totalSeances}`;
   const competences = `${etat.competencesAcquises} compétence${etat.competencesAcquises > 1 ? 's' : ''} acquise${etat.competencesAcquises > 1 ? 's' : ''} sur ${totalCompetences}`;
   return {
     ...base,
-    apparence: apparenceCompagnon(etat.palier, base.registre),
-    nom: sobre ? 'Repère du plan' : 'Ton soi idéal',
+    apparence: apparenceCompagnon(etat.palier, base.registre, base.compagnon),
+    nom: sobre ? 'Repère du plan' : base.compagnon.nom,
     situation: sobre ? phraseSobre(etat) : vue.situation,
     message: messageCompagnon(p.suivi, p.reglages, etat),
     chiffres: [

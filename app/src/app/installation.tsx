@@ -6,8 +6,15 @@ import { enregistrer } from '../actions';
 import { Autorisations } from '../composants/Autorisations';
 import { ApercuPlan } from '../composants/ApercuPlan';
 import { FigureCompagnon } from '../composants/Compagnon';
-import { ChampMotivation, ChampsPlage, ChoixRegistre, ChoixTon } from '../composants/FormulaireReglages';
+import { ChampMotivation, ChampsPlage, ChoixCompagnon, ChoixTon } from '../composants/FormulaireReglages';
 import { BoutonPrincipal, CarteContexte, CarteOption, Etapes, LienAction, Page, Texte } from '../composants/ui';
+import {
+  type CompagnonChoisi,
+  EXPLICATION_COMPAGNON,
+  compagnonParDefaut,
+  erreurNom,
+  nomRetenu,
+} from '../compagnon-choisi';
 import { ouvrirFichierPlan } from '../fichierPlan';
 import { maintenant } from '../horloge';
 import {
@@ -46,6 +53,9 @@ export default function Installation() {
   const [choix, setChoix] = useState<{ source: SourcePlan; importe: boolean } | null>(null);
   const [refus, setRefus] = useState<string | null>(null);
   const [lecture, setLecture] = useState(false);
+  /** Lot U2 : le compagnon choisi et le nom tel qu'il est tapé (vide = nom par défaut). */
+  const [compagnon, setCompagnon] = useState<CompagnonChoisi>(compagnonParDefaut());
+  const [nom, setNom] = useState('');
 
   useFocusEffect(
     useCallback(() => {
@@ -62,19 +72,21 @@ export default function Installation() {
   const aujourdhui = jourDe(maintenant());
   const source = choix?.source ?? SOURCE_EXEMPLE;
   const apercu = nouveauParcours(reglages, aujourdhui, source);
-  const nom = ETAPES_INSTALLATION[etape] ?? 'parcours';
-  const derniere = nom === 'moments';
+  const etapeNom = ETAPES_INSTALLATION[etape] ?? 'parcours';
+  const derniere = etapeNom === 'moments';
   const changer = (r: Reglages) => {
     setErreur(null);
     setReglages(r);
   };
+
+  const choisi: CompagnonChoisi = { personnage: compagnon.personnage, nom: nomRetenu(nom, compagnon.personnage) };
 
   const commencer = async () => {
     const r = nouveauParcours(reglages, aujourdhui, source);
     if (!r.ok) return setErreur(r.erreur);
     setOccupe(true);
     try {
-      await enregistrer(r.valeur);
+      await enregistrer({ ...r.valeur, compagnon: choisi });
       router.replace('/');
     } catch {
       setErreur('Le parcours n’a pas pu être enregistré. Réessaie.');
@@ -115,7 +127,9 @@ export default function Installation() {
           <BoutonPrincipal
             titre={libelleBoutonEtape(etape, planImporte)}
             desactive={
-              (nom === 'parcours' && choix === null) || (derniere && (!apercu.ok || erreursReglages(reglages).length > 0))
+              (etapeNom === 'parcours' && choix === null) ||
+              (etapeNom === 'compagnon' && erreurNom(nom) !== null) ||
+              (derniere && (!apercu.ok || erreursReglages(reglages).length > 0))
             }
             occupe={occupe}
             onPress={continuer}
@@ -125,10 +139,10 @@ export default function Installation() {
     >
       <Etapes total={ETAPES_INSTALLATION.length} courante={etape + 1} legende={legendeEtape(etape)} />
 
-      {nom === 'parcours' && (
+      {etapeNom === 'parcours' && (
         <>
           <View style={st.centre}>
-            <FigureCompagnon palier={1} registre={registreDe(reglages)} taille={FIGURE_ETAPE} />
+            <FigureCompagnon palier={1} registre={registreDe(reglages)} compagnon={choisi} taille={FIGURE_ETAPE} />
             <Texte variante="titreEcran" centre accessibilityRole="header">
               Ton parcours
             </Texte>
@@ -160,9 +174,9 @@ export default function Installation() {
         </>
       )}
 
-      {nom === 'bienvenue' && (
+      {etapeNom === 'bienvenue' && (
         <View style={st.centre}>
-          <FigureCompagnon palier={1} registre={registreDe(reglages)} taille={FIGURE_BIENVENUE} />
+          <FigureCompagnon palier={1} registre={registreDe(reglages)} compagnon={choisi} taille={FIGURE_BIENVENUE} />
           <Texte variante="titreEcran" centre accessibilityRole="header">
             {source.plan.objectif}
           </Texte>
@@ -177,19 +191,40 @@ export default function Installation() {
         </View>
       )}
 
-      {nom === 'ton' && (
+      {etapeNom === 'compagnon' && (
         <>
           <View style={st.centre}>
-            <FigureCompagnon palier={1} registre={registreDe(reglages)} taille={FIGURE_ETAPE} />
+            <FigureCompagnon palier={1} registre={registreDe(reglages)} compagnon={choisi} taille={FIGURE_ETAPE} />
+            <Texte variante="titreEcran" centre accessibilityRole="header">
+              Ton compagnon
+            </Texte>
+            <Texte centre>{EXPLICATION_COMPAGNON}</Texte>
+          </View>
+          <ChoixCompagnon
+            valeur={reglages}
+            compagnon={compagnon}
+            nom={nom}
+            onChange={(r, c) => {
+              changer(r);
+              setCompagnon(c);
+            }}
+            onNom={setNom}
+          />
+          <Texte variante="secondaire" centre>
+            Tu pourras changer dans les réglages.
+          </Texte>
+        </>
+      )}
+
+      {etapeNom === 'ton' && (
+        <>
+          <View style={st.centre}>
+            <FigureCompagnon palier={1} registre={registreDe(reglages)} compagnon={choisi} taille={FIGURE_ETAPE} />
             <Texte variante="titreEcran" centre accessibilityRole="header">
               Comment veux-tu que je te parle ?
             </Texte>
           </View>
           <ChoixTon valeur={reglages} onChange={changer} />
-          <View style={st.bloc}>
-            <Texte variante="surtitre">Ton compagnon</Texte>
-            <ChoixRegistre valeur={reglages} onChange={changer} />
-          </View>
           <Texte variante="secondaire" centre>
             Tu pourras changer dans les réglages.
           </Texte>
@@ -197,7 +232,7 @@ export default function Installation() {
         </>
       )}
 
-      {nom === 'moments' && (
+      {etapeNom === 'moments' && (
         <>
           <Texte variante="titreEcran" accessibilityRole="header">
             Quand veux-tu mes messages ?

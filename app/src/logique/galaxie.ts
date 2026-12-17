@@ -1,3 +1,4 @@
+import * as mots from './mots';
 import {
   type DateJour,
   type Etat,
@@ -272,7 +273,8 @@ export function construireGalaxie(plan: Plan, etat: Etat, compagnon: EtatCompagn
 }
 
 function resume(etat: Etat, totalEtapes: number, totalCompetences: number): string {
-  if (etat.termine) return 'Parcours terminé : toutes les planètes sont allumées et tous les soleils brillent.';
+  if (etat.termine)
+    return `Parcours terminé : toutes les ${mots.etape(true)} sont ${mots.allumeEtape(2)} et tous les ${mots.competence(true)} brillent.`;
   const acquises = `${etat.competencesAcquises} compétence${etat.competencesAcquises > 1 ? 's' : ''} acquise${etat.competencesAcquises > 1 ? 's' : ''} sur ${totalCompetences}`;
   const numero = (etat.etapeCourante?.index ?? 0) + 1;
   return `Étape ${numero} sur ${totalEtapes} · ${acquises}`;
@@ -344,7 +346,7 @@ export function detailSoleil(s: Soleil, objectif: string): Detail {
         : [`À venir : ${pluriel(s.etapesTotal, 'étape')}.`];
   return {
     titre: `Compétence ${s.index + 1} · ${s.titre}`,
-    sousTitre: s.objectif ? `Dernier soleil, l’objectif : ${objectif}` : 'Soleil de la compétence',
+    sousTitre: s.objectif ? `${mots.Objectif()}, l’objectif : ${objectif}` : `${mots.Competence()} de la compétence`,
     lignes,
   };
 }
@@ -362,9 +364,9 @@ export function detail(g: Galaxie, sel: Selection, objectif: string): Detail | n
 export function libelleAstre(g: Galaxie, sel: Selection): string {
   if (sel.type === 'planete') {
     const p = g.planetes[sel.index];
-    return p ? `Planète, étape ${p.numero} : ${p.titre}, ${etatEnClair(p.etat)}` : '';
+    return p ? `${mots.Etape()}, étape ${p.numero} : ${p.titre}, ${etatEnClair(p.etat)}` : '';
   }
   const s = g.soleils[sel.index];
   if (!s) return '';
-  return `${s.objectif ? 'Soleil de l’objectif' : 'Soleil'}, compétence ${s.index + 1} : ${s.titre}, ${etatEnClair(s.etat)}`;
+  return `${s.objectif ? `${mots.Competence()} de l’objectif` : mots.Competence()}, compétence ${s.index + 1} : ${s.titre}, ${etatEnClair(s.etat)}`;
 }

@@ -35,30 +35,31 @@ const JOUR = "2026-12-17";
 /** Nombre de mots d'une phrase (section 2, règle 3 : 15 au plus). */
 const mots = (phrase: string) => phrase.split(/\s+/).filter((m) => /[\p{L}\d]/u.test(m)).length;
 
-describe("installation en quatre étapes (lot P1 : « Ton parcours » en tête)", () => {
-  it("Ton parcours, Bienvenue, Ton, Moments, dans cet ordre", () => {
-    expect(ETAPES_INSTALLATION).toEqual(["parcours", "bienvenue", "ton", "moments"]);
+describe("installation en cinq étapes (lot P1 : « Ton parcours » ; lot U2 : « Ton compagnon »)", () => {
+  it("Ton parcours, Bienvenue, Ton compagnon, Ton, Moments, dans cet ordre", () => {
+    expect(ETAPES_INSTALLATION).toEqual(["parcours", "bienvenue", "compagnon", "ton", "moments"]);
   });
 
   it("légende textuelle de chaque étape", () => {
     expect(ETAPES_INSTALLATION.map((_, i) => legendeEtape(i))).toEqual([
-      "Étape 1 sur 4",
-      "Étape 2 sur 4",
-      "Étape 3 sur 4",
-      "Étape 4 sur 4",
+      "Étape 1 sur 5",
+      "Étape 2 sur 5",
+      "Étape 3 sur 5",
+      "Étape 4 sur 5",
+      "Étape 5 sur 5",
     ]);
   });
 
   it("« Continuer » puis « Commencer » à la dernière étape ; « Commencer ce parcours » après un plan importé", () => {
-    expect([0, 1, 2, 3].map((i) => libelleBoutonEtape(i))).toEqual(["Continuer", "Continuer", "Continuer", "Commencer"]);
+    expect([0, 1, 2, 3, 4].map((i) => libelleBoutonEtape(i))).toEqual(["Continuer", "Continuer", "Continuer", "Continuer", "Commencer"]);
     expect(libelleBoutonEtape(0, true)).toBe("Commencer ce parcours");
     expect(libelleBoutonEtape(1, true)).toBe("Continuer");
   });
 
   it("avancer s'arrête à la dernière étape, reculer à la première", () => {
     expect(etapeSuivante(0)).toBe(1);
-    expect(etapeSuivante(3)).toBe(3);
-    expect(etapePrecedente(3)).toBe(2);
+    expect(etapeSuivante(4)).toBe(4);
+    expect(etapePrecedente(4)).toBe(3);
     expect(etapePrecedente(0)).toBeNull();
   });
 

@@ -243,5 +243,9 @@ export function confirmationChangement(nouvelObjectif: string, actuel: string): 
  * par `appliquer`, puis reprogrammée par `modifier`.
  */
 export function changerDeParcours(source: SourcePlan): Transformation {
-  return (p, quand) => nouveauParcours(p.reglages, jourDe(quand), source);
+  return (p, quand) => {
+    const r = nouveauParcours(p.reglages, jourDe(quand), source);
+    // Lot U2 : le compagnon choisi est gardé, comme les réglages.
+    return r.ok && p.compagnon ? { ok: true, valeur: { ...r.valeur, compagnon: p.compagnon } } : r;
+  };
 }

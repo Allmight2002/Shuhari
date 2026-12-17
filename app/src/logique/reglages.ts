@@ -10,10 +10,10 @@ import { jourEnLong } from './aujourdhui';
  */
 
 // ---------------------------------------------------------------------------
-// Installation : quatre étapes, une par écran (lot P1 : « Ton parcours » en tête)
+// Installation : cinq étapes, une par écran (lot P1 : « Ton parcours » en tête ; lot U2 : « Ton compagnon »)
 // ---------------------------------------------------------------------------
 
-export const ETAPES_INSTALLATION = ['parcours', 'bienvenue', 'ton', 'moments'] as const;
+export const ETAPES_INSTALLATION = ['parcours', 'bienvenue', 'compagnon', 'ton', 'moments'] as const;
 export type EtapeInstallation = (typeof ETAPES_INSTALLATION)[number];
 
 /** « Étape 2 sur 3 » : la légende obligatoire du composant Etapes. `index` part de 0. */

@@ -16,6 +16,7 @@ import {
   Texte,
 } from '../composants/ui';
 import { maintenant } from '../horloge';
+import { nomCompagnon } from '../logique/compagnon';
 import {
   type Choix,
   type OptionProposee,
@@ -112,7 +113,7 @@ export default function Replanifier() {
       return;
     }
     setErreur(null);
-    setFait(confirmation(choisie.choix, m.parcours.suivi));
+    setFait(confirmation(choisie.choix, m.parcours.suivi, nomCompagnon(m.parcours)));
   };
 
   return (
@@ -129,7 +130,7 @@ export default function Replanifier() {
         <Texte variante="titreEcran" accessibilityRole="header">
           {questionReplanifier(parcours.suivi, aujourdhui)}
         </Texte>
-        <Texte couleur="texteDoux">{raisonReplanifier(parcours.suivi, aujourdhui)}</Texte>
+        <Texte couleur="texteDoux">{raisonReplanifier(parcours.suivi, aujourdhui, nomCompagnon(parcours))}</Texte>
       </View>
 
       <View style={st.options} accessibilityRole="radiogroup">

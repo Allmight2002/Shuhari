@@ -1,3 +1,4 @@
+import * as mots from './mots';
 import { calculerEtat, type DateJour, type Palier, pluriel, type Registre, rythmeNecessaire, type Suivi } from '../../../src/index.js';
 import { jourDe, type Parcours, type VueDuJour } from '../parcours';
 import { nouveauBilan, routeBilan } from './bilan';
@@ -277,7 +278,7 @@ export function contenuBilan(p: Parcours, aujourdhui: DateJour): ContenuContexte
   const b = nouveauBilan(p, aujourdhui);
   if (!b) return null;
   return {
-    surtitre: 'Soleil atteint',
+    surtitre: `${mots.Competence()} ${mots.atteintCompetence()}`,
     puce: 'lueur',
     phrase: `Tu maîtrises : ${b.competence}.`,
     lien: 'Voir le bilan',
@@ -324,7 +325,7 @@ export function ouEnEs(p: Parcours, aujourdhui: DateJour): OuEnEs {
   const etat = calculerEtat(p.suivi, aujourdhui);
   const c = etatCompagnonDepuis(p, etat);
   const sobre = c.registre === 'sobre';
-  const prevues = sobre ? 'prévues par le plan à ce jour' : 'pour ton soi idéal';
+  const prevues = sobre ? 'prévues par le plan à ce jour' : `pour ${c.compagnon.nom}`;
   const lignes = [
     `${pluriel(etat.seancesUtilisateur, 'séance')} faite${etat.seancesUtilisateur > 1 ? 's' : ''} sur ${etat.totalSeances}, ${etat.seancesCompagnon} ${prevues}.`,
     `${pluriel(etat.jalonsValides, 'jalon')} validé${etat.jalonsValides > 1 ? 's' : ''} sur ${totalJalons(p)}.`,

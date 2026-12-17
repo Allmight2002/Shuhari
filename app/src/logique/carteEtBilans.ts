@@ -1,4 +1,7 @@
+import * as mots from './mots';
+import { majuscule } from '../univers';
 import { calculerEtat, type DateJour, pluriel } from '../../../src/index.js';
+import { compagnonParDefaut } from '../compagnon-choisi';
 import type { Parcours } from '../parcours';
 import { type Couleurs, MESURES, OPACITES } from '../theme/themes';
 import { capitale, jourEnLong, type OuEnEs, ouEnEs } from './aujourdhui';
@@ -55,7 +58,7 @@ export const TITRE_CARTE = 'Carte';
 /** Ligne sous le titre : « 1 soleil allumé sur 3 · étape 5 sur 9 » (section 10.2). */
 export function resumeCarte(g: Galaxie): string {
   const allumes = g.soleils.filter((s) => s.etat === 'acquise').length;
-  const soleils = `${accorde(allumes, 'soleil', 'allumé')} sur ${g.soleils.length}`;
+  const soleils = `${allumes} ${mots.competence(allumes > 1)} ${mots.allumeCompetence(allumes)} sur ${g.soleils.length}`;
   if (g.enCours === null) return `${soleils} · parcours terminé`;
   return `${soleils} · étape ${g.enCours + 1} sur ${g.planetes.length}`;
 }
@@ -111,7 +114,7 @@ export function carteAstre(g: Galaxie, sel: Selection, objectif: string, aujourd
   const s = g.soleils[sel.index];
   if (!s) return null;
   return {
-    surtitre: `${s.objectif ? 'Dernier soleil' : `Soleil ${s.index + 1}`} · ${etatEnClair(s.etat)}`,
+    surtitre: `${s.objectif ? mots.Objectif() : `${mots.Competence()} ${s.index + 1}`} · ${etatEnClair(s.etat)}`,
     titre: s.titre,
     sousTitre: s.objectif ? `Ton objectif : ${objectif}` : null,
     lignes: lignesSoleil(s),
@@ -119,13 +122,14 @@ export function carteAstre(g: Galaxie, sel: Selection, objectif: string, aujourd
 }
 
 /** Légende de la carte, ouverte à la demande dans une feuille du bas. */
-export function legendeCarte(sobre: boolean): string[] {
+export function legendeCarte(sobre: boolean, nom: string = compagnonParDefaut().nom): string[] {
   return [
-    'Une planète est une étape. Elle s’allume quand son jalon est validé.',
-    'Un soleil est une compétence. Il brille quand elle est acquise.',
-    'Le dernier soleil, en pointillés, est ton objectif.',
+    `${majuscule(mots.uneEtape())} est une étape. ${mots.ilEtape()} s’allume quand son jalon est validé.`,
+    `${majuscule(mots.uneCompetence())} est une compétence. ${mots.ilCompetence()} brille quand elle est acquise.`,
+    `Le ${mots.objectif()}, en pointillés, est ton objectif.`,
     'L’anneau plein marque ta place.',
-    sobre ? 'Le cercle marque la position prévue par le plan.' : 'La silhouette est ton soi idéal.',
+    // Lot U2 (section 6.6) : « soi idéal » reste dans l'explication, avec le nom choisi.
+    sobre ? 'Le cercle marque la position prévue par le plan.' : `${nom} est ton soi idéal.`,
   ];
 }
 

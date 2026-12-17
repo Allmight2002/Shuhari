@@ -1,3 +1,4 @@
+import { type CompagnonChoisi, compagnonDe, compagnonParDefaut, compagnonValide } from '../compagnon-choisi';
 import {
   type DateJour,
   type Instant,
@@ -41,7 +42,8 @@ export function fichierExport(p: Parcours, quand: Instant): FichierExport {
   const journal = JSON.parse(exporterJournal(p.suivi, p.reglages, quand)) as Record<string, unknown>;
   return {
     nom: `${FORMAT_SAUVEGARDE}-${jourDe(quand)}.json`,
-    texte: JSON.stringify({ ...journal, catalogue: catalogueDe(p) }, null, 2),
+    // Lot U2 (section 6.7) : le compagnon choisi, à côté du catalogue.
+    texte: JSON.stringify({ ...journal, catalogue: catalogueDe(p), compagnon: compagnonDe(p) }, null, 2),
   };
 }
 
@@ -60,6 +62,20 @@ export function catalogueDuFichier(texte: string): { catalogue: EntreeCatalogue[
   if (champ === undefined) return { catalogue: CATALOGUE_EXEMPLE, propre: false };
   const r = validerCatalogue(champ);
   return r.ok ? { catalogue: r.valeur, propre: true } : null;
+}
+
+/**
+ * Compagnon d'une sauvegarde (lot U2, section 6.7) : son champ « compagnon » s'il est valide ;
+ * absent (sauvegardes plus anciennes) ou illisible, Mira et son nom par défaut.
+ */
+export function compagnonDuFichier(texte: string): CompagnonChoisi {
+  try {
+    const donnees = JSON.parse(texte) as unknown;
+    const champ = typeof donnees === 'object' && donnees !== null ? (donnees as { compagnon?: unknown }).compagnon : undefined;
+    return compagnonValide(champ) ?? compagnonParDefaut();
+  } catch {
+    return compagnonParDefaut();
+  }
 }
 
 /** Ce que l'écran montre d'un parcours, avant de confirmer le remplacement. */
@@ -140,7 +156,13 @@ export function lireFichier(texte: string, quand: Instant): LectureFichier {
   const dernier = suivi.journal[suivi.journal.length - 1];
   if (suivi.dateDebut > jourDe(quand) || (dernier && dernier.quand > quand)) return { ok: false, raison: FUTUR };
   // Le catalogue restauré est enregistré avec le parcours (stockage.ecrire, une seule écriture).
-  const parcours: Parcours = { suivi, reglages, file: [], ...(c.propre ? { catalogue: c.catalogue } : {}) };
+  const parcours: Parcours = {
+    suivi,
+    reglages,
+    file: [],
+    ...(c.propre ? { catalogue: c.catalogue } : {}),
+    compagnon: compagnonDuFichier(texte),
+  };
   return { ok: true, parcours, resume: resumer(parcours, jourDe(quand), dateExport(texte)) };
 }
 

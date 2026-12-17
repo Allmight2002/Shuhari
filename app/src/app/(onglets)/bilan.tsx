@@ -14,6 +14,7 @@ import {
   Page,
   Texte,
 } from '../../composants/ui';
+import { compagnonDe } from '../../compagnon-choisi';
 import { maintenant } from '../../horloge';
 import type { OuEnEs } from '../../logique/aujourdhui';
 import { bilanCompetence, bilanFinal, lireCible, raisonBilanFinalIndisponible, routeBilan } from '../../logique/bilan';
@@ -32,6 +33,8 @@ import { ESPACE, MESURES, OPACITES, type Theme, useStyles } from '../../theme';
 
 /** Taille de la figure du compagnon dans la carte « Où tu en es ». */
 const FIGURE = 56;
+/** Lot U2 (section 6.4) : la nouvelle image du compagnon, en grand, quand le palier change. */
+const FIGURE_CHANGEMENT = 132;
 
 /**
  * Onglet Bilans (lots A7 et V4d, docs/spec-visuel.md, section 10.3). Sans paramètre : en
@@ -84,6 +87,17 @@ export default function EcranBilans() {
         {b ? (
           <>
             <Tete titre={b.competence} phrase={b.texte} />
+            {b.changement && (
+              <View style={st.changement}>
+                <FigureCompagnon
+                  palier={b.changement.palier}
+                  registre="personnage"
+                  compagnon={compagnonDe(parcours)}
+                  taille={FIGURE_CHANGEMENT}
+                />
+                <Texte centre>{b.changement.phrase}</Texte>
+              </View>
+            )}
             <Sections sections={sectionsBilanCompetence(b, aujourdhui)} />
           </>
         ) : (
@@ -123,7 +137,7 @@ export default function EcranBilans() {
       {v.ouEnEs && (
         <CarteOuEnEs
           ouEnEs={v.ouEnEs}
-          figure={v.ouEnEs.palier ? <FigureCompagnon palier={compagnon.palier} registre={compagnon.registre} taille={FIGURE} /> : null}
+          figure={v.ouEnEs.palier ? <FigureCompagnon palier={compagnon.palier} registre={compagnon.registre} compagnon={compagnon.compagnon} taille={FIGURE} /> : null}
         />
       )}
       <Competences
@@ -275,6 +289,7 @@ function Sections({ sections }: { sections: Section[] }) {
 const styles = (t: Theme) =>
   StyleSheet.create({
     bloc: { gap: ESPACE.xs },
+    changement: { alignItems: 'center', gap: ESPACE.m },
     ligne: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.m },
     flexible: { flex: 1 },
     competence: {

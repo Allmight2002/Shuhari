@@ -1,3 +1,5 @@
+import { type CompagnonChoisi, compagnonDe, compagnonParDefaut, erreurNom, nomRetenu } from '../compagnon-choisi';
+import { personnage } from '../univers';
 import * as Notifications from 'expo-notifications';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { type ReactNode, useCallback, useState } from 'react';
@@ -6,7 +8,7 @@ import { jourDe, type Reglages } from '../../../src/index.js';
 import { enregistrer, ouvrir } from '../actions';
 import { ApercuTheme } from '../composants/ApercuTheme';
 import { Autorisations } from '../composants/Autorisations';
-import { ChampMotivation, ChampsPlage, ChoixRegistre, ChoixTon } from '../composants/FormulaireReglages';
+import { ChampMotivation, ChampsPlage, ChoixCompagnon, ChoixTon } from '../composants/FormulaireReglages';
 import { Menu } from '../composants/Menu';
 import { BoutonPrincipal, BoutonSecondaire, CarteOption, Chargement, Entete, LienAction, Page, Texte } from '../composants/ui';
 import { maintenant } from '../horloge';
@@ -31,12 +33,19 @@ export default function ReglagesEcran() {
   const [note, setNote] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [messagesDeplies, setMessagesDeplies] = useState(false);
+  /** Lot U2 : personnage choisi et nom tel qu'il est tapé. */
+  const [compagnon, setCompagnon] = useState<CompagnonChoisi>(compagnonParDefaut());
+  const [nom, setNom] = useState('');
 
   useFocusEffect(
     useCallback(() => {
       void ouvrir().then((p) => {
         setParcours(p);
         setReglages(p?.reglages ?? null);
+        if (p) {
+          setCompagnon(compagnonDe(p));
+          setNom(compagnonDe(p).nom);
+        }
       });
     }, []),
   );
@@ -45,7 +54,10 @@ export default function ReglagesEcran() {
   if (parcours === null || reglages === null) return <Redirect href="/installation" />;
 
   const erreurs = erreursReglages(reglages);
-  const modifie = reglagesModifies(parcours.reglages, reglages);
+  const choisi: CompagnonChoisi = { personnage: compagnon.personnage, nom: nomRetenu(nom, compagnon.personnage) };
+  const avant = compagnonDe(parcours);
+  const modifie =
+    reglagesModifies(parcours.reglages, reglages) || avant.personnage !== choisi.personnage || avant.nom !== choisi.nom;
   const messages = messagesAVenir(parcours, jourDe(maintenant()));
   const plus = entreesPlus(MENU);
 
@@ -57,7 +69,8 @@ export default function ReglagesEcran() {
   const sauver = async () => {
     setOccupe(true);
     try {
-      const p = await enregistrer({ ...parcours, reglages });
+      // Changer de compagnon ne touche ni au journal ni au palier (section 6.2).
+      const p = await enregistrer({ ...parcours, reglages, compagnon: choisi });
       setParcours(p);
       setReglages(p.reglages);
       setNote(NOTE_ENREGISTRE);
@@ -84,7 +97,7 @@ export default function ReglagesEcran() {
     ]);
 
   const pied = modifie ? (
-    <BoutonPrincipal titre="Enregistrer" desactive={erreurs.length > 0} occupe={occupe} onPress={() => void sauver()} />
+    <BoutonPrincipal titre="Enregistrer" desactive={erreurs.length > 0 || erreurNom(nom) !== null} occupe={occupe} onPress={() => void sauver()} />
   ) : note ? (
     <Texte variante="secondaire" centre accessibilityLiveRegion="polite">
       {note}
@@ -109,7 +122,21 @@ export default function ReglagesEcran() {
 
       <Section titre="Compagnon">
         <ChoixTon valeur={reglages} onChange={changer} />
-        <ChoixRegistre valeur={reglages} onChange={changer} />
+        <ChoixCompagnon
+          valeur={reglages}
+          compagnon={compagnon}
+          nom={nom}
+          onChange={(r, c) => {
+            changer(r);
+            // Le nom suit le personnage, sauf si l'utilisateur en avait donné un.
+            if (nom.trim() === '' || nom.trim() === personnage(compagnon.personnage).nomParDefaut) setNom(c.nom);
+            setCompagnon(c);
+          }}
+          onNom={(t) => {
+            setNote(null);
+            setNom(t);
+          }}
+        />
         <ChampMotivation valeur={reglages} onChange={changer} />
       </Section>
 
