@@ -4,7 +4,7 @@ import { type CleOnglet, ONGLETS } from '../../logique/aujourdhui';
 import { useTheme } from '../../theme';
 
 /**
- * Les trois onglets (section 8) : Aujourd'hui, Galaxie, Bilans. La barre est dessinée par
+ * Les trois onglets (section 8) : Aujourd'hui, Carte (route /galaxie), Bilans. La barre est dessinée par
  * BarreOnglets pour un rendu identique dans les trois thèmes ; les routes publiques
  * (/, /galaxie, /bilan) ne changent pas, le groupe (onglets) n'apparaît pas dans l'adresse.
  */
