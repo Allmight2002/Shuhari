@@ -9,10 +9,13 @@
     "typecheck": "tsc --noEmit",
     "verifier": "npm run typecheck && npm run test",
     "oz": "tsc -p tsconfig.outil.json && node dist/outils/oz/main.js",
-    "plan": "tsc -p tsconfig.outil.json && node dist/outils/plan/main.js"
+    "plan": "tsc -p tsconfig.outil.json && node dist/outils/plan/main.js",
+    "ia:construire": "tsc -p tsconfig.outil.json && node dist/outils/ia/construire.js",
+    "ia:local": "tsc -p tsconfig.outil.json && node dist/outils/ia/local.js"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
   }

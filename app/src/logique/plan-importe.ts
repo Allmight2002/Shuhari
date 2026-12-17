@@ -137,24 +137,43 @@ export function lirePlanImporte(texte: string): LecturePlan {
   } catch {
     return refus('Ce fichier n’est pas un plan Shuhari lisible.');
   }
+  return lireDonneesPlan(donnees, { liensVerifies: true, pied: PIED });
+}
+
+export interface OptionsLecture {
+  /**
+   * Exiger que chaque ressource citée ait été ouverte par une personne (`verifie_le`). Vrai
+   * pour un fichier reçu (P-D1) ; faux pour un plan que l'IA vient d'écrire dans
+   * l'application (lot 3), dont les liens sont signalés comme non vérifiés.
+   */
+  liensVerifies: boolean;
+  /** Phrase ajoutée à chaque refus. */
+  pied: string;
+}
+
+/** Règles d'ouverture d'un plan déjà décodé (format, moteur, puis liens si demandé). */
+export function lireDonneesPlan(donnees: unknown, o: OptionsLecture): LecturePlan {
+  const non = (raison: string): LecturePlan => ({ ok: false, raison: `${raison}\n${o.pied}` });
   if (!estObjet(donnees) || donnees.format !== FORMAT_PLAN) {
-    return refus('Ce fichier n’est pas un plan Shuhari : choisis le fichier « ….shuhari.json » que tu as reçu.');
+    return non('Ce fichier n’est pas un plan Shuhari : choisis le fichier « ….shuhari.json » que tu as reçu.');
   }
   if (donnees.version !== VERSION_PLAN) {
-    return refus('Ce plan vient d’une version de Shuhari que cette application ne sait pas lire.');
+    return non('Ce plan vient d’une version de Shuhari que cette application ne sait pas lire.');
   }
   if (!estDateValide(donnees.depart)) {
-    return refus(`Ce plan ne peut pas être ouvert :\n${listeErreurs(['depart : date AAAA-MM-JJ attendue'])}`);
+    return non(`Ce plan ne peut pas être ouvert :\n${listeErreurs(['depart : date AAAA-MM-JJ attendue'])}`);
   }
   const catalogue = validerCatalogue(donnees.catalogue);
-  if (!catalogue.ok) return refus(`La liste des ressources de ce plan est abîmée :\n${listeErreurs(catalogue.erreur)}`);
+  if (!catalogue.ok) return non(`La liste des ressources de ce plan est abîmée :\n${listeErreurs(catalogue.erreur)}`);
   const plan = validerPlanAvecCatalogue(donnees.plan, catalogue.valeur);
-  if (!plan.ok) return refus(`Ce plan ne suit pas le format attendu :\n${listeErreurs(plan.erreur)}`);
-  const parId = new Map(catalogue.valeur.map((c) => [c.id, c]));
-  const nonVerifiees = ressourcesCitees(plan.valeur).filter((id) => !parId.get(id)?.verifie_le);
-  if (nonVerifiees.length > 0) {
-    const lignes = nonVerifiees.map((id) => `ressource « ${parId.get(id)?.titre ?? id} » : pas encore ouverte et vérifiée par une personne`);
-    return refus(`Certains liens de ce plan n’ont pas été vérifiés :\n${listeErreurs(lignes)}`);
+  if (!plan.ok) return non(`Ce plan ne suit pas le format attendu :\n${listeErreurs(plan.erreur)}`);
+  if (o.liensVerifies) {
+    const parId = new Map(catalogue.valeur.map((c) => [c.id, c]));
+    const nonVerifiees = ressourcesCitees(plan.valeur).filter((id) => !parId.get(id)?.verifie_le);
+    if (nonVerifiees.length > 0) {
+      const lignes = nonVerifiees.map((id) => `ressource « ${parId.get(id)?.titre ?? id} » : pas encore ouverte et vérifiée par une personne`);
+      return non(`Certains liens de ce plan n’ont pas été vérifiés :\n${listeErreurs(lignes)}`);
+    }
   }
   return { ok: true, source: { plan: plan.valeur, depart: donnees.depart, catalogue: catalogue.valeur } };
 }

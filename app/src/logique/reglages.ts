@@ -47,6 +47,9 @@ export const CHOIX_PARCOURS = {
   importer: { titre: 'Ouvrir mon plan', effet: 'Le fichier .shuhari.json que l’on t’a envoyé.' },
   exemple: { titre: 'Essayer le parcours d’exemple' },
   autreFichier: 'Choisir un autre fichier',
+  /** Lot 3 : seulement quand l'application connaît l'adresse de la fonction serveur. */
+  creer: { titre: 'Créer mon plan avec l’IA', effet: 'Réponds à quelques questions, l’IA écrit ton plan.' },
+  autrePlanIA: 'Créer un autre plan',
 } as const;
 
 function accorder(n: number, mot: string): string {

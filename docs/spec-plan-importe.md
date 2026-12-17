@@ -411,7 +411,7 @@ fusionnés).
 | P-D3 | Objectifs des plans d'exemple | **Vente** (entretien de découverte) et **santé** (lecture critique d'un article) ; à remplacer par des objectifs réels de testeurs si vous en avez. |
 | P-D4 | Fournisseur d'IA pendant la bêta | Celui de l'animateur ; la comparaison de 2 ou 3 fournisseurs reste au lot 3. |
 
-P-D1 à P-D3 sont appliquées selon la recommandation ; P-D4 reste ouverte.
+P-D1 à P-D3 sont appliquées selon la recommandation. P-D4 est close : DeepSeek, modèle `deepseek-flash` (voir `spec-plan-ia.md`). P-D1 ne vaut que pour les fichiers importés ; un plan écrit dans l'application suit `spec-plan-ia.md` § 3.2.
 
 **Constat à traiter avant la bêta.** Les 43 ressources du catalogue Python ont toutes
 `verifie_le: null` : aucune n'a encore été ouverte par une personne. La règle P-D1 ne
