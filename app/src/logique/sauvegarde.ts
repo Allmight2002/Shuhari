@@ -132,3 +132,22 @@ export function phraseResume(r: Resume, enClair: (jour: DateJour) => string): st
   if (r.exporteLe) morceaux.push(`exporté le ${enClair(r.exporteLe)}`);
   return `${morceaux.join(' · ')}.`;
 }
+
+/**
+ * Texte de la confirmation avant de restaurer : avec un parcours en cours, il dit ce qui sera
+ * effacé ; sans parcours (restauration depuis l'installation, lot C), seulement ce qui sera repris.
+ */
+export function confirmationRestauration(
+  objectif: string,
+  nouveau: string,
+  actuel: string | null,
+): { titre: string; message: string; bouton: string } {
+  if (actuel === null) {
+    return { titre: 'Reprendre ce parcours ?', message: `Sauvegarde : ${objectif}\n${nouveau}`, bouton: 'Reprendre' };
+  }
+  return {
+    titre: 'Remplacer le parcours en cours ?',
+    message: `Sauvegarde : ${objectif}\n${nouveau}\n\nParcours en cours, qui sera effacé de ce téléphone :\n${actuel}\n\nExporte-le d’abord si tu veux le garder.`,
+    bouton: 'Remplacer',
+  };
+}

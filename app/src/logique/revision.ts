@@ -154,10 +154,23 @@ export function repondreChoix(
   return { parcours: r.valeur.parcours, confirmation: phraseResultat(r.valeur.reussie, r.valeur.bonneReponse) };
 }
 
+/** À partir de ce nombre de notions dues, la notification rappelle combien attendent (écart A10 n° 1). */
+export const RAPPEL_FILE = 3;
+
+/** « Encore 4 notions à revoir dans l'application. », ou `null` sous RAPPEL_FILE notions dues. */
+export function phraseFile(nombreDues: number): string | null {
+  if (nombreDues < RAPPEL_FILE) return null;
+  const autres = nombreDues - 1;
+  return `Encore ${autres} notion${autres > 1 ? 's' : ''} à revoir dans l’application.`;
+}
+
 /**
- * Habillage d'une notification « revision » : la notion due ce jour-là (celle
- * du message du moteur), sa question ; si les choix tiennent en boutons, la
- * catégorie de cette question, sinon la catégorie générique qui ouvre l'application.
+ * Habillage d'une notification « revision ». Parmi les notions dues ce jour-là, de la plus en
+ * retard à la moins en retard, la première dont la question tient en boutons est posée : une
+ * notion sans question à boutons ne bloque plus les suivantes (écart A10 n° 2). Si aucune ne
+ * tient en boutons, la notion du message du moteur garde la catégorie générique, qui ouvre
+ * l'application. Quand la notion posée n'est pas celle du message du moteur, le texte est
+ * réécrit pour la nommer. Au-delà de RAPPEL_FILE notions dues, une ligne dit combien attendent.
  */
 export function habillerRevision(
   n: NotificationProgrammee,
@@ -166,16 +179,33 @@ export function habillerRevision(
 ): Habillage {
   const generique: Habillage = { texte: n.texte, categorie: CATEGORIE_REVISION, donnees: {} };
   // La file suppose que l'utilisateur ne fait rien : les révisions dues ce jour-là sont celles du suivi actuel.
-  const carte = revisionsDues(p.suivi, jourDe(n.quand))[0];
-  if (!carte) return generique;
-  const q = questionDeRevision(p.suivi, carte.notion);
-  if (!q) return { ...generique, donnees: { notion: carte.notion } };
-  const index = questionsCategories.findIndex(
-    (c) => c.question === q.question && c.notion === q.notion && c.choix.join('\u0000') === q.choix.join('\u0000'),
-  );
-  const donnees = { notion: carte.notion, question: q.question };
-  if (index < 0 || !tientEnBoutons(q)) return { ...generique, donnees };
-  return { texte: `${n.texte}\n${q.question}`, categorie: idCategorie(index), donnees };
+  const toutes = revisionsDues(p.suivi, jourDe(n.quand));
+  const premiere = toutes[0];
+  if (!premiere) return generique;
+  const rappel = phraseFile(toutes.length);
+  const avecRappel = (texte: string) => (rappel ? `${texte}\n${rappel}` : texte);
+  const indexDe = (q: QuestionQuiz) =>
+    questionsCategories.findIndex(
+      (c) => c.question === q.question && c.notion === q.notion && c.choix.join('\u0000') === q.choix.join('\u0000'),
+    );
+  for (const carte of toutes) {
+    const q = questionDeRevision(p.suivi, carte.notion);
+    if (!q || !tientEnBoutons(q)) continue;
+    const index = indexDe(q);
+    if (index < 0) continue;
+    const entete = carte.notion === premiere.notion ? n.texte : `Révision de « ${carte.notion} ».`;
+    return {
+      texte: avecRappel(`${entete}\n${q.question}`),
+      categorie: idCategorie(index),
+      donnees: { notion: carte.notion, question: q.question },
+    };
+  }
+  const q = questionDeRevision(p.suivi, premiere.notion);
+  return {
+    texte: avecRappel(n.texte),
+    categorie: CATEGORIE_REVISION,
+    donnees: q ? { notion: premiere.notion, question: q.question } : { notion: premiere.notion },
+  };
 }
 
 /** Catégories « revision » du registre : la générique, puis une par question du plan dont les choix tiennent en boutons. */

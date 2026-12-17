@@ -1,14 +1,22 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
-import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { jourDe } from '../../../src/index.js';
-import { modifier, ouvrir } from '../actions';
+import { enregistrer, modifier, ouvrir } from '../actions';
 import { CarteContexte, CarteOption, Chargement, Entete, Page, Texte } from '../composants/ui';
 import { jourEnClair, maintenant } from '../horloge';
-import { TAILLE_MAX, fichierExport, lireFichier, phraseResume, remplacerPar, resumer } from '../logique/sauvegarde';
+import {
+  TAILLE_MAX,
+  confirmationRestauration,
+  fichierExport,
+  lireFichier,
+  phraseResume,
+  remplacerPar,
+  resumer,
+} from '../logique/sauvegarde';
 import { ACTIONS_SAUVEGARDE } from '../logique/reglages';
 import type { Parcours } from '../parcours';
 import { ESPACE, useStyles } from '../theme';
@@ -16,6 +24,7 @@ import { ESPACE, useStyles } from '../theme';
 /**
  * Sauvegarde du parcours (lot A8) : export du journal dans un fichier partagé,
  * import d'un fichier exporté, avec confirmation avant de remplacer le parcours.
+ * Sans parcours (ouvert depuis l'installation, lot C), l'écran ne propose que la restauration.
  * Le contenu du journal n'est jamais journalisé ; les erreurs techniques ne
  * sont jamais affichées telles quelles.
  */
@@ -52,7 +61,6 @@ export default function SauvegardeEcran() {
   );
 
   if (parcours === undefined) return <Chargement />;
-  if (parcours === null) return <Redirect href="/installation" />;
   const aujourdhui = jourDe(maintenant());
 
   const exporter = async () => {
@@ -66,6 +74,7 @@ export default function SauvegardeEcran() {
     try {
       // Relu sous le verrou, pour exporter le parcours tel qu'il est enregistré à cet instant.
       const p = (await ouvrir()) ?? parcours;
+      if (!p) return;
       const f = fichierExport(p, maintenant());
       await partager(f.nom, f.texte);
       setNote(`Sauvegarde « ${f.nom} » prête. Garde-la hors du téléphone (Drive, mail, ordinateur).`);
@@ -79,11 +88,14 @@ export default function SauvegardeEcran() {
   const remplacer = async (importe: Parcours) => {
     setOccupe(true);
     try {
-      const r = await modifier(remplacerPar(importe));
-      if (r.erreur || !r.parcours) {
+      // Sans parcours en cours (depuis l'installation), le parcours importé est simplement enregistré.
+      const r = parcours === null ? { parcours: await enregistrer(importe) } : await modifier(remplacerPar(importe));
+      if (('erreur' in r && r.erreur) || !r.parcours) {
         setErreur('La restauration n’a pas pu se faire. Le parcours en cours n’a pas été changé.');
         return;
       }
+      // Depuis l'installation, l'écran d'installation ne doit pas rester sous Aujourd'hui.
+      if (parcours === null && router.canDismiss()) router.dismissAll();
       setParcours(r.parcours);
       router.replace('/');
     } catch {
@@ -126,18 +138,38 @@ export default function SauvegardeEcran() {
       setErreur(lecture.raison);
       return;
     }
-    const actuel = phraseResume(resumer(parcours, aujourdhui), jourEnClair);
+    const actuel = parcours ? phraseResume(resumer(parcours, aujourdhui), jourEnClair) : null;
     const nouveau = phraseResume(lecture.resume, jourEnClair);
+    const c = confirmationRestauration(lecture.resume.objectif, nouveau, actuel);
     Alert.alert(
-      'Remplacer le parcours en cours ?',
-      `Sauvegarde : ${lecture.resume.objectif}\n${nouveau}\n\nParcours en cours, qui sera effacé de ce téléphone :\n${actuel}\n\nExporte-le d’abord si tu veux le garder.`,
+      c.titre,
+      c.message,
       [
         { text: 'Annuler', style: 'cancel' },
-        { text: 'Remplacer', style: 'destructive', onPress: () => void remplacer(lecture.parcours) },
+        { text: c.bouton, style: actuel ? 'destructive' : 'default', onPress: () => void remplacer(lecture.parcours) },
       ],
       { cancelable: true },
     );
   };
+
+  if (parcours === null) {
+    return (
+      <Page entete={<Entete titre="Restaurer" onRetour={() => router.back()} />}>
+        <View style={st.intro}>
+          <Texte>Choisis le fichier « shuhari-journal-….json » exporté depuis Shuhari.</Texte>
+          <Texte>Ton parcours reprend là où il en était.</Texte>
+        </View>
+        {erreur && <CarteContexte surtitre="Rien n’a changé" puce="alerte" phrase={erreur} />}
+        <CarteOption
+          titre={ACTIONS_SAUVEGARDE.restaurer.titre}
+          effet={ACTIONS_SAUVEGARDE.restaurer.effet}
+          desactive={occupe}
+          accessibilityHint="Le fichier est vérifié, puis tu confirmes."
+          onPress={() => void importer()}
+        />
+      </Page>
+    );
+  }
 
   return (
     <Page entete={<Entete titre="Sauvegarde" onRetour={() => router.back()} />}>

@@ -233,7 +233,7 @@ Tous dans `app/src/composants/ui/`, tous lisent le jeu de couleurs courant. Les 
 ```
 Onglets (BarreOnglets)
 ├── Aujourd'hui            app/src/app/(onglets)/index.tsx
-├── Galaxie                app/src/app/(onglets)/galaxie.tsx
+├── Carte                  app/src/app/(onglets)/galaxie.tsx (route /galaxie)
 └── Bilans                 app/src/app/(onglets)/bilan.tsx
 Écrans empilés, avec Entete et retour
 ├── Réglages               (depuis le bouton rond d'Aujourd'hui)
@@ -310,9 +310,10 @@ elle ne change pas la règle d'affichage, seulement sa formulation.
 **Pastilles** : « n notions à réviser » (A3) quand des révisions sont dues. Une seule autre
 pastille possible plus tard ; aucune pour l'instant.
 
-### 10.2 Galaxie — maquette `Galaxie.png`
+### 10.2 Carte — maquette `Galaxie.png`
 
-- Onglet. Titre « Galaxie » en `titreEcran`, une ligne `secondaire` : « 1 soleil allumé sur 3 ·
+- Onglet « Carte » (choix du propriétaire, lot V6 ; la route reste `/galaxie` et le mot
+  « Galaxie » n'est affiché nulle part). Titre « Carte » en `titreEcran`, une ligne `secondaire` : « 1 soleil allumé sur 3 ·
   étape 5 sur 9 ».
 - La carte (logique et disposition d'A5 inchangées) occupe la largeur ; ses couleurs passent
   par les jetons : planète acquise `accent` pleine, en cours `surfaceAlt` contour `accent`

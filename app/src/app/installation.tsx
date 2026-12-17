@@ -6,10 +6,11 @@ import { enregistrer } from '../actions';
 import { Autorisations } from '../composants/Autorisations';
 import { FigureCompagnon } from '../composants/Compagnon';
 import { ChampMotivation, ChampsPlage, ChoixRegistre, ChoixTon } from '../composants/FormulaireReglages';
-import { BoutonPrincipal, Etapes, Page, Texte } from '../composants/ui';
+import { BoutonPrincipal, Etapes, LienAction, Page, Texte } from '../composants/ui';
 import { maintenant } from '../horloge';
 import {
   ETAPES_INSTALLATION,
+  LIEN_RESTAURER_INSTALLATION,
   etapePrecedente,
   etapeSuivante,
   legendeEtape,
@@ -109,6 +110,8 @@ export default function Installation() {
           <Texte variante="secondaire" centre>
             Ton soi idéal suit le plan au rythme prévu. Tu avances avec lui.
           </Texte>
+          {/* Lot C (choix A8 n° 1) : restauration discrète, pour qui change de téléphone. */}
+          <LienAction titre={LIEN_RESTAURER_INSTALLATION} onPress={() => router.push('/sauvegarde')} navigation centre />
         </View>
       )}
 

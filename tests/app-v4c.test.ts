@@ -166,8 +166,8 @@ describe("réglages", () => {
 });
 
 describe("sauvegarde", () => {
-  it("deux actions, chacune avec une ligne d'explication courte", () => {
-    expect(Object.values(ACTIONS_SAUVEGARDE).map((a) => a.titre)).toEqual(["Exporter", "Importer"]);
+  it("deux actions avec un parcours (plus la restauration sans parcours, lot C), chacune avec une ligne d'explication courte", () => {
+    expect(Object.values(ACTIONS_SAUVEGARDE).map((a) => a.titre)).toEqual(["Exporter", "Importer", "Restaurer une sauvegarde"]);
     for (const a of Object.values(ACTIONS_SAUVEGARDE)) expect(mots(a.effet)).toBeLessThanOrEqual(15);
   });
 });

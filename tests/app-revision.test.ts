@@ -149,7 +149,8 @@ describe("RV3 · notification de révision", () => {
     const q = questionDeRevision(p.suivi, "division entière")!;
     expect(tientEnBoutons(q)).toBe(true);
     expect(h.categorie).toMatch(/^revision_\d+$/);
-    expect(h.texte).toBe(`révision due.\n${q.question}`);
+    // Lot C : une dernière ligne rappelle les autres notions dues (écart A10 n° 1).
+    expect(h.texte).toBe(`révision due.\n${q.question}\nEncore 3 notions à revoir dans l’application.`);
     expect(h.donnees).toEqual({ notion: "division entière", question: q.question });
     expect(categorie(h.categorie)!.boutons.map((b) => b.titre)).toEqual(q.choix);
   });
@@ -165,14 +166,18 @@ describe("RV3 · notification de révision", () => {
   it("une notion sans question, ou une question aux choix trop longs : un bouton qui ouvre l'application", () => {
     const { p, jour } = etapesValidees(1);
     const h = habillage(notif(`${ajouterJours(jour, 1)}T08:00`), p);
-    expect(h).toEqual({ texte: "révision due.", categorie: "revision", donnees: { notion: "fichier .py" } });
+    expect(h).toEqual({
+      texte: "révision due.\nEncore 2 notions à revoir dans l’application.",
+      categorie: "revision",
+      donnees: { notion: "fichier .py" },
+    });
 
     // Questions du plan rendues trop longues : même notion, catégorie générique.
     const { p: p2, jour: j2 } = etapesValidees(2);
     const longues = questionsDuPlan(PLAN).map((x) => ({ ...x, choix: x.choix.map((c) => `${c} un peu plus long`) }));
     const h2 = habillerRevision(notif(`${ajouterJours(j2, 1)}T08:00`), p2, longues);
     expect(h2.categorie).toBe("revision");
-    expect(h2.texte).toBe("révision due.");
+    expect(h2.texte.split("\n")[0]).toBe("révision due.");
   });
 
   it("une autre clé garde sa catégorie (séance)", () => {
