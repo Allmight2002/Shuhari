@@ -443,7 +443,7 @@ export async function verifierLivre(c: Candidat, deps: DependancesVerification):
     return {
       id: idLecture(reference),
       format: "livre",
-      titre: doc.title.trim().slice(0, LIMITES_LECTURES.titre),
+      titre: doc.title.replace(/\s+/g, " ").trim().slice(0, LIMITES_LECTURES.titre),
       auteurs: auteurs.slice(0, LIMITES_LECTURES.auteurs).map((a) => a.slice(0, LIMITES_LECTURES.texteAuteur)),
       annee,
       niveau: c.niveau,
@@ -467,7 +467,7 @@ export async function verifierVideo(c: Candidat, sujet: readonly string[], deps:
   return {
     id: idLecture(reference),
     format: c.format,
-    titre: corps.title.trim().slice(0, LIMITES_LECTURES.titre),
+    titre: corps.title.replace(/\s+/g, " ").trim().slice(0, LIMITES_LECTURES.titre),
     auteurs: chaine.map((a) => a.slice(0, LIMITES_LECTURES.texteAuteur)),
     annee: null,
     niveau: c.niveau,
