@@ -9,6 +9,7 @@ import { type Parcours, catalogueDe } from './parcours';
 import { CLE_PROFIL, lireProfilStocke, profilDe } from './profil';
 import { CLE_HUMEUR, type Humeur, lireHumeurStockee } from './logique/humeur';
 import { type ResumeParcours, lireHistorique } from './logique/historique';
+import { lireMemoire } from './logique/memoire';
 import {
   type EntreeParcours,
   type InfosEntree,
@@ -31,7 +32,7 @@ import {
  *
  * Chaque parcours a ses clés « shuhari.p.<id>.journal » (format d'export du moteur, vérifié à
  * chaque lecture par l'import), « .catalogue », « .lectures » et « .file » (notifications
- * programmées de ce parcours). L'index « shuhari.parcours » liste les parcours et dit lequel
+ * programmées de ce parcours), plus « .memoire » (lot J4, notes de Ma mémoire). L'index « shuhari.parcours » liste les parcours et dit lequel
  * est affiché. Le compagnon et le profil restent communs.
  *
  * Migration : à la première lecture après la mise à jour, l'ancien parcours (« shuhari.journal »,
@@ -46,8 +47,8 @@ export const CLE_CATALOGUE = 'shuhari.catalogue';
 export const CLE_INDEX = 'shuhari.parcours';
 export const CLE_HISTORIQUE = 'shuhari.historique';
 
-type Partie = 'journal' | 'catalogue' | 'lectures' | 'file';
-const PARTIES: readonly Partie[] = ['journal', 'catalogue', 'lectures', 'file'];
+type Partie = 'journal' | 'catalogue' | 'lectures' | 'file' | 'memoire';
+const PARTIES: readonly Partie[] = ['journal', 'catalogue', 'lectures', 'file', 'memoire'];
 export const cleParcours = (id: string, partie: Partie): string => `shuhari.p.${id}.${partie}`;
 
 export type Lecture = { etat: 'aucun' } | { etat: 'ok'; parcours: Parcours } | { etat: 'illisible'; erreurs: string[] };
@@ -150,11 +151,12 @@ async function ecrireIndex(index: IndexParcours): Promise<void> {
 
 /** Lit un parcours par son identifiant, avec le compagnon et le profil communs. */
 export async function lireParcours(id: string): Promise<Lecture> {
-  const [journal, file, catalogueBrut, lecturesBrut, compagnonBrut, profilBrut] = await Promise.all([
+  const [journal, file, catalogueBrut, lecturesBrut, memoireBrut, compagnonBrut, profilBrut] = await Promise.all([
     AsyncStorage.getItem(cleParcours(id, 'journal')),
     AsyncStorage.getItem(cleParcours(id, 'file')),
     AsyncStorage.getItem(cleParcours(id, 'catalogue')),
     AsyncStorage.getItem(cleParcours(id, 'lectures')),
+    AsyncStorage.getItem(cleParcours(id, 'memoire')),
     AsyncStorage.getItem(CLE_COMPAGNON),
     AsyncStorage.getItem(CLE_PROFIL),
   ]);
@@ -172,6 +174,8 @@ export async function lireParcours(id: string): Promise<Lecture> {
   }
   const competences = r.valeur.suivi.plan.competences.length;
   const lectures = lecturesBrut ? lireLectures(lectureJson(lecturesBrut), competences) : [];
+  // Lot J4 : une mémoire illisible ne bloque jamais l'ouverture ; les notes valides restent.
+  const memoire = memoireBrut ? lireMemoire(lectureJson(memoireBrut)) : [];
   return {
     etat: 'ok',
     parcours: {
@@ -180,6 +184,7 @@ export async function lireParcours(id: string): Promise<Lecture> {
       file: programmees,
       ...(catalogue.valeur ? { catalogue: catalogue.valeur } : {}),
       ...(lectures.length > 0 ? { lectures } : {}),
+      ...(memoire.length > 0 ? { memoire } : {}),
       compagnon: lireCompagnonStocke(compagnonBrut),
       profil: lireProfilStocke(profilBrut),
     },
@@ -214,17 +219,29 @@ export async function lireAutresEnCours(id: string | undefined): Promise<Parcour
   return r;
 }
 
-function paires(id: string, p: Parcours): [string, string][] {
+/** Les clés propres à un parcours (toutes ses parties). */
+function partiesDuParcours(id: string, p: Parcours): [string, string][] {
   return [
     [cleParcours(id, 'journal'), exporterJournal(p.suivi, p.reglages, maintenant())],
     [cleParcours(id, 'file'), JSON.stringify(p.file)],
     // Toujours écrit avec le journal : un catalogue d'un ancien plan ne peut pas rester.
     [cleParcours(id, 'catalogue'), JSON.stringify(p.catalogue ?? null)],
     [cleParcours(id, 'lectures'), JSON.stringify(p.lectures ?? [])],
-    // Lot U2 et lot N : le compagnon et le profil, communs, toujours écrits avec le journal.
+    // Lot J4 : les notes de Ma mémoire, toujours écrites avec le journal.
+    [cleParcours(id, 'memoire'), JSON.stringify(p.memoire ?? [])],
+  ];
+}
+
+/** Lot U2 et lot N : le compagnon et le profil, communs, toujours écrits avec le journal. */
+function partiesCommunes(p: Parcours): [string, string][] {
+  return [
     [CLE_COMPAGNON, JSON.stringify(compagnonDe(p))],
     [CLE_PROFIL, JSON.stringify(profilDe(p))],
   ];
+}
+
+function paires(id: string, p: Parcours): [string, string][] {
+  return [...partiesDuParcours(id, p), ...partiesCommunes(p)];
 }
 
 /**
@@ -295,13 +312,13 @@ export async function remplacerTout(
   // Tout est écrit d'un seul coup (parcours, index, historique) avant d'effacer quoi que ce
   // soit : si l'écriture échoue, les anciens parcours et l'ancien index sont intacts.
   await AsyncStorage.multiSet([
-    ...liste.flatMap((x) => paires(x.entree.id, x.parcours).slice(0, 4)),
-    ...(liste[0] ? paires(liste[0].entree.id, liste[0].parcours).slice(4) : []),
+    ...liste.flatMap((x) => partiesDuParcours(x.entree.id, x.parcours)),
+    ...(liste[0] ? partiesCommunes(liste[0].parcours) : []),
     [CLE_INDEX, JSON.stringify(index)],
     [CLE_HISTORIQUE, JSON.stringify(historique)],
   ]);
   // Puis seulement les parcours qui ne sont plus dans la sauvegarde (les autres viennent
-  // d'être réécrits, leurs quatre parties comprises).
+  // d'être réécrits, toutes leurs parties comprises).
   const gardes = new Set(liste.map((x) => x.entree.id));
   const partis = ancien.parcours.filter((e) => !gardes.has(e.id));
   if (partis.length > 0) await AsyncStorage.multiRemove(partis.flatMap((e) => PARTIES.map((x) => cleParcours(e.id, x))));

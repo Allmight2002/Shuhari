@@ -28,6 +28,7 @@ import {
 } from '../logique/carteEtBilans';
 import { etatCompagnon } from '../logique/compagnon';
 import { evaluationAPasser, routeEvaluation } from '../logique/evaluation';
+import { capacitesEnCours, sectionNotes } from '../logique/memoire';
 import { type Parcours, vueDuJour } from '../parcours';
 import { ESPACE, MESURES, OPACITES, type Theme, useStyles } from '../theme';
 
@@ -105,6 +106,11 @@ export default function EcranBilans() {
               </View>
             )}
             <Sections sections={sectionsBilanCompetence(b, aujourdhui)} />
+            {/* Lot J4 : les notes de Ma mémoire rattachées à cette compétence. */}
+            {(() => {
+              const notes = sectionNotes(parcours, cible.index);
+              return notes ? <Sections sections={[notes]} /> : null;
+            })()}
           </>
         ) : (
           <Texte>Ce bilan sera disponible quand toutes les étapes de la compétence seront validées.</Texte>
@@ -149,6 +155,12 @@ export default function EcranBilans() {
         lignes={v.competences}
         ouvrir={(index) => router.push(routeBilan({ type: 'competence', index }))}
       />
+      {/* Lot J4 : ce que la compétence en cours doit permettre de faire. */}
+      {(() => {
+        const c = capacitesEnCours(parcours, aujourdhui);
+        return c ? <Sections sections={[{ titre: `À la fin de « ${c.competence} »`, lignes: c.capacites }]} /> : null;
+      })()}
+      <LienAction titre="Ma mémoire du parcours" navigation onPress={() => router.push(id ? `/memoire?id=${id}` : '/memoire')} />
       {v.raisonFinal && (
         <View style={st.bloc}>
           <Texte variante="surtitre">Bilan final</Texte>
