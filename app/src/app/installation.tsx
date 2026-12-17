@@ -1,52 +1,156 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { type Reglages, jourDe } from '../../../src/index.js';
 import { enregistrer } from '../actions';
 import { Autorisations } from '../composants/Autorisations';
-import { Bouton } from '../composants/Bouton';
-import { FormulaireReglages } from '../composants/FormulaireReglages';
-import { jourEnClair, maintenant } from '../horloge';
+import { FigureCompagnon } from '../composants/Compagnon';
+import { ChampMotivation, ChampsPlage, ChoixRegistre, ChoixTon } from '../composants/FormulaireReglages';
+import { BoutonPrincipal, Etapes, Page, Texte } from '../composants/ui';
+import { maintenant } from '../horloge';
+import {
+  ETAPES_INSTALLATION,
+  etapePrecedente,
+  etapeSuivante,
+  legendeEtape,
+  libelleBoutonEtape,
+  phrasesBienvenue,
+  registreDe,
+} from '../logique/reglages';
 import { PLAN } from '../moteur';
 import { REGLAGES_PAR_DEFAUT, erreursReglages, nouveauParcours } from '../parcours';
-import { s } from '../theme';
+import { ESPACE, type Theme, useStyles } from '../theme';
 
+/** Taille de la figure : grande à la bienvenue, plus petite aux étapes suivantes (maquette). */
+const FIGURE_BIENVENUE = 132;
+const FIGURE_ETAPE = 96;
+
+/**
+ * Installation (lot V4c, section 10.8, maquette Installation.png) : trois étapes, une par
+ * écran (Bienvenue, Ton, Moments), sans onglets ni retour à l'écran. Le retour Android
+ * ramène à l'étape précédente. Le parcours n'est créé qu'à « Commencer ».
+ */
 export default function Installation() {
   const router = useRouter();
+  const st = useStyles(styles);
+  const [etape, setEtape] = useState(0);
   const [reglages, setReglages] = useState<Reglages>(REGLAGES_PAR_DEFAUT);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      const abonnement = BackHandler.addEventListener('hardwareBackPress', () => {
+        const precedente = etapePrecedente(etape);
+        if (precedente === null) return false;
+        setEtape(precedente);
+        return true;
+      });
+      return () => abonnement.remove();
+    }, [etape]),
+  );
+
   const aujourdhui = jourDe(maintenant());
   const apercu = nouveauParcours(reglages, aujourdhui);
-  const seances = PLAN.competences.reduce((n, c) => n + c.etapes.reduce((m, e) => m + e.seances.length, 0), 0);
+  const nom = ETAPES_INSTALLATION[etape] ?? 'bienvenue';
+  const derniere = nom === 'moments';
+  const changer = (r: Reglages) => {
+    setErreur(null);
+    setReglages(r);
+  };
 
   const commencer = async () => {
     const r = nouveauParcours(reglages, aujourdhui);
     if (!r.ok) return setErreur(r.erreur);
-    await enregistrer(r.valeur);
-    router.replace('/');
+    setOccupe(true);
+    try {
+      await enregistrer(r.valeur);
+      router.replace('/');
+    } catch {
+      setErreur('Le parcours n’a pas pu être enregistré. Réessaie.');
+    } finally {
+      setOccupe(false);
+    }
   };
 
+  const continuer = () => (derniere ? void commencer() : setEtape(etapeSuivante(etape)));
+
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.contenu} keyboardShouldPersistTaps="handled">
-      <Text style={s.titre}>{PLAN.objectif}</Text>
-      <Text style={s.texte}>
-        Un plan de {seances} séances d’environ 30 minutes, {PLAN.rythme.seances_par_semaine} par semaine, avec des
-        cours gratuits en français.
-        {apercu.ok ? ` Départ aujourd’hui, arrivée visée le ${jourEnClair(apercu.valeur.suivi.plan.date_cible)}.` : ''}
-      </Text>
-      <Text style={s.texte}>
-        Ton soi idéal suit le plan au rythme prévu. Tu déclares tes séances ; chaque jour, au plus un message te dit où
-        vous en êtes, et tu peux y répondre sans ouvrir l’application.
-      </Text>
-      <FormulaireReglages valeur={reglages} onChange={setReglages} />
-      <Autorisations />
-      {erreursReglages(reglages).map((e) => (
-        <Text key={e} style={s.erreur}>
-          {e}
-        </Text>
-      ))}
-      {erreur && <Text style={s.erreur}>{erreur}</Text>}
-      <Bouton titre="Commencer" desactive={!apercu.ok} onPress={() => void commencer()} />
-    </ScrollView>
+    <Page
+      pied={
+        <View style={st.pied}>
+          {erreur && (
+            <Texte variante="secondaire" couleur="alerte" accessibilityLiveRegion="polite">
+              {erreur}
+            </Texte>
+          )}
+          <BoutonPrincipal
+            titre={libelleBoutonEtape(etape)}
+            desactive={derniere && (!apercu.ok || erreursReglages(reglages).length > 0)}
+            occupe={occupe}
+            onPress={continuer}
+          />
+        </View>
+      }
+    >
+      <Etapes total={ETAPES_INSTALLATION.length} courante={etape + 1} legende={legendeEtape(etape)} />
+
+      {nom === 'bienvenue' && (
+        <View style={st.centre}>
+          <FigureCompagnon palier={1} registre={registreDe(reglages)} taille={FIGURE_BIENVENUE} />
+          <Texte variante="titreEcran" centre accessibilityRole="header">
+            {PLAN.objectif}
+          </Texte>
+          {phrasesBienvenue(PLAN, apercu.ok ? apercu.valeur.suivi.plan.date_cible : null, aujourdhui).map((p) => (
+            <Texte key={p} centre>
+              {p}
+            </Texte>
+          ))}
+          <Texte variante="secondaire" centre>
+            Ton soi idéal suit le plan au rythme prévu. Tu avances avec lui.
+          </Texte>
+        </View>
+      )}
+
+      {nom === 'ton' && (
+        <>
+          <View style={st.centre}>
+            <FigureCompagnon palier={1} registre={registreDe(reglages)} taille={FIGURE_ETAPE} />
+            <Texte variante="titreEcran" centre accessibilityRole="header">
+              Comment veux-tu que je te parle ?
+            </Texte>
+          </View>
+          <ChoixTon valeur={reglages} onChange={changer} />
+          <View style={st.bloc}>
+            <Texte variante="surtitre">Ton compagnon</Texte>
+            <ChoixRegistre valeur={reglages} onChange={changer} />
+          </View>
+          <Texte variante="secondaire" centre>
+            Tu pourras changer dans les réglages.
+          </Texte>
+          <ChampMotivation valeur={reglages} onChange={changer} repliee />
+        </>
+      )}
+
+      {nom === 'moments' && (
+        <>
+          <Texte variante="titreEcran" accessibilityRole="header">
+            Quand veux-tu mes messages ?
+          </Texte>
+          <ChampsPlage valeur={reglages} onChange={changer} />
+          <View style={st.bloc}>
+            <Texte variante="surtitre">Pour recevoir les messages</Texte>
+            <Autorisations />
+          </View>
+        </>
+      )}
+    </Page>
   );
 }
+
+const styles = (_t: Theme) =>
+  StyleSheet.create({
+    centre: { alignItems: 'center', gap: ESPACE.m },
+    bloc: { gap: ESPACE.s },
+    pied: { gap: ESPACE.xs },
+  });

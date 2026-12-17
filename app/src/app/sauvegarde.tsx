@@ -1,16 +1,17 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { jourDe } from '../../../src/index.js';
 import { modifier, ouvrir } from '../actions';
-import { Bouton } from '../composants/Bouton';
+import { CarteContexte, CarteOption, Chargement, Entete, Page, Texte } from '../composants/ui';
 import { jourEnClair, maintenant } from '../horloge';
 import { TAILLE_MAX, fichierExport, lireFichier, phraseResume, remplacerPar, resumer } from '../logique/sauvegarde';
+import { ACTIONS_SAUVEGARDE } from '../logique/reglages';
 import type { Parcours } from '../parcours';
-import { s } from '../theme';
+import { ESPACE, useStyles } from '../theme';
 
 /**
  * Sauvegarde du parcours (lot A8) : export du journal dans un fichier partagé,
@@ -38,7 +39,8 @@ async function partager(nom: string, texte: string): Promise<void> {
 
 export default function SauvegardeEcran() {
   const router = useRouter();
-  const [parcours, setParcours] = useState<Parcours | null>(null);
+  const st = useStyles(styles);
+  const [parcours, setParcours] = useState<Parcours | null | undefined>(undefined);
   const [note, setNote] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
@@ -49,7 +51,8 @@ export default function SauvegardeEcran() {
     }, []),
   );
 
-  if (!parcours) return null;
+  if (parcours === undefined) return <Chargement />;
+  if (parcours === null) return <Redirect href="/installation" />;
   const aujourdhui = jourDe(maintenant());
 
   const exporter = async () => {
@@ -137,26 +140,38 @@ export default function SauvegardeEcran() {
   };
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.contenu}>
-      <Stack.Screen options={{ title: 'Sauvegarde' }} />
-      <Text style={s.texte}>
-        Ton parcours n’existe que sur ce téléphone. Pour le garder, ou le retrouver sur un autre téléphone, exporte-le
-        dans un fichier et range ce fichier ailleurs.
-      </Text>
+    <Page entete={<Entete titre="Sauvegarde" onRetour={() => router.back()} />}>
+      <View style={st.intro}>
+        <Texte>Ton parcours n’existe que sur ce téléphone.</Texte>
+        <Texte>Exporte-le pour le garder, ou pour le retrouver sur un autre téléphone.</Texte>
+      </View>
 
-      <Text style={s.sous}>Exporter</Text>
-      <Text style={s.petit}>{phraseResume(resumer(parcours, aujourdhui), jourEnClair)}</Text>
-      <Bouton titre="Exporter le journal" desactive={occupe} onPress={() => void exporter()} />
+      {erreur && <CarteContexte surtitre="Rien n’a changé" puce="alerte" phrase={erreur} />}
+      {note && <CarteContexte surtitre="Sauvegarde prête" phrase={note} />}
 
-      <Text style={s.sous}>Restaurer</Text>
-      <Text style={s.petit}>
-        Choisis un fichier exporté par Shuhari. Il est vérifié avant tout : tu confirmes ensuite le remplacement du
-        parcours en cours.
-      </Text>
-      <Bouton second titre="Importer une sauvegarde" desactive={occupe} onPress={() => void importer()} />
+      <View style={st.liste}>
+        <CarteOption
+          titre={ACTIONS_SAUVEGARDE.exporter.titre}
+          effet={ACTIONS_SAUVEGARDE.exporter.effet}
+          desactive={occupe}
+          onPress={() => void exporter()}
+        />
+        <CarteOption
+          titre={ACTIONS_SAUVEGARDE.importer.titre}
+          effet={ACTIONS_SAUVEGARDE.importer.effet}
+          desactive={occupe}
+          accessibilityHint="Le fichier est vérifié, puis tu confirmes le remplacement."
+          onPress={() => void importer()}
+        />
+      </View>
 
-      {note && <Text style={s.texte}>{note}</Text>}
-      {erreur && <Text style={s.erreur}>{erreur}</Text>}
-    </ScrollView>
+      <Texte variante="secondaire">Parcours en cours : {phraseResume(resumer(parcours, aujourdhui), jourEnClair)}</Texte>
+    </Page>
   );
 }
+
+const styles = () =>
+  StyleSheet.create({
+    intro: { gap: ESPACE.xs },
+    liste: { gap: ESPACE.s },
+  });
