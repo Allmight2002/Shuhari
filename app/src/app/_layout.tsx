@@ -32,18 +32,12 @@ export default function Disposition() {
 
 function Pile() {
   const { theme } = useTheme();
+  // L'en-tête natif est masqué partout (section 8) : chaque écran empilé affiche Entete.
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: theme.couleurs.fond },
-        headerTintColor: theme.couleurs.texte,
-        headerTitleStyle: { fontFamily: theme.familles.texteFort },
-        contentStyle: { backgroundColor: theme.couleurs.fond },
-      }}
-    >
-      <Stack.Screen name="index" options={{ title: 'Aujourd’hui' }} />
-      <Stack.Screen name="installation" options={{ title: 'Bienvenue', headerBackVisible: false }} />
-      <Stack.Screen name="reglages" options={{ title: 'Réglages' }} />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.couleurs.fond } }}>
+      <Stack.Screen name="(onglets)" />
+      <Stack.Screen name="installation" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="reglages" />
     </Stack>
   );
 }

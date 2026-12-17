@@ -1,16 +1,19 @@
-import { Link } from 'expo-router';
-import { Text } from 'react-native';
+import { useRouter } from 'expo-router';
+import { entreesPlus } from '../logique/aujourdhui';
 import { MENU } from '../menu';
-import { COULEURS, s } from '../theme';
+import { CarteOption } from './ui';
 
-/** Liens du registre menu.ts, dans le style du lien « Réglages » ; rien si le registre est vide. */
+/**
+ * Section « Plus » des Réglages (sections 8 et 10.9) : les entrées du registre menu.ts que
+ * les onglets ne couvrent pas (Sauvegarde, Je suis bloqué), une CarteOption chacune.
+ * Le surtitre de la section est posé par l'écran qui l'affiche. Rien si aucune entrée.
+ */
 export function Menu() {
+  const router = useRouter();
   return (
     <>
-      {MENU.map((e) => (
-        <Link key={e.route} href={e.route} asChild>
-          <Text style={[s.texte, { color: COULEURS.accent, marginTop: 12 }]}>{e.libelle}</Text>
-        </Link>
+      {entreesPlus(MENU).map((e) => (
+        <CarteOption key={e.route} titre={e.libelle} compacte onPress={() => router.push(e.route)} />
       ))}
     </>
   );

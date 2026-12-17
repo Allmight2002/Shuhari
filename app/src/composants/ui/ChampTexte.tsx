@@ -25,7 +25,7 @@ export function ChampTexte({
   erreur?: string;
   multiligne?: boolean;
   chasseFixe?: boolean;
-} & Omit<TextInputProps, 'value' | 'onChangeText' | 'multiline' | 'style'>) {
+} & Omit<TextInputProps, 'value' | 'onChange' | 'onChangeText' | 'multiline' | 'style'>) {
   const { theme } = useTheme();
   const st = useStyles(styles);
   const [focus, setFocus] = useState(false);
