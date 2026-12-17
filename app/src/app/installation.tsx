@@ -4,6 +4,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { type Reglages, jourDe } from '../../../src/index.js';
 import { enregistrer, rangerLectures } from '../actions';
 import { VUES_UNE_FOIS } from '../logique/rappels';
+import type { ContexteParcours } from '../logique/plan-genere';
 import { ajouterVues } from '../stockage';
 import { Autorisations } from '../composants/Autorisations';
 import { ApercuPlan } from '../composants/ApercuPlan';
@@ -20,7 +21,7 @@ import {
   nomRetenu,
 } from '../compagnon-choisi';
 import { ouvrirFichierPlan } from '../fichierPlan';
-import { chercherLecturesEnLigne, creationDisponible, reprendreNiveau, reprendrePlanCree } from '../planIA';
+import { chercherLecturesEnLigne, creationDisponible, reprendreContexte, reprendrePlanCree } from '../planIA';
 import { maintenant } from '../horloge';
 import {
   CHOIX_PARCOURS,
@@ -56,7 +57,7 @@ export default function Installation() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
   /** Le plan choisi : null tant que rien n'est choisi ; importe dit s'il vient d'un fichier ou de l'IA (ia). */
-  const [choix, setChoix] = useState<{ source: SourcePlan; importe: boolean; ia?: boolean; niveau?: string } | null>(null);
+  const [choix, setChoix] = useState<{ source: SourcePlan; importe: boolean; ia?: boolean; contexte?: ContexteParcours } | null>(null);
   const [refus, setRefus] = useState<string | null>(null);
   const [lecture, setLecture] = useState(false);
   /** Lot U2 : le compagnon choisi et le nom tel qu'il est tapé, prérempli avec le nom par défaut. */
@@ -81,10 +82,12 @@ export default function Installation() {
   useFocusEffect(
     useCallback(() => {
       const cree = reprendrePlanCree();
-      const niveau = reprendreNiveau();
+      const contexte = reprendreContexte();
       if (cree) {
         setRefus(null);
-        setChoix({ source: cree, importe: true, ia: true, ...(niveau ? { niveau } : {}) });
+        setChoix({ source: cree, importe: true, ia: true, contexte });
+        // Lot M : le « pourquoi » du diagnostic devient la motivation du parcours (modifiable à l'étape Ton).
+        if (contexte.motivation) setReglages((r) => ({ ...r, motivation: contexte.motivation }));
       }
     }, []),
   );
@@ -106,11 +109,15 @@ export default function Installation() {
     if (!r.ok) return setErreur(r.erreur);
     setOccupe(true);
     try {
-      const p = await enregistrer({ ...r.valeur, compagnon: choisi, profil: avecPrenom(profilParDefaut(), prenom) }, choix?.niveau);
+      const p = await enregistrer({ ...r.valeur, compagnon: choisi, profil: avecPrenom(profilParDefaut(), prenom) }, {
+        ...(choix?.contexte?.niveau ? { niveau: choix.contexte.niveau } : {}),
+        ...(choix?.contexte?.niveauVise ? { niveauVise: choix.contexte.niveauVise } : {}),
+        ...(choix?.contexte?.echeance ? { echeance: choix.contexte.echeance } : {}),
+      });
       // Lot R2 : un plan écrit par l'IA cherche ses lectures en arrière-plan, sans attendre.
       if (choix?.ia && p.id) {
         const id = p.id;
-        void chercherLecturesEnLigne(p.suivi.plan, choix.niveau).then((l) => (l ? rangerLectures(id, l) : null));
+        void chercherLecturesEnLigne(p.suivi.plan, choix.contexte?.niveau).then((l) => (l ? rangerLectures(id, l) : null));
       }
       // Le prénom vient d'être demandé : la ligne « Comment veux-tu que je t'appelle ? » ne revient pas.
       await ajouterVues([VUES_UNE_FOIS.prenom]);

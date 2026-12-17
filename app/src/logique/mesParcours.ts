@@ -21,6 +21,35 @@ export interface EntreeParcours {
   fin: DateJour | null;
   /** Réponse « Ton niveau » du diagnostic, quand le plan a été écrit par l'IA (lot R4). */
   niveau?: string;
+  /** Lot M : niveau visé à l'arrivée, tapé par la personne. Le « pourquoi » est dans les réglages du parcours. */
+  niveauVise?: string;
+  /** Lot M : date précise tapée par la personne (examen), pour préremplir un recalcul. */
+  echeance?: DateJour;
+}
+
+/** Lot M : ce qu'une entrée garde du contexte d'un parcours, en plus de son objectif. */
+export type InfosEntree = Pick<EntreeParcours, 'niveau' | 'niveauVise' | 'echeance'>;
+
+/** Les infos non vides, prêtes à poser sur une entrée. */
+export function infosPropres(i: InfosEntree | undefined): InfosEntree {
+  const r: InfosEntree = {};
+  if (i?.niveau?.trim()) r.niveau = i.niveau.trim();
+  if (i?.niveauVise?.trim()) r.niveauVise = i.niveauVise.trim();
+  if (i?.echeance && estDateValide(i.echeance)) r.echeance = i.echeance;
+  return r;
+}
+
+/** Lot M : change le niveau visé et la date précise d'un parcours (« Mon but »). */
+export function noterBut(index: IndexParcours, id: string, but: Pick<InfosEntree, 'niveauVise' | 'echeance'>): IndexParcours {
+  const propres = infosPropres(but);
+  return {
+    parcours: index.parcours.map((p) => {
+      if (p.id !== id) return p;
+      const { niveauVise: _n, echeance: _e, ...reste } = p;
+      return { ...reste, ...propres };
+    }),
+    affiche: index.affiche,
+  };
 }
 
 export interface IndexParcours {
@@ -58,6 +87,8 @@ export function lireIndex(brut: string | null): IndexParcours | null {
       debut: e.debut,
       fin: e.fin as DateJour | null,
       ...(typeof e.niveau === 'string' && e.niveau !== '' ? { niveau: e.niveau } : {}),
+      ...(typeof e.niveauVise === 'string' && e.niveauVise.trim() !== '' ? { niveauVise: e.niveauVise.trim() } : {}),
+      ...(estDateValide(e.echeance) ? { echeance: e.echeance } : {}),
     });
   }
   return normaliser({ parcours, affiche: typeof d.affiche === 'string' ? d.affiche : null });
@@ -151,7 +182,24 @@ export const TEXTES_MES_PARCOURS = {
   profil: 'Ce que Shuhari sait de toi',
   profilDetail: 'Ce que tu as validé, ton rythme, tes parcours',
   aucunPasse: 'Pas encore de parcours terminé ou arrêté.',
+  but: 'Mon but',
+  ajouterBut: 'Dire pourquoi tu apprends',
 } as const;
+
+/**
+ * Lot M : la ligne du but d'un parcours en cours, « Pour réussir le DELF · niveau visé B2 ·
+ * date : 12 juin » ; null quand rien n'est noté.
+ */
+export function ligneBut(motivation: string | undefined, e: Pick<EntreeParcours, 'niveauVise' | 'echeance'>, enClair: (j: DateJour) => string): string | null {
+  const morceaux: string[] = [];
+  const m = motivation?.trim().replace(/[.!]+$/, '');
+  if (m) morceaux.push(`Pour ${m}`);
+  if (e.niveauVise) morceaux.push(`niveau visé : ${e.niveauVise}`);
+  if (e.echeance) morceaux.push(`date : ${enClair(e.echeance)}`);
+  if (morceaux.length === 0) return null;
+  const t = morceaux.join(' · ');
+  return t.charAt(0).toLocaleUpperCase('fr') + t.slice(1);
+}
 
 /** « 1 compétence validée », « 2 compétences validées ». */
 const validees = (n: number) => (n > 1 ? `${n} compétences validées` : `${n} compétence validée`);

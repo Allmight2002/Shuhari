@@ -20,7 +20,8 @@ L'application vérifie le plan avec un programme : un seul champ hors format et 
 - Durée d'une séance : {{duree}} minutes
 - Niveau de départ : {{niveau}}
 - Contraintes : {{contraintes}}
-- Motivation : {{motivation}}
+- Motivation (pourquoi la personne apprend) : {{motivation}}
+- Niveau visé à l'arrivée : {{niveau_vise}}
 
 # Le format exact
 
@@ -38,6 +39,7 @@ interface Plan {
   date_cible: DateJour;
   rythme: { seances_par_semaine: number };
   echeance?: "fixe" | "souple";
+  adaptation?: string; // une phrase de 200 caractères au plus (règle 17)
   evaluation?: { depart: QuestionQuiz[]; finale: QuestionQuiz[] };
   competences: Competence[];
 }
@@ -122,6 +124,7 @@ interface EntreeCatalogue {
 14. La première semaine est facile : la personne doit réussir sa première séance.
 15. Mots à placer : pour chaque étape, 2 ou 3 mots de son vocabulaire, chacun avec une idée concrète, légère et faisable en public pour l'utiliser dans la journée (une phrase à glisser dans une conversation, une petite blague, un objet à repérer autour de soi). L'idée est en tutoiement, sans jargon, et ne demande ni matériel ni écran.
 16. Le saviez-vous : pour chaque étape, 2 ou 3 faits courts, surprenants et exacts, liés à son sujet (une origine, un chiffre, une anecdote vérifiable). Chacun tient en une ou deux phrases de 200 caractères au plus, en tutoiement si besoin, sans source inventée ni chiffre approximatif présenté comme exact. Dans le doute sur un fait, n'en mets pas.
+17. Motivation et niveau visé : ils décident de ce que le plan garde et de ce qu'il saute. Garde d'abord ce qui sert ce but et coupe ce qui n'y sert pas. Pour un examen ou un concours, couvre ce que l'épreuve évalue, entraîne-toi sur son format et mesure le niveau visé à la dernière épreuve. Pour le travail, privilégie les situations du métier. Pour un voyage, privilégie l'oral et les situations du quotidien. Pour le plaisir, privilégie la pratique et ce qui donne envie de continuer, sans exhaustivité. Si la motivation est « non précisée », ne mets pas de champ `adaptation`. Sinon, écris dans `plan.adaptation` une seule phrase, en tutoiement, de 200 caractères au plus, qui dit ce que tu as gardé ou sauté à cause de cette motivation (par exemple « Pour ton examen, je garde la compréhension écrite et les sujets types, et je saute l'histoire de la langue. »).
 
 # Un exemple court et valide
 

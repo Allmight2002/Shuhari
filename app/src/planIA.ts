@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import type { DemandePlan } from '../../ia/contrat.js';
-import { type ResultatCreation, creerPlan } from './logique/plan-genere';
+import { type ContexteParcours, type ResultatCreation, creerPlan } from './logique/plan-genere';
 import type { SourceComplete } from './parcours';
 import type { Plan } from '../../src/index.js';
 import type { Lecture } from '../../ia/lectures.js';
@@ -28,14 +28,17 @@ export function creerPlanEnLigne(demande: DemandePlan, code?: string): Promise<R
 // Le plan choisi sur l'écran « Créer mon plan » attend ici que l'écran d'origine (installation
 // ou « Changer de parcours ») le reprenne, au retour.
 let enAttente: SourceComplete | null = null;
-/** Lot R4 : la réponse « Ton niveau » du diagnostic, gardée avec le parcours pour le profil. */
-let niveauEnAttente: string | undefined;
+/**
+ * Lot R4 : la réponse « Ton niveau » du diagnostic, gardée avec le parcours pour le profil ;
+ * lot M : le pourquoi, le niveau visé et la date précise.
+ */
+let contexteEnAttente: ContexteParcours = {};
 /** Le code d'invitation saisi, s'il y en a un : la recherche de lectures en a besoin aussi. */
 let codeSaisi: string | undefined;
 
-export function deposerPlanCree(source: SourceComplete, niveau?: string, code?: string): void {
+export function deposerPlanCree(source: SourceComplete, contexte: ContexteParcours = {}, code?: string): void {
   enAttente = source;
-  niveauEnAttente = niveau?.trim() || undefined;
+  contexteEnAttente = { ...contexte };
   if (code?.trim()) codeSaisi = code.trim();
 }
 
@@ -46,11 +49,19 @@ export function reprendrePlanCree(): SourceComplete | null {
   return s;
 }
 
-/** Rend le niveau déclaré du dernier plan déposé, une seule fois. */
-export function reprendreNiveau(): string | undefined {
-  const n = niveauEnAttente;
-  niveauEnAttente = undefined;
-  return n;
+/** Rend le contexte (niveau, pourquoi, niveau visé, date) du dernier plan déposé, une seule fois. */
+export function reprendreContexte(): ContexteParcours {
+  const c = contexteEnAttente;
+  contexteEnAttente = {};
+  return c;
+}
+
+/** Le code d'invitation saisi pendant cette session, s'il y en a un. */
+export const codeInvitation = (): string | undefined => codeSaisi;
+
+/** Lot M : retient le code d'invitation saisi sur « Créer mon plan » quand le plan ne repasse pas par un dépôt (recalcul). */
+export function retenirCode(code?: string): void {
+  if (code?.trim()) codeSaisi = code.trim();
 }
 
 /**

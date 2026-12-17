@@ -1,10 +1,11 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { jourDe } from '../../../src/index.js';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { adaptationDe, jourDe, totalSeances } from '../../../src/index.js';
 import { ApercuPlan } from '../composants/ApercuPlan';
+import { ChampsMotif } from '../composants/ChampsMotif';
 import { BoutonPrincipal, BoutonSecondaire, CarteContexte, CarteOption, ChampTexte, Entete, LienAction, Page, Texte } from '../composants/ui';
-import { lireMesParcours, lireResumes } from '../actions';
+import { lireMesParcours, lireResumes, rangerLectures, remplacerParcours } from '../actions';
 import { maintenant } from '../horloge';
 import { dixieme, historiqueAEnvoyer, parcoursProposes, phraseConsentement, type ResumeParcours, rythmePropose } from '../logique/historique';
 import { avertissementCharge, rythmeParDefaut } from '../logique/mesParcours';
@@ -15,12 +16,14 @@ import {
   PHRASE_CONSENTEMENT,
   QUESTIONS_DIAGNOSTIC as Q,
   TEXTES_RELECTURE as T,
+  contexteDuDiagnostic,
   demandeDepuisDiagnostic,
+  diagnosticPourRecalcul,
   detailPlan,
   erreurDiagnostic,
 } from '../logique/plan-genere';
 import type { SourcePlan, SourceComplete } from '../parcours';
-import { creerPlanEnLigne, deposerPlanCree } from '../planIA';
+import { chercherLecturesEnLigne, creerPlanEnLigne, deposerPlanCree, retenirCode } from '../planIA';
 import { ESPACE, type Theme, useStyles, useTheme } from '../theme';
 
 type Phase =
@@ -34,9 +37,14 @@ type Phase =
  * génération en ligne (F3), puis la relecture du plan entier avec « Demander une autre
  * version » (F4). Le plan retenu est déposé pour l'écran d'origine (installation ou
  * « Changer de parcours »), qui le reprend au retour et montre son aperçu habituel.
+ *
+ * Lot M (docs/spec-motif.md) : « Pourquoi ? » suit l'objectif, avec une date précise et un
+ * niveau visé repliés. Avec `?recalcul=<id>`, l'écran recalcule le plan d'un parcours en cours :
+ * le diagnostic est prérempli et « Utiliser ce plan » remplace ce parcours.
  */
 export default function CreerPlan() {
   const router = useRouter();
+  const { recalcul } = useLocalSearchParams<{ recalcul?: string }>();
   const st = useStyles(styles);
   const { theme } = useTheme();
   const [d, setD] = useState<Diagnostic>(DIAGNOSTIC_PAR_DEFAUT);
@@ -50,8 +58,10 @@ export default function CreerPlan() {
   const [decoches, setDecoches] = useState<ReadonlySet<string>>(new Set());
   const [noteRythme, setNoteRythme] = useState<string | null>(null);
   const [autre, setAutre] = useState<{ objectif: string; seancesParSemaine: number } | null>(null);
+  const [aRemplacer, setARemplacer] = useState<{ id: string; seances: number } | null>(null);
+  const [occupe, setOccupe] = useState(false);
   const aujourdhui = jourDe(maintenant());
-  const erreur = erreurDiagnostic(d);
+  const erreur = erreurDiagnostic(d, aujourdhui);
   const maj = (p: Partial<Diagnostic>) => setD((x) => ({ ...x, ...p }));
 
   useEffect(() => {
@@ -59,12 +69,37 @@ export default function CreerPlan() {
       const resumes = await lireResumes();
       setProposes(parcoursProposes(resumes));
       const m = await lireMesParcours();
-      const enCours = m.enCours[0];
+      // Lot M : en recalcul, le parcours recalculé n'est pas « l'autre » parcours, et il préremplit le diagnostic.
+      const cible = recalcul ? m.enCours.find((x) => x.entree.id === recalcul) : undefined;
+      const enCours = m.enCours.find((x) => x.entree.id !== recalcul);
       const autreRythme = enCours ? enCours.parcours.suivi.plan.rythme.seances_par_semaine : null;
       if (enCours && autreRythme !== null) setAutre({ objectif: enCours.entree.objectif, seancesParSemaine: autreRythme });
       const propose = rythmePropose(resumes);
       const souhaite = Math.min(5, Math.max(2, propose?.valeur ?? DIAGNOSTIC_PAR_DEFAUT.seances));
       const seances = Math.min(5, Math.max(2, rythmeParDefaut(autreRythme, souhaite)));
+      if (cible) {
+        const plan = cible.parcours.suivi.plan;
+        setD(
+          diagnosticPourRecalcul(
+            {
+              objectif: cible.entree.objectif,
+              seancesParSemaine: plan.rythme.seances_par_semaine,
+              dureesSeances: plan.competences.flatMap((c) => c.etapes.flatMap((e) => e.seances.map((x) => x.duree_min))),
+              dateCible: plan.date_cible,
+              echeanceFixe: plan.echeance === 'fixe',
+            },
+            {
+              ...(cible.entree.niveau ? { niveau: cible.entree.niveau } : {}),
+              ...(cible.parcours.reglages.motivation ? { motivation: cible.parcours.reglages.motivation } : {}),
+              ...(cible.entree.niveauVise ? { niveauVise: cible.entree.niveauVise } : {}),
+              ...(cible.entree.echeance ? { echeance: cible.entree.echeance } : {}),
+            },
+            jourDe(maintenant()),
+          ),
+        );
+        setARemplacer({ id: cible.entree.id, seances: totalSeances(plan) });
+        return;
+      }
       if (propose || autreRythme !== null) setD((x) => ({ ...x, seances }));
       if (propose) setNoteRythme(propose.phrase);
     })();
@@ -94,11 +129,45 @@ export default function CreerPlan() {
   };
 
   const utiliser = (source: SourceComplete) => {
-    deposerPlanCree(source, d.niveau.trim() || undefined, code || undefined);
+    if (aRemplacer) return confirmerRemplacement(source, aRemplacer.id);
+    deposerPlanCree(source, contexteDuDiagnostic(d), code || undefined);
     router.back();
   };
 
-  const entete = <Entete titre="Créer mon plan" onRetour={phase.nom === 'attente' ? undefined : () => router.back()} />;
+  /** Lot M : le nouveau plan remplace le parcours recalculé, après confirmation. */
+  const confirmerRemplacement = (source: SourceComplete, id: string) => {
+    Alert.alert(
+      'Remplacer ton plan ?',
+      'Ton plan actuel s’arrête aujourd’hui et passe dans « Terminés et arrêtés ». Ce que tu as validé reste dans ton profil. Le nouveau plan commence aujourd’hui.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Remplacer',
+          onPress: () =>
+            void (async () => {
+              setOccupe(true);
+              try {
+                const contexte = contexteDuDiagnostic(d);
+                const r = await remplacerParcours(id, source, contexte);
+                if (r.erreur || !r.parcours?.id) {
+                  setPhase({ nom: 'echec', motif: 'interne', message: r.erreur ?? 'Le nouveau plan n’a pas pu commencer.' });
+                  return;
+                }
+                const nouveauId = r.parcours.id;
+                retenirCode(code);
+                void chercherLecturesEnLigne(r.parcours.suivi.plan, contexte.niveau).then((l) => (l && l.length > 0 ? rangerLectures(nouveauId, l) : null));
+                router.replace('/');
+              } finally {
+                setOccupe(false);
+              }
+            })(),
+        },
+      ],
+      { cancelable: true },
+    );
+  };
+
+  const entete = <Entete titre={aRemplacer ? 'Recalculer mon plan' : 'Créer mon plan'} onRetour={phase.nom === 'attente' ? undefined : () => router.back()} />;
 
   if (phase.nom === 'attente') {
     return (
@@ -114,9 +183,10 @@ export default function CreerPlan() {
   if (phase.nom === 'apercu') {
     const source = phase.source;
     return (
-      <Page entete={entete} pied={<BoutonPrincipal titre={T.utiliser} onPress={() => utiliser(source)} />}>
+      <Page entete={entete} pied={<BoutonPrincipal titre={T.utiliser} occupe={occupe} onPress={() => utiliser(source)} />}>
         <Texte variante="surtitre">{T.surtitre}</Texte>
         <ApercuPlan source={source} aujourdhui={aujourdhui} />
+        {adaptationDe(source.plan) !== null && <CarteContexte surtitre={T.adaptation} phrase={adaptationDe(source.plan)!} />}
         <View style={st.detail}>
           {detailPlan(source).map((l, i) => (
             <Texte key={`${i}-${l.texte}`} variante={l.niveau === 2 ? 'secondaire' : 'corps'} style={{ marginLeft: l.niveau * ESPACE.m }}>
@@ -160,7 +230,20 @@ export default function CreerPlan() {
         multiligne
       />
 
-      <Question titre={Q.semaines.titre}>
+      <ChampsMotif
+        valeur={{ pourquoi: d.pourquoi, niveauVise: d.niveauVise, dateVisee: d.dateVisee }}
+        onChange={(m) => maj(m)}
+        ouvert={aRemplacer !== null && (d.niveauVise !== '' || d.dateVisee !== '')}
+      />
+
+      {aRemplacer && (
+        <CarteContexte
+          surtitre="Recalcul"
+          phrase="Le nouveau plan remplacera celui en cours, à partir d’aujourd’hui. Ce que tu as validé est envoyé plus bas, pour ne pas le refaire."
+        />
+      )}
+
+      <Question titre={d.dateVisee.trim() ? `${Q.semaines.titre} (remplacé par ta date)` : Q.semaines.titre}>
         {Q.semaines.choix.map((c) => (
           <CarteOption key={c.valeur} titre={c.libelle} compacte selectionne={d.semaines === c.valeur} onPress={() => maj({ semaines: c.valeur })} />
         ))}

@@ -85,6 +85,11 @@ export interface Plan {
    */
   echeance?: "fixe" | "souple";
   /**
+   * Facultatif (lot M, docs/spec-motif.md) : une phrase écrite par l'IA qui dit ce que le plan
+   * garde ou saute à cause de la motivation de la personne. Montrée telle quelle, jamais exigée.
+   */
+  adaptation?: string;
+  /**
    * Évaluation de départ, facultative pour l'utilisateur, et évaluation finale :
    * au plus 10 questions chacune, sur les mêmes notions, avec des questions différentes.
    */

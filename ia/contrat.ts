@@ -57,6 +57,13 @@ export interface DemandePlan {
   depart: DateJour;
   niveau?: string;
   contraintes?: string;
+  /**
+   * Lot M (docs/spec-motif.md) : pourquoi la personne apprend, en une phrase qui suit « pour »
+   * (« réussir le DELF B2 en juin », « le plaisir »). Guide ce que le plan garde ou saute.
+   */
+  motivation?: string;
+  /** Lot M : le niveau visé à l'arrivée, quand la personne en a un (« B2 », « tenir une conversation »). */
+  niveau_vise?: string;
   /** « Une autre version » (F4) : ce que la personne veut changer par rapport à la précédente. */
   remarque?: string;
   /** Lot R4 : ce que la personne a déjà fait, 3 parcours au plus. */
@@ -151,6 +158,8 @@ export function validerDemande(x: unknown): Resultat<DemandePlan, string[]> {
   const niveau = texteFacultatif(x.niveau, "niveau", erreurs);
   const contraintes = texteFacultatif(x.contraintes, "contraintes", erreurs);
   const remarque = texteFacultatif(x.remarque, "remarque", erreurs);
+  const motivation = texteFacultatif(x.motivation, "motivation", erreurs);
+  const niveauVise = texteFacultatif(x.niveau_vise, "niveau_vise", erreurs);
 
   const historique = x.historique === undefined ? undefined : lireHistoriqueEnvoye(x.historique, erreurs);
 
@@ -166,6 +175,8 @@ export function validerDemande(x: unknown): Resultat<DemandePlan, string[]> {
   if (niveau !== undefined) demande.niveau = niveau;
   if (contraintes !== undefined) demande.contraintes = contraintes;
   if (remarque !== undefined) demande.remarque = remarque;
+  if (motivation !== undefined) demande.motivation = motivation;
+  if (niveauVise !== undefined) demande.niveau_vise = niveauVise;
   if (historique !== undefined && historique.length > 0) demande.historique = historique;
   return { ok: true, valeur: demande };
 }

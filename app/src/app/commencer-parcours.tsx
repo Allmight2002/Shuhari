@@ -6,15 +6,16 @@ import { commencerParcours, lireMesParcours, lireResumes, rangerLectures } from 
 import { ApercuPlan } from '../composants/ApercuPlan';
 import { BoutonPrincipal, CarteContexte, CarteOption, Chargement, Entete, LienAction, Page, Texte } from '../composants/ui';
 import { ouvrirFichierPlan } from '../fichierPlan';
-import { chercherLecturesEnLigne, creationDisponible, reprendreNiveau, reprendrePlanCree } from '../planIA';
+import { chercherLecturesEnLigne, creationDisponible, reprendreContexte, reprendrePlanCree } from '../planIA';
 import { maintenant } from '../horloge';
 import { dejaValidees, phraseDejaValidees, type ResumeParcours } from '../logique/historique';
 import { avertissementCharge, TEXTES_MES_PARCOURS, type IndexParcours } from '../logique/mesParcours';
 import { CHOIX_PARCOURS } from '../logique/reglages';
 import type { SourcePlan } from '../parcours';
+import type { ContexteParcours } from '../logique/plan-genere';
 import { ESPACE, useStyles } from '../theme';
 
-type Choix = { source: SourcePlan; ia: boolean; niveau?: string };
+type Choix = { source: SourcePlan; ia: boolean; contexte?: ContexteParcours };
 
 /**
  * Commencer un parcours (lot R3, docs/spec-ressources-et-profil.md, section 6.6) : remplace
@@ -44,8 +45,7 @@ export default function CommencerParcours() {
       const cree = reprendrePlanCree();
       if (cree) {
         setErreur(null);
-        const niveau = reprendreNiveau();
-        setChoix({ source: cree, ia: true, ...(niveau ? { niveau } : {}) });
+        setChoix({ source: cree, ia: true, contexte: reprendreContexte() });
       }
     }, []),
   );
@@ -71,7 +71,7 @@ export default function CommencerParcours() {
   const commencer = async (c: Choix) => {
     setOccupe(true);
     try {
-      const r = await commencerParcours(c.source, c.niveau);
+      const r = await commencerParcours(c.source, c.contexte);
       if (r.erreur || !r.parcours) {
         setErreur(r.erreur ?? 'Le parcours n’a pas pu commencer.');
         return;
@@ -80,7 +80,7 @@ export default function CommencerParcours() {
       // Lectures vérifiées : en arrière-plan, sans bloquer l'arrivée sur la carte.
       if (c.ia && p.id && !(p.lectures && p.lectures.length > 0)) {
         const id = p.id;
-        void chercherLecturesEnLigne(p.suivi.plan, c.niveau).then((l) => (l && l.length > 0 ? rangerLectures(id, l) : null));
+        void chercherLecturesEnLigne(p.suivi.plan, c.contexte?.niveau).then((l) => (l && l.length > 0 ? rangerLectures(id, l) : null));
       }
       router.replace('/');
     } finally {

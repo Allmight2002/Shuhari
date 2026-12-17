@@ -57,6 +57,8 @@ export function entreesDuPrompt(d: DemandePlan) {
     depart: d.depart,
     ...(d.niveau !== undefined ? { niveau: d.niveau } : {}),
     ...(contraintes !== "" ? { contraintes } : {}),
+    ...(d.motivation !== undefined ? { motivation: d.motivation } : {}),
+    ...(d.niveau_vise !== undefined ? { niveau_vise: d.niveau_vise } : {}),
   };
 }
 

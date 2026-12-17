@@ -11,11 +11,13 @@ import { CLE_HUMEUR, type Humeur, lireHumeurStockee } from './logique/humeur';
 import { type ResumeParcours, lireHistorique } from './logique/historique';
 import {
   type EntreeParcours,
+  type InfosEntree,
   type IndexParcours,
   INDEX_VIDE,
   ajouter,
   enCours as parcoursEnCours,
   entree,
+  infosPropres,
   lireIndex,
   normaliser,
   nouvelId,
@@ -174,14 +176,14 @@ function paires(id: string, p: Parcours): [string, string][] {
  * (restauration) ; s'il n'y a aucun parcours (installation), il devient le premier.
  * Renvoie le parcours avec son identifiant.
  */
-export async function ecrire(p: Parcours, niveau?: string): Promise<Parcours> {
+export async function ecrire(p: Parcours, infos?: InfosEntree): Promise<Parcours> {
   let index = await lireIndexStocke();
   let id = p.id ?? index.affiche;
   const objectif = p.suivi.plan.objectif;
   const debut = p.suivi.dateDebut;
   if (!id || !entree(index, id)) {
     id = nouvelId(index, debut);
-    index = ajouter(index, { id, etat: 'en_cours', objectif, debut, fin: null, ...(niveau ? { niveau } : {}) }) ?? index;
+    index = ajouter(index, { id, etat: 'en_cours', objectif, debut, fin: null, ...infosPropres(infos) }) ?? index;
   } else {
     index = { ...index, parcours: index.parcours.map((e) => (e.id === id ? { ...e, objectif, debut } : e)) };
   }
@@ -191,14 +193,15 @@ export async function ecrire(p: Parcours, niveau?: string): Promise<Parcours> {
 
 /**
  * Commence un nouveau parcours à côté de ceux en cours (refusé au-delà de deux) et l'affiche.
- * `niveau` : réponse « Ton niveau » du diagnostic, gardée pour le profil (lot R4).
+ * `infos` : réponse « Ton niveau » du diagnostic, gardée pour le profil (lot R4), niveau visé
+ * et date précise (lot M).
  */
-export async function ajouterParcours(p: Parcours, niveau?: string): Promise<Parcours | null> {
+export async function ajouterParcours(p: Parcours, infos?: InfosEntree): Promise<Parcours | null> {
   const index = await lireIndexStocke();
   if (!peutCommencer(index)) return null;
   const debut = p.suivi.dateDebut;
   const id = nouvelId(index, debut);
-  const suite = ajouter(index, { id, etat: 'en_cours', objectif: p.suivi.plan.objectif, debut, fin: null, ...(niveau ? { niveau } : {}) });
+  const suite = ajouter(index, { id, etat: 'en_cours', objectif: p.suivi.plan.objectif, debut, fin: null, ...infosPropres(infos) });
   if (!suite) return null;
   await AsyncStorage.multiSet([...paires(id, p), [CLE_INDEX, JSON.stringify(suite)]]);
   return { ...p, id };

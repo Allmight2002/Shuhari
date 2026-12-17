@@ -22,7 +22,8 @@ const MODELE = join(RACINE, "outils", "plan", "prompt.md");
 const AIDE = `Outil du plan importé (docs/spec-plan-importe.md). Usage : npm run plan -- <commande> ...
 
   prompt --objectif "texte" --date AAAA-MM-JJ --echeance souple|fixe --rythme <n> --duree <min>
-         [--niveau "texte"] [--contraintes "texte"] [--motivation "texte"] [--depart AAAA-MM-JJ]
+         [--niveau "texte"] [--contraintes "texte"] [--motivation "texte"] [--niveau-vise "texte"]
+         [--depart AAAA-MM-JJ]
          [--sortie <prompt.txt>]   écrit le prompt complet à coller dans l'IA (départ : demain par défaut)
   assembler <reponse.txt> --depart AAAA-MM-JJ --sortie <plan${EXTENSION}>
                                     tire le fichier de plan de la réponse de l'IA
@@ -126,6 +127,7 @@ function principal(args: string[]): void {
           ...(opt["niveau"] ? { niveau: opt["niveau"] } : {}),
           ...(opt["contraintes"] ? { contraintes: opt["contraintes"] } : {}),
           ...(opt["motivation"] ? { motivation: opt["motivation"] } : {}),
+          ...(opt["niveau-vise"] ? { niveau_vise: opt["niveau-vise"] } : {}),
         }),
       );
       if (opt["sortie"]) {
