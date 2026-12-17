@@ -30,7 +30,8 @@ import { ok } from "./outils.js";
  */
 
 const JOUR = "2026-12-17";
-const depart = (): Parcours => ok(nouveauParcours(REGLAGES_PAR_DEFAUT, JOUR));
+/** Messages à 8 h : ces scénarios répondent à un message parti avant la séance. */
+const depart = (): Parcours => ok(nouveauParcours({ ...REGLAGES_PAR_DEFAUT, heureEnvoi: "08:00" }, JOUR));
 const seances = (p: Parcours) => p.suivi.journal.filter((e) => e.type === "seance").length;
 
 /** Catégorie fictive, pour vérifier l'aiguillage d'un registre à plusieurs entrées. */

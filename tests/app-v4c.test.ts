@@ -7,6 +7,7 @@ import {
   OPTIONS_THEME,
   OPTIONS_TON,
   SECTIONS_REGLAGES,
+  avecHeureSeance,
   avecPlage,
   dureeMoyenne,
   etapePrecedente,
@@ -114,12 +115,13 @@ describe("ton et registre", () => {
     expect(registreDe({ ...REGLAGES_PAR_DEFAUT, registre: "sobre" })).toBe("sobre");
   });
 
-  it("changer la plage retire l'heure d'envoi explicite, comme le formulaire du socle", () => {
+  it("changer la plage garde l'heure de séance, que erreursReglages vérifie", () => {
     const r: Reglages = { ...REGLAGES_PAR_DEFAUT, heureEnvoi: "09:30" };
     const suite = avecPlage(r, "07:00", "20:00");
     expect(suite.plage).toEqual({ debut: "07:00", fin: "20:00" });
-    expect(suite.heureEnvoi).toBeUndefined();
-    expect(r.heureEnvoi).toBe("09:30");
+    expect(suite.heureEnvoi).toBe("09:30");
+    expect(r.plage).toEqual(REGLAGES_PAR_DEFAUT.plage);
+    expect(erreursReglages(avecPlage(r, "10:00", "20:00"))).toHaveLength(1);
   });
 
   it("une plage invalide reste signalée par erreursReglages", () => {
@@ -129,8 +131,8 @@ describe("ton et registre", () => {
 });
 
 describe("réglages", () => {
-  it("six sections dans l'ordre de la spécification", () => {
-    expect(SECTIONS_REGLAGES).toEqual(["Apparence", "Compagnon", "Messages", "Autorisations", "Plus", "Parcours"]);
+  it("sept sections dans l'ordre de la spécification", () => {
+    expect(SECTIONS_REGLAGES).toEqual(["Toi", "Apparence", "Compagnon", "Messages", "Autorisations", "Plus", "Parcours"]);
   });
 
   it("trois thèmes, Aube d'abord, aperçu fond et accent tirés du thème", () => {
@@ -157,9 +159,10 @@ describe("réglages", () => {
     expect(reglagesModifies(REGLAGES_PAR_DEFAUT, { ...REGLAGES_PAR_DEFAUT, motivation: "  " })).toBe(false);
   });
 
-  it("une heure d'envoi retirée compte comme un changement", () => {
+  it("une heure de séance changée compte comme un changement", () => {
     const avec: Reglages = { ...REGLAGES_PAR_DEFAUT, heureEnvoi: "09:30" };
-    expect(reglagesModifies(avec, avecPlage(avec, "08:00", "21:00"))).toBe(true);
+    expect(reglagesModifies(avec, avecHeureSeance(avec, "18:00"))).toBe(true);
+    expect(reglagesModifies(avec, avecHeureSeance(avec, "09:30"))).toBe(false);
   });
 
   it("messages à venir : repliés par défaut, le lien dit combien", () => {

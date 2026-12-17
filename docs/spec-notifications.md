@@ -13,8 +13,8 @@
 - Maquettes : [`maquettes/notifications.png`](maquettes/notifications.png) (sources SVG dans
   [`maquettes/notifications/`](maquettes/notifications/), générées par
   `outils/maquettes/notifications.mjs`)
-- Statut : **proposée**, en attente de la validation du propriétaire (décisions N-D1 à N-D9,
-  section 12)
+- Statut : **validée** le 17 décembre 2026 avec les choix proposés pour les décisions N-D1 à
+  N-D9 (section 12), séance rappelée à 18 h par défaut ; codée dans le lot N
 
 Aucune IA ne tourne sur le téléphone : le rythme, les questions, les points et les seuils sont
 des règles fixes, écrites ci-dessous. L'IA (Worker DeepSeek) ne sert qu'à écrire, une fois, les

@@ -136,7 +136,8 @@ export function feuilleDuJour(p: Parcours, vue: VueDuJour, aujourdhui: DateJour)
 }
 
 export interface LigneASavoir {
-  id: 'revisions' | 'replanification' | 'bilan' | 'evaluation_depart';
+  /** Lot N : « alleger », « heure-seance » et « prenom » viennent de logique/rappels.ts. */
+  id: 'revisions' | 'replanification' | 'bilan' | 'evaluation_depart' | 'alleger' | 'heure-seance' | 'prenom';
   phrase: string;
   lien: string;
   route: string;
