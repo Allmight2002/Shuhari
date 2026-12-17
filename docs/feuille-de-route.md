@@ -36,6 +36,7 @@
 | P1 à P3 | Plan importé : outil `npm run plan` et liste de relecture (P2, PR 13), plan ouvert à l'installation et « Changer de parcours » (P1, PR 15), deux plans d'exemple vente et santé (P3, PR 16) ; [`spec-plan-importe.md`](spec-plan-importe.md) |
 | U1, U2 | Univers galaxie en paquet de données, croquis de Mira et Rigel par palier, planche validée par le propriétaire (U1, PR 14) ; étape « Ton compagnon », nom choisi, figure par palier, changement de palier au bilan, compagnon dans la sauvegarde (U2, PR 17) ; [`spec-univers.md`](spec-univers.md) |
 | I | Intégration de la bêta : contrôles sur `main`, lecture du code contre les spécifications, liste de contrôle sur le téléphone ([`compte-rendu-i.md`](compte-rendu-i.md)) ; APK de test `apk-5464192` (PR 18) |
+| S (simplification) | La carte devient l'accueil, sans onglets : la zone du jour brille, on la touche pour dire « C'est fait » ou « Pas aujourd'hui » ; un seul compteur « Séance x sur y » ; tout le reste dans un menu (Mon parcours, Je bloque, Comment lire la carte, Réglages, Sauvegarde, Changer de parcours) ; [`spec-simplification.md`](spec-simplification.md) |
 
 Tous fusionnés dans `main` le 17 décembre 2026 : 44 fichiers de tests, 775 tests verts,
 types de l'application et bundle Android vérifiés.

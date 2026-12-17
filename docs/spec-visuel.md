@@ -234,6 +234,10 @@ Tous dans `app/src/composants/ui/`, tous lisent le jeu de couleurs courant. Les 
 
 ## 8. Navigation
 
+> **Remplacée par le lot S** ([`spec-simplification.md`](spec-simplification.md)) : plus
+> d'onglets, la carte est l'accueil (`app/src/app/index.tsx`), le reste passe par le menu.
+> Les sections 8, 10.1 et 10.2 ci-dessous décrivent l'état d'avant, gardé pour l'historique.
+
 ```
 Onglets (BarreOnglets)
 ├── Aujourd'hui            app/src/app/(onglets)/index.tsx

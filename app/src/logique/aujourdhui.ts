@@ -1,12 +1,11 @@
 import * as mots from './mots';
-import { calculerEtat, type DateJour, type Palier, pluriel, type Registre, rythmeNecessaire, type Suivi } from '../../../src/index.js';
+import { calculerEtat, type DateJour, pluriel, rythmeNecessaire, type Suivi } from '../../../src/index.js';
 import { jourDe, type Parcours, type VueDuJour } from '../parcours';
 import { nouveauBilan, routeBilan } from './bilan';
-import { type Apparence, etatCompagnonDepuis, messageCompagnon, vueCompagnon } from './compagnon';
+import { etatCompagnonDepuis, messageCompagnon } from './compagnon';
 import { epreuveDuJour, libelleForme } from './epreuve';
 import { evaluationAPasser, routeEvaluation } from './evaluation';
 import { carteRetard, routeReplanifier } from './replanification';
-import type { EntreeMenu } from '../menu';
 import { dues } from './revision';
 
 /**
@@ -145,42 +144,6 @@ export function enMois(jour: DateJour, reference: DateJour): string {
 /** Première lettre en capitale, pour un début de ligne (« Jeudi 17 décembre »). */
 export function capitale(texte: string): string {
   return texte.charAt(0).toLocaleUpperCase('fr') + texte.slice(1);
-}
-
-// ---------------------------------------------------------------------------
-// Compagnon
-// ---------------------------------------------------------------------------
-
-export interface CompagnonDuJour {
-  registre: Registre;
-  palier: Palier;
-  apparence: Apparence;
-  /** Phrase de situation de vueDuJour (neutre en registre sobre, comme en A6). */
-  situation: string;
-  /** Barre de progression de la disposition large. */
-  progression: { valeur: number; max: number; legende: string };
-}
-
-/**
- * Le compagnon en tête d'Aujourd'hui. La phrase est celle de la carte d'A6 : en registre
- * personnage la situation de vueDuJour, en registre sobre sa version neutre.
- */
-export function compagnonDuJour(p: Parcours, vue: VueDuJour): CompagnonDuJour {
-  const c = vueCompagnon(p, vue);
-  const max = vue.etat.totalSeances;
-  const valeur = Math.min(vue.etat.seancesUtilisateur, max);
-  return {
-    registre: c.registre,
-    palier: c.palier,
-    apparence: c.apparence,
-    situation: c.situation,
-    progression: { valeur, max, legende: `Séance ${valeur} sur ${max}` },
-  };
-}
-
-/** Disposition du compagnon : compacte quand une carte de contexte est affichée (section 10.1). */
-export function disposition(selection: Selection<unknown>): 'large' | 'compacte' {
-  return selection.contexte ? 'compacte' : 'large';
 }
 
 // ---------------------------------------------------------------------------
@@ -333,7 +296,7 @@ export function ouEnEs(p: Parcours, aujourdhui: DateJour): OuEnEs {
   if (etat.dateProjetee) lignes.push(`Arrivée au rythme actuel : ${jourEnLong(etat.dateProjetee, aujourdhui)}.`);
   const message = messageCompagnon(p.suivi, p.reglages, etat);
   return {
-    message: message?.texte ?? null,
+    message: message ? capitale(message.texte) : null,
     lignes,
     palier: sobre ? null : `Palier ${c.palier} sur 5`,
   };
@@ -352,33 +315,4 @@ export interface MessageAVenir {
 /** Notifications programmées des 7 prochains jours, pour la section « Messages » des Réglages (V4c). */
 export function messagesAVenir(p: Parcours, aujourdhui: DateJour): MessageAVenir[] {
   return p.file.map((n) => ({ quand: `${jourEnLong(jourDe(n.quand), aujourdhui)} à ${n.quand.slice(11)}`, texte: n.texte }));
-}
-
-// ---------------------------------------------------------------------------
-// Navigation (section 8)
-// ---------------------------------------------------------------------------
-
-export type CleOnglet = 'index' | 'galaxie' | 'bilan';
-
-export interface OngletPrincipal {
-  /** Nom de la route dans le groupe (onglets). */
-  cle: CleOnglet;
-  /** Route publique, inchangée par le groupe. */
-  route: string;
-  libelle: string;
-  /** Nom d'icône de composants/ui/Icones.tsx (ce fichier reste sans React Native). */
-  icone: 'aujourdhui' | 'galaxie' | 'bilans';
-}
-
-/** Les trois onglets, dans l'ordre de la barre. */
-export const ONGLETS: readonly OngletPrincipal[] = [
-  { cle: 'index', route: '/', libelle: 'Aujourd’hui', icone: 'aujourdhui' },
-  { cle: 'galaxie', route: '/galaxie', libelle: 'Carte', icone: 'galaxie' },
-  { cle: 'bilan', route: '/bilan', libelle: 'Bilans', icone: 'bilans' },
-];
-
-/** Entrées du registre MENU que les onglets ne couvrent pas : la section « Plus » des Réglages. */
-export function entreesPlus(menu: readonly EntreeMenu[]): EntreeMenu[] {
-  const routes = new Set(ONGLETS.map((o) => o.route));
-  return menu.filter((e) => !routes.has(e.route));
 }

@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  ONGLETS,
   PASTILLES_MAX,
   REGLES_CARTES,
   capitale,
   choisirCartes,
-  compagnonDuJour,
   contenuBilan,
   contenuEpreuve,
   contenuEvaluationDepart,
@@ -13,8 +11,6 @@ import {
   contenuReplanification,
   contenuSeance,
   contenuTermine,
-  disposition,
-  entreesPlus,
   jourEnLong,
   messagesAVenir,
   ouEnEs,
@@ -25,7 +21,6 @@ import {
   type RegleCarte,
 } from "../app/src/logique/aujourdhui";
 import { passer } from "../app/src/logique/evaluation";
-import { MENU } from "../app/src/menu";
 import { REGLAGES_PAR_DEFAUT, avancer, nouveauParcours, vueDuJour, type Parcours } from "../app/src/parcours";
 import {
   ajouterJours,
@@ -236,14 +231,6 @@ describe("AJ4 · carte de contexte, ligne par ligne (tableau de la section 10.1)
     expect([c.surtitre, c.puce, c.lien]).toEqual(["Soleil atteint", "lueur", "Voir le bilan"]);
     expect(c.phrase).toBe(`Tu maîtrises : ${p.suivi.plan.competences[0]!.titre}.`);
   });
-
-  it("disposition du compagnon : large sans contexte, compacte avec", () => {
-    const p = depart();
-    expect(disposition(choisirCartes(Object.values(REGLES_CARTES), p, JOUR))).toBe("compacte");
-    const h = horloge();
-    const q = ok(avancer(p, h.suivant()));
-    expect(disposition(choisirCartes(Object.values(REGLES_CARTES), q, h.jour()))).toBe("large");
-  });
 });
 
 describe("AJ5 · phrase du plan qui glisse (écart A10 n° 3)", () => {
@@ -284,17 +271,14 @@ describe("AJ6 · pastilles", () => {
   });
 });
 
-describe("AJ7 · en-tête et compagnon", () => {
+describe("AJ7 · en-tête", () => {
   it("la date en clair, avec l'année seulement si elle change", () => {
     expect(capitale(jourEnLong("2026-12-17"))).toBe("Jeudi 17 décembre");
     expect(jourEnLong("2027-01-05", "2026-12-17")).toBe("mardi 5 janvier 2027");
   });
 
-  it("progression « Séance x sur y » et registre sobre sans palier", () => {
+  it("registre sobre sans palier", () => {
     const p = depart();
-    const c = compagnonDuJour(p, vueDuJour(p, JOUR));
-    expect(c.progression.legende).toMatch(/^Séance \d+ sur \d+$/);
-    expect(c.progression.valeur).toBeLessThanOrEqual(c.progression.max);
     const sobre = depart({ registre: "sobre" });
     expect(ouEnEs(sobre, JOUR).palier).toBeNull();
     expect(ouEnEs(p, JOUR).palier ?? "").toMatch(/^Palier [1-5] sur 5$|^$/);
@@ -317,19 +301,5 @@ describe("AJ8 · ce qui quitte Aujourd'hui", () => {
     const m = messagesAVenir(p, JOUR);
     expect(m.length).toBe(p.file.length);
     for (const x of m) expect(x.quand).toMatch(/^[a-z]+ \d{1,2} [a-zéû]+( \d{4})? à \d{2}:\d{2}$/);
-  });
-});
-
-describe("AJ9 · navigation", () => {
-  it("trois onglets, routes publiques inchangées", () => {
-    expect(ONGLETS.map((o) => [o.cle, o.route])).toEqual([
-      ["index", "/"],
-      ["galaxie", "/galaxie"],
-      ["bilan", "/bilan"],
-    ]);
-  });
-
-  it("section « Plus » : les entrées du menu hors onglets", () => {
-    expect(entreesPlus(MENU).map((e) => e.route)).toEqual(["/sauvegarde", "/bloque", "/changer-parcours"]);
   });
 });

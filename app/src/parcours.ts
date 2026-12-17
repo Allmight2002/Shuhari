@@ -188,7 +188,7 @@ function phraseSituation(s: Situation, etat: Etat, nom: string): string {
     case 'en_avance':
       return `Tu as ${pluriel(-etat.ecart, 'séance')} d’avance sur ${nom}.`;
     case 'ensemble':
-      return 'Vous avancez ensemble.';
+      return `${nom} et toi avancez ensemble.`;
   }
 }
 

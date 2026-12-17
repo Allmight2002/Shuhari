@@ -18,7 +18,8 @@ export type NomIcone =
   | 'bloque'
   | 'sauvegarde'
   | 'valide'
-  | 'fermer';
+  | 'fermer'
+  | 'menu';
 
 export const NOMS_ICONES: readonly NomIcone[] = [
   'aujourdhui',
@@ -33,6 +34,7 @@ export const NOMS_ICONES: readonly NomIcone[] = [
   'sauvegarde',
   'valide',
   'fermer',
+  'menu',
 ];
 
 export function Icone({ nom, couleur, taille = MESURES.icone }: { nom: NomIcone; couleur?: string; taille?: number }) {
@@ -68,6 +70,15 @@ function trace(nom: NomIcone, t: Trait, c: string) {
           <Circle cx={6.5} cy={17.5} r={2.5} {...t} />
           <Circle cx={17.5} cy={6.5} r={2.5} {...t} />
           <Line x1={8.3} y1={15.7} x2={15.7} y2={8.3} {...t} />
+        </>
+      );
+    case 'menu':
+      // Trois traits : le menu de l'accueil (lot S).
+      return (
+        <>
+          <Line x1={4} y1={7} x2={20} y2={7} {...t} />
+          <Line x1={4} y1={12} x2={20} y2={12} {...t} />
+          <Line x1={4} y1={17} x2={20} y2={17} {...t} />
         </>
       );
     case 'bilans':
