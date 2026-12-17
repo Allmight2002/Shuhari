@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { type DemandePlan, ENTETE_CODE, lireReponse, validerDemande } from "../ia/contrat.js";
 import { BASE_DEEPSEEK, MODELE_DEEPSEEK, corpsRequete, fournisseurDeepSeek, lireCompletion, raisonHttp } from "../ia/deepseek.js";
 import { fournisseurFaux, reponseDepuisExemple } from "../ia/faux.js";
-import { ERREURS_POUR_CORRECTION, RACCOURCIR, SYSTEME, entreesDuPrompt, genererPlan, messageCorrection } from "../ia/generation.js";
+import { ERREURS_POUR_CORRECTION, RACCOURCIR, SYSTEME, diagnosticJson, entreesDuPrompt, genererPlan, messageCorrection } from "../ia/generation.js";
 import { type ConfigServeur, DUREE_MAX_DEFAUT, configDepuis, traiterRequete } from "../ia/http.js";
 import { MODELE_PROMPT } from "../ia/modele-prompt.js";
 import { moduleModelePrompt } from "../outils/ia/construire.js";
@@ -300,5 +300,23 @@ describe("IA5 · la fonction serveur (Request → Response)", () => {
     const env: Record<string, string> = { DEEPSEEK_API_KEY: " k ", SHUHARI_CODES: "a, b,,", SHUHARI_REFLEXION: "1", SHUHARI_DUREE_MAX_S: "300" };
     expect(configDepuis((n) => env[n])).toEqual({ cle: "k", codes: ["a", "b"], reflexion: true, dureeMax: 300_000 });
     expect(configDepuis(() => undefined)).toEqual({ codes: [], reflexion: false, dureeMax: DUREE_MAX_DEFAUT });
+  });
+});
+
+describe("IA6 · diagnostic d'une réponse illisible", () => {
+  it("situe la faute de syntaxe, avec la longueur, le début et la fin", () => {
+    const d = diagnosticJson('Voici : {"plan": {"a": 1,}, "catalogue": []}');
+    expect(d).toMatch(/caractères/);
+    expect(d).toMatch(/position 17.*près de « .*"a": 1,\}/);
+    expect(d).toMatch(/début « \{"plan"/);
+    expect(d).toMatch(/fin « .*\[\]\} »/);
+  });
+  it("ne dit rien quand la syntaxe est bonne", () => {
+    expect(diagnosticJson('{"plan": {}, "catalogue": []}')).toBe("");
+  });
+  it("garde la syntaxe dans le refus renvoyé par la fonction", async () => {
+    const r = await genererPlan(DEMANDE, fournisseurFaux([{ ok: true, texte: '{"plan": {,}', coupee: false }, { ok: true, texte: '{"plan": {,}', coupee: false }]));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.message).toMatch(/caractères/);
   });
 });
