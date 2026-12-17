@@ -96,7 +96,7 @@ Les maquettes sont en Aube ; dans un autre jeu de couleurs, seuls les jetons cha
 ## 4. Jeux de couleurs
 
 > **Vocabulaire.** Un **jeu de couleurs** (Aube, Nuit calme, Papier et encre) ne change que
-> les couleurs, les polices et les rayons ; l'utilisateur le voit sous le mot « Couleurs ».
+> les couleurs, les polices et les rayons ; il se choisit dans Réglages, section « Apparence ».
 > Un **univers** (la galaxie, plus tard l'archipel, la montagne…) change le vocabulaire, la
 > carte et les personnages : c'est le « thème » du cahier des charges, traité par le lot U
 > ([`spec-univers.md`](spec-univers.md)). Les deux se combinent librement. Dans le code, le
@@ -113,7 +113,7 @@ Les maquettes sont en Aube ; dans un autre jeu de couleurs, seuls les jetons cha
 - Le jeu de couleurs se choisit dans Réglages, section « Apparence », avec un aperçu de chaque jeu de couleurs
   (pastille de fond et d'accent). Le changement s'applique **tout de suite**, sans
   redémarrer.
-- Il est enregistré à part, dans `AsyncStorage` sous la clé `shuhari.couleurs`
+- Il est enregistré à part, dans `AsyncStorage` sous la clé `shuhari.theme`
   (`"aube" | "nuit" | "encre"`). Il n'entre **pas** dans `Reglages` (type du moteur, gelé) ni
   dans le journal exporté : c'est une préférence de ce téléphone.
 - Valeur absente ou illisible : jeu de couleurs par défaut, sans message d'erreur.
@@ -447,14 +447,14 @@ fichier touché. **V1 et V3 touchent les fichiers communs : ils tournent seuls.*
 | **V4c** | Installation, Réglages, Sauvegarde | `installation.tsx`, `reglages.tsx`, `sauvegarde.tsx`, `composants/FormulaireReglages.tsx`, `composants/Autorisations.tsx` | V3 | V2, V4a, V4b, V4d |
 | **V4d** | Galaxie et Bilans | `(onglets)/galaxie.tsx`, `(onglets)/bilan.tsx`, `composants/Galaxie.tsx` | V3 | V2, V4a, V4b, V4c |
 | **V5** | Remplacé par le lot U (univers et personnages, [`spec-univers.md`](spec-univers.md)) | — | — | — |
-| **V6** | Intégration, nettoyage et preuves | anciens composants et `COULEURS` retirés, test « aucune couleur en dur », APK, liste de contrôle | V1 à V4d, P1, U2 | **seul, validation** |
+| **V6** | Intégration, nettoyage et preuves | anciens composants et `COULEURS` retirés, test « aucune couleur en dur », APK, liste de contrôle | V1 à V4d | **seul, validation** |
 
 Ordre : **V1 → V3 → (V2, V4a, V4b, V4c, V4d en parallèle) → V6.** Le chemin critique est
 de quatre étapes, dont une vague de cinq agents.
 
-> Avec les lots P (plan importé) et U (univers et personnages), l'ordre complet de la bêta
-> est dans [`feuille-de-route.md`](feuille-de-route.md) : **V4c passe après P1**, qui ajoute
-> le choix du parcours à l'installation, et V6 devient l'intégration de V, P et U.
+> **Fait.** Les lots V1 à V6 sont fusionnés dans `main` le 17 décembre 2026 ; compte rendu
+> et écarts dans [`compte-rendu-v6.md`](compte-rendu-v6.md). La suite (lots C, P, U) est dans
+> [`feuille-de-route.md`](feuille-de-route.md).
 
 ### Collisions à connaître
 
@@ -526,7 +526,7 @@ Tu reprends le lot V1 du projet Shuhari : les fondations visuelles.
 
 Crée app/src/theme/ : les trois jeux de couleurs de la section 4.2 (jetons exacts), la typographie
 de la section 5, les espaces et rayons de la section 6 ; un fournisseur de jeu de couleurs et un
-hook useTheme() ; l'enregistrement du choix sous la clé AsyncStorage « shuhari.couleurs »
+hook useTheme() ; l'enregistrement du choix sous la clé AsyncStorage « shuhari.theme »
 (section 4.1), lu au démarrage, défaut Aube, valeur illisible ignorée. Branche le
 fournisseur dans app/src/app/_layout.tsx sans rien changer d'autre à la navigation
 (c'est le lot V3). Barre d'état et barre de navigation du système selon la section 4.3
@@ -643,9 +643,6 @@ qui affiche Menu.tsx (V3). Sauvegarde en deux CarteOption. N'ajoute « Restaurer
 sauvegarde » à l'installation que si le prompt de lancement te dit que le choix A8 n° 1 est
 validé. Restyle FormulaireReglages.tsx et Autorisations.tsx. Ne touche aucune carte de
 app/src/cartes/ (V3).
-Le lot P1 est fusionné avant toi : la première étape de l'installation propose déjà le
-choix du parcours (exemple Python ou « Ouvrir mon plan »). Habille-la sans changer son
-comportement ; elle reste la première des étapes.
 ```
 (+ clause commune)
 
@@ -668,17 +665,15 @@ le parcours est terminé. Ne touche aucune carte de app/src/cartes/ (V3).
 ```text
 Tu reprends le lot V6 du projet Shuhari : intégration du lot visuel.
 
-Tous les lots V1 à V4d, P1 et U2 sont fusionnés dans main (voir docs/feuille-de-route.md). Retire les anciens exports COULEURS et s
+Tous les lots V1 à V4d sont fusionnés dans main. Retire les anciens exports COULEURS et s
 de app/src/theme.ts et les anciens composants Bouton et Choix s'ils ne sont plus utilisés.
 Ajoute un test qui échoue si une couleur hexadécimale apparaît dans app/src en dehors de
-app/src/theme/ et de app/src/univers/ (couleurs propres aux personnages, lot U). Vérifie chaque écran contre la section 10 et les règles de la section 2
+app/src/theme/. Vérifie chaque écran contre la section 10 et les règles de la section 2
 (un bouton principal par écran, au plus une carte de contexte, zones de 44), en lisant le
 code. Construis l'APK de release et écris docs/compte-rendu-v6.md : contrôles exécutés,
 écarts trouvés (sans les corriger : chacun deviendra un lot), et une liste de contrôle à
 cocher sur le téléphone, écran par écran et jeu de couleurs par jeu de couleurs, y compris avec la taille de
-police du téléphone au maximum. Ajoute à la liste les parcours de la bêta : ouvrir un plan
-importé (docs/spec-plan-importe.md), changer de parcours, choisir Mira, Rigel ou le cercle,
-les renommer, restaurer une sauvegarde.
+police du téléphone au maximum.
 ```
 (+ clause commune)
 

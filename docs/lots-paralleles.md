@@ -12,12 +12,13 @@
 > spécifiée à part, avec un prompt par lot :
 >
 > - **V1 à V6**, l'apparence (jeux de couleurs, composants, navigation, maquettes) :
->   [`spec-visuel.md`](spec-visuel.md) ;
+>   [`spec-visuel.md`](spec-visuel.md), **fusionnés** ;
 > - **U1, U2**, l'univers galaxie et les personnages Mira et Rigel :
 >   [`spec-univers.md`](spec-univers.md) ;
 > - **P1 à P3**, le plan importé pour des objectifs autres que Python :
 >   [`spec-plan-importe.md`](spec-plan-importe.md) ;
-> - **C**, les corrections issues des choix à valider (à écrire après les décisions).
+> - **C**, les corrections issues des choix à valider (à écrire après les décisions) ;
+> - **I**, l'intégration de la bêta (prompt dans la feuille de route).
 >
 > L'ordre de lancement de tous ces lots est dans la feuille de route.
 

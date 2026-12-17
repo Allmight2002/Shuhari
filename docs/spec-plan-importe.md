@@ -3,9 +3,9 @@
 - Statut : spécification à confier à des agents, en attente de lancement.
 - Rédigée le 17 décembre 2026, après la décision d'ouvrir la bêta à des testeurs non
   informaticiens (vente, médecine…).
-- Place dans la feuille de route : [`feuille-de-route.md`](feuille-de-route.md). Lots liés :
-  V (visuel, [`spec-visuel.md`](spec-visuel.md)) et U (univers et personnages,
-  [`spec-univers.md`](spec-univers.md)).
+- Place dans la feuille de route : [`feuille-de-route.md`](feuille-de-route.md). S'appuie sur
+  l'apparence du lot V, déjà fusionnée ([`spec-visuel.md`](spec-visuel.md)) ; le lot U
+  (univers et personnages, [`spec-univers.md`](spec-univers.md)) passe après P1.
 
 ## 1. Pourquoi ce lot
 
@@ -165,8 +165,7 @@ Aujourd'hui, `PLAN` et `CATALOGUE` sont des constantes de `app/src/moteur.ts`, u
 - `moteur.ts` garde le plan et le catalogue Python comme **parcours d'exemple**
   (`PLAN_EXEMPLE`, `CATALOGUE_EXEMPLE`, `DEPART_EXEMPLE`) et offre un accès au catalogue
   actif (par exemple `catalogueActif()`), chargé avec le parcours. Les signatures
-  publiques utilisées par les écrans ne changent pas, pour que les lots V travaillent en
-  parallèle sans conflit.
+  publiques utilisées par les écrans ne changent pas, pour limiter les écrans touchés.
 - `nouveauParcours` reçoit le plan, son jour de départ et son catalogue.
 - L'écriture du parcours et du catalogue se fait en une seule fois (`multiSet`), sous le
   verrou `enSerie`.
@@ -198,7 +197,9 @@ La première étape devient **« Ton parcours »** :
   (« Python pour débutant complet »).
 - « Restaurer une sauvegarde » reste à part (choix A8 n° 1 du document des choix à valider).
 
-Les étapes suivantes (ton, moments) ne changent pas. Le texte « séances d'environ 30
+L'écran garde l'apparence du lot V : composants de `app/src/composants/ui/`, une étape par
+écran avec `Etapes` (la liste `ETAPES_INSTALLATION` de `app/src/logique/reglages.ts` gagne
+une étape). Les étapes suivantes (ton, moments) ne changent pas. Le texte « séances d'environ 30
 minutes » est calculé à partir du plan choisi.
 
 ### 8.4 Changer de parcours
@@ -269,12 +270,11 @@ s'envoient comme le plan d'un testeur.
 |---|---|---|---|---|
 | **P2** | Outil `npm run plan`, prompt, relecture | `outils/plan/` (nouveau), `package.json` (une ligne de script), `.gitignore` (une ligne), `docs/relecture-plan.md`, `tests/plan-*.test.ts` | — (peut démarrer tout de suite) | tout |
 | **P3** | Deux plans d'exemple | `data/exemples/` (nouveau) | P2 fusionné | tout |
-| **P1** | Plan importé dans l'application | `app/src/moteur.ts`, `parcours.ts`, `stockage.ts`, `notifications.ts`, `reponses.ts`, `tache.ts`, `logique/revision.ts`, `logique/sauvegarde.ts`, `logique/bloque.ts`, `menu.ts` (une ligne), `app/installation.tsx`, `app/changer-parcours.tsx` (nouveau), `logique/plan-importe.ts` (nouveau), `tests/app-plan-importe.test.ts` | C (corrections) et V3 fusionnés | V2, V4a, V4b, V4d, P2, P3, U1 ; **avant V4c** |
+| **P1** | Plan importé dans l'application | `app/src/moteur.ts`, `parcours.ts`, `stockage.ts`, `notifications.ts`, `reponses.ts`, `tache.ts`, `logique/revision.ts`, `logique/sauvegarde.ts`, `logique/bloque.ts`, `logique/reglages.ts` (étapes d'installation), `menu.ts` (une ligne), `app/installation.tsx`, `app/changer-parcours.tsx` (nouveau), `logique/plan-importe.ts` (nouveau), `tests/app-plan-importe.test.ts` | C fusionné s'il est prêt (sinon C passe après) | P2, P3, U1 ; **avant U2** |
 
-**Collisions.** P1 est le seul lot qui modifie la logique existante pendant la vague des
-lots V4 : il garde les signatures publiques utilisées par les écrans, et ne touche aucun
-écran sauf `installation.tsx` (que V4c habille après lui) et son nouvel écran. Si P1 doit
-changer une signature utilisée par un écran d'un lot V4, il s'arrête et le signale.
+**Collisions.** P1 et U2 touchent tous deux l'installation et la sauvegarde : U2 passe après
+P1. P1 et C touchent la sauvegarde : C avant P1 s'il est prêt, sinon après U2. P2, P3 et U1
+ne créent que des fichiers nouveaux et tournent en même temps que n'importe quel lot.
 
 ### Règles communes aux lots P
 
@@ -283,10 +283,12 @@ changer une signature utilisée par un écran d'un lot V4, il s'arrête et le si
    existantes. Un manque dans le moteur est signalé, pas contourné.
 3. Données fictives seulement, dans les tests comme dans les exemples.
 4. Un refus ne change rien : pas d'écriture partielle, message clair sans trace technique.
-5. « Terminé » = `npm run verifier` vert à la racine ; pour P1, en plus, `npx tsc --noEmit`
+5. Apparence : celle du lot V (composants de `app/src/composants/ui/`, `useTheme()`), sans
+   couleur écrite en dur (le test `tests/app-v6.test.ts` le vérifie).
+6. « Terminé » = `npm run verifier` vert à la racine ; pour P1, en plus, `npx tsc --noEmit`
    vert dans `app/` et bundle Android construit. Compte rendu : fichiers touchés, écarts,
    choix à valider, contrôles exécutés et leurs résultats, ce qui n'a pas été vérifié.
-6. Ne pas pousser, fusionner ni déployer sans demande explicite.
+7. Ne pas pousser, fusionner ni déployer sans demande explicite.
 
 ### Prompts
 
@@ -361,7 +363,7 @@ verifier --brouillon sans erreur bloquante.
 ```
 (+ clause commune)
 
-#### P1 — Plan importé dans l'application (après C et V3, avant V4c)
+#### P1 — Plan importé dans l'application (après C s'il est prêt, avant U2)
 
 ```text
 Tu reprends le lot P1 du projet Shuhari : ouvrir dans l'application un plan généré hors
@@ -371,7 +373,7 @@ Plan actif (8.1) : tout code qui lit le plan pendant le parcours lit suivi.plan 
 catalogue actif est enregistré sous la clé AsyncStorage « shuhari.catalogue » (absente :
 catalogue Python), écrit avec le parcours en une seule écriture sous enSerie ; le plan
 Python devient le parcours d'exemple. Garde les signatures publiques utilisées par les
-écrans : les lots V4a, V4b et V4d travaillent en même temps que toi sur les écrans. Crée
+écrans, pour en toucher le moins possible. Crée
 app/src/logique/plan-importe.ts (lecture et vérification d'un fichier de plan, aperçu),
 testé sans React Native.
 
@@ -382,7 +384,8 @@ réponse à une catégorie inconnue sans effet sur le journal.
 
 Installation (8.3) : première étape « Ton parcours » avec « Ouvrir mon plan » (sélecteur,
 vérification, aperçu, « Commencer ce parcours ») et « Essayer le parcours d'exemple ».
-Utilise les composants qui existent après V1 et V3 ; V4c habillera l'écran après toi.
+Garde l'apparence du lot V (docs/spec-visuel.md, composants de app/src/composants/ui/,
+useTheme(), aucune couleur en dur) ; ajoute l'étape à ETAPES_INSTALLATION.
 Changer de parcours (8.4) : une ligne à la fin de MENU et l'écran
 app/src/app/changer-parcours.tsx. Sauvegarde (8.5) : champ « catalogue » ajouté à
 l'export, lu à l'import s'il existe, sauvegardes du lot 2 toujours restaurables. Textes

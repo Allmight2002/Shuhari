@@ -4,8 +4,9 @@
 - Rédigée le 17 décembre 2026, à partir du cahier des charges (sections « Univers visuel »
   et « Le compagnon : ton et personnage », onglet « Personnages », exigences F5, F14, F22,
   F24).
-- Remplace le lot V5 « réservé » de [`spec-visuel.md`](spec-visuel.md). Place dans la feuille
-  de route : [`feuille-de-route.md`](feuille-de-route.md).
+- Remplace le lot V5 « réservé » de [`spec-visuel.md`](spec-visuel.md) ; s'appuie sur
+  l'apparence du lot V, déjà fusionnée. Place dans la feuille de route :
+  [`feuille-de-route.md`](feuille-de-route.md).
 
 ## 1. Pourquoi ce lot
 
@@ -28,7 +29,9 @@ Ce lot :
 ## 2. Vocabulaire
 
 - Un **univers** change le vocabulaire, la carte et les personnages. La V1 n'en a qu'un : la
-  galaxie. Le cahier des charges l'appelle « thème ».
+  galaxie. Le cahier des charges l'appelle « thème ». À l'écran, l'onglet de la carte
+  s'appelle « Carte » (choix du propriétaire, lot V6) : le mot « Galaxie » n'est affiché
+  nulle part, et le test `tests/app-v6.test.ts` le vérifie.
 - Un **jeu de couleurs** (Aube, Nuit calme, Papier et encre, lot V) ne change que les
   couleurs, les polices et les rayons.
 - Les deux se combinent : la galaxie s'affiche dans n'importe quel jeu de couleurs.
@@ -73,8 +76,7 @@ Dossier `app/src/univers/`, sans React Native sauf les images :
 
 ```ts
 interface Univers {
-  id: 'galaxie';
-  nom: string;                       // « Galaxie »
+  id: 'galaxie';                     // jamais affiché (voir section 2)
   vocabulaire: {
     etape: Mot;                      // planète
     competence: Mot;                 // soleil
@@ -114,7 +116,9 @@ interface Personnage {
   U1 ; **20 Ko au plus par image** (test).
 - Boîte de 120 × 120, la même que la figure actuelle du compagnon, pour qu'une image
   remplace l'autre sans changer les mises en page.
-- Couleurs : l'**accent du personnage** (violet pour Mira, ambre pour Rigel) et au plus trois
+- Couleurs : les palettes des personnages vivent dans `app/src/theme/personnages.ts`, seul
+  endroit où le test `tests/app-v6.test.ts` admet des couleurs écrites en dur ; les images de
+  `app/src/univers/` les importent. L'**accent du personnage** (violet pour Mira, ambre pour Rigel) et au plus trois
   autres couleurs propres au personnage (peau, cheveux, tenue), **plus** deux couleurs lues
   dans le jeu de couleurs courant : le contour (`texte`) et le fond du médaillon
   (`surfaceAlt`). Ainsi le contour reste net dans les trois jeux de couleurs, y compris le
@@ -123,9 +127,6 @@ interface Personnage {
   détail sous 3 px à cette taille.
 - Accessibilité : description « Mira, apprentie mage des étoiles, palier 2 sur 5 : carnet
   d'étoiles » (le nom choisi remplace « Mira »).
-- Les couleurs propres aux personnages sont la seule exception à la règle « aucune couleur
-  en dur hors de `app/src/theme/` » du lot V : elles vivent dans `app/src/univers/`, et le
-  test de V6 exclut ce dossier.
 - **Croquis de test.** Ces images sont des croquis pour la bêta, dessinés en SVG par l'agent
   du lot U1. Le cahier des charges exclut les images générées par IA de la version
   **finale** : avant le lancement public, un illustrateur ou une illustratrice les
@@ -136,14 +137,15 @@ interface Personnage {
 ### 6.1 Installation
 
 Une étape **« Ton compagnon »** s'insère après « Bienvenue » (ou « Ton parcours », lot P) et
-avant « Ton » :
+avant « Ton » ; elle remplace le bloc « Ton compagnon » (personnage ou sobre) que l'étape
+« Ton » contient aujourd'hui, et `ETAPES_INSTALLATION` (`app/src/logique/reglages.ts`)
+gagne une étape :
 
 - Phrase d'explication : « Ton compagnon, c'est toi qui suis le plan à la lettre. Il avance
   au rythme prévu et t'attend à chaque jalon. »
 - Trois `CarteChoix` : Mira (image palier 1, titre), Rigel (image palier 1, titre), « Un
   simple cercle » (le repère sobre, « Des messages factuels, sans personnage »).
 - Champ facultatif « Son nom », prérempli avec le nom par défaut, masqué pour le cercle.
-- Le choix « personnage ou sobre » qui figurait à l'étape « Ton » disparaît de cette étape.
 
 ### 6.2 Réglages
 
@@ -159,8 +161,9 @@ déjà atteint.
   médaillon ;
 - registre `sobre` : le cercle actuel, inchangé.
 
-Elle est utilisée partout où elle l'est déjà (Aujourd'hui, galaxie, épreuve, bilans,
-installation) ; sa taille reste celle fixée par le lot V.
+Elle est utilisée partout où elle l'est déjà (Aujourd'hui, Carte, épreuve, bilans,
+installation, et à travers `BlocCompagnon` et `EtatVide`) ; sa taille reste celle fixée par
+le lot V.
 
 ### 6.4 Bilan de compétence
 
@@ -178,7 +181,7 @@ vocabulaire du paquet, avec les accords :
 | `app/src/logique/galaxie.ts` | « Planète, étape 2 : … », « Soleil de l'objectif », « toutes les planètes sont allumées et tous les soleils brillent » |
 | `app/src/logique/bilan.ts` | « Un soleil de plus : … », « Dernier soleil atteint : … » |
 | `app/src/cartes/` (carte de bilan) | « Soleil atteint », « Dernier soleil atteint » |
-| `app/src/app/(onglets)/galaxie.tsx` | La légende « Planète : une étape… Soleil : une compétence… » |
+| `app/src/app/(onglets)/galaxie.tsx` | La légende « Planète : une étape… Soleil : une compétence… » (le titre « Carte » ne change pas) |
 
 Les noms internes du code (`Planete`, `soleils`, `pasSoleil`…) ne changent pas : seuls les
 textes visibles passent par le paquet.
@@ -210,8 +213,8 @@ sauvegardes plus anciennes se restaurent toujours, avec Mira par défaut.
 
 | Lot | Objet | Fichiers | Prérequis | En parallèle de |
 |---|---|---|---|---|
-| **U1** | Paquet d'univers et 10 croquis | `app/src/univers/` (nouveau), `tests/app-univers.test.ts`, `docs/maquettes/personnages.png` (planche de revue) | — (peut démarrer tout de suite) | tout |
-| **U2** | Branchement dans l'application | `composants/Compagnon.tsx`, `app/installation.tsx`, `app/reglages.tsx`, `composants/FormulaireReglages.tsx`, `app/(onglets)/galaxie.tsx`, `app/(onglets)/bilan.tsx`, la carte de bilan dans `app/src/cartes/`, `logique/galaxie.ts`, `logique/bilan.ts`, `logique/compagnon.ts`, `logique/sauvegarde.ts`, `app/src/compagnon-choisi.ts` (nouveau), tests | U1 fusionné **et planche validée par le propriétaire du projet** ; V4c, V4d et P1 fusionnés | V2, V4a, V4b, P2, P3 |
+| **U1** | Paquet d'univers et 10 croquis | `app/src/univers/` (nouveau), `app/src/theme/personnages.ts` (nouveau), `tests/app-univers.test.ts`, `docs/maquettes/personnages.png` (planche de revue) | — (peut démarrer tout de suite) | tout |
+| **U2** | Branchement dans l'application | `composants/Compagnon.tsx`, `app/installation.tsx`, `app/reglages.tsx`, `composants/FormulaireReglages.tsx`, `app/(onglets)/galaxie.tsx`, `app/(onglets)/bilan.tsx`, la carte de bilan dans `app/src/cartes/`, `logique/galaxie.ts`, `logique/bilan.ts`, `logique/compagnon.ts`, `logique/sauvegarde.ts`, `app/src/compagnon-choisi.ts` (nouveau), tests | U1 fusionné **et planche validée par le propriétaire du projet** ; P1 fusionné | P2, P3 |
 
 **Porte entre U1 et U2.** U1 rend une planche `docs/maquettes/personnages.png` : les 10
 images à 160 px et à 48 px, sur le fond des trois jeux de couleurs. Le propriétaire du
@@ -226,8 +229,8 @@ projet la regarde et valide les croquis (ou demande des retouches) avant de lanc
 3. Les tests existants passent ; seuls les tests des textes changés par la section 6.5 et
    6.6 peuvent voir leurs attentes mises à jour, et chaque changement d'attente est listé
    dans le compte rendu.
-4. Couleurs : celles du jeu de couleurs (`useTheme()`), sauf les couleurs propres aux
-   personnages, dans `app/src/univers/`.
+4. Couleurs : celles du jeu de couleurs (`useTheme()`), sauf les palettes des personnages,
+   dans `app/src/theme/personnages.ts`. Aucune autre couleur en dur (`tests/app-v6.test.ts`).
 5. Données fictives seulement.
 6. « Terminé » = `npm run verifier` vert à la racine, `npx tsc --noEmit` vert dans `app/`,
    bundle Android construit, compte rendu (fichiers touchés, écarts, choix à valider,
@@ -245,7 +248,8 @@ branche neuve `lot-u<n>-<sujet>` créée depuis `main` à jour.
 Lis docs/spec-univers.md en entier (en particulier la section 3, rappel du cahier des
 charges, et ses garde-fous de propriété intellectuelle), puis le code réel des fichiers
 que tu vas toucher. Ne modifie ni src/ ni data/. Couleurs : celles du jeu de couleurs
-(useTheme()), sauf les couleurs propres aux personnages, rangées dans app/src/univers/.
+(useTheme()), sauf les palettes des personnages, rangées dans app/src/theme/personnages.ts ;
+le mot « Galaxie » n'est jamais affiché (tests/app-v6.test.ts).
 Données fictives seulement. Si un point est ambigu, choisis l'interprétation la plus
 simple et liste-la comme « choix à valider ».
 
@@ -263,7 +267,8 @@ Ne pousse, ne fusionne et ne déploie rien sans demande explicite.
 Tu reprends le lot U1 du projet Shuhari : le paquet de l'univers galaxie et les 10 croquis
 de Mira et Rigel (sections 3 à 5 de docs/spec-univers.md).
 
-Crée app/src/univers/ : les types de la section 4, l'univers galaxie (vocabulaire avec
+Crée app/src/univers/ et app/src/theme/personnages.ts : les types de la section 4,
+l'univers galaxie (vocabulaire avec
 genre, pluriel et élision ; Mira et Rigel avec titre, genre, nom par défaut), et pour
 chaque personnage 5 images de palier, chacune avec sa ligne (« + carnet d'étoiles »)
 d'après le tableau des paliers. Chaque palier garde les éléments du précédent et en ajoute
@@ -274,8 +279,8 @@ Respecte à la lettre les garde-fous de propriété intellectuelle de la section
 
 N'utilise ces fichiers dans aucun écran : U2 s'en chargera. Ajoute
 tests/app-univers.test.ts : 2 personnages × 5 paliers, une ligne non vide par palier,
-chaque image fait 20 Ko au plus, le vocabulaire a toutes ses formes, aucune couleur propre
-à un personnage n'est hors de app/src/univers/.
+chaque image fait 20 Ko au plus, le vocabulaire a toutes ses formes ; tests/app-v6.test.ts
+reste vert (aucune couleur hors de app/src/theme/, aucun « Galaxie » affiché).
 
 Rends la planche docs/maquettes/personnages.png (Chromium et Playwright sont installés) :
 les 10 images à 160 px et à 48 px, sur le fond de chacun des trois jeux de couleurs
@@ -284,17 +289,17 @@ propriétaire du projet la validera avant U2.
 ```
 (+ clause commune)
 
-#### U2 — Branchement dans l'application (après U1 validé, V4c, V4d et P1)
+#### U2 — Branchement dans l'application (après U1 validé et P1)
 
 ```text
 Tu reprends le lot U2 du projet Shuhari : brancher l'univers galaxie et les personnages
-dans l'application (section 6 de docs/spec-univers.md). Les lots U1, V1 à V4d et P1 sont
+dans l'application (section 6 de docs/spec-univers.md). Les lots V, U1 et P1 sont
 fusionnés dans main.
 
 Crée app/src/compagnon-choisi.ts : lecture et écriture de la clé « shuhari.compagnon »
 (section 4), valeur absente ou illisible = Mira et son nom par défaut, nom validé (1 à 20
 caractères, vide = défaut). Installation : étape « Ton compagnon » (6.1), avec les
-composants du lot V ; le choix personnage/sobre quitte l'étape « Ton ». Réglages : section
+composants du lot V ; elle remplace le bloc « Ton compagnon » de l'étape « Ton ». Réglages : section
 « Compagnon » (6.2). FigureCompagnon : l'image du personnage au palier, le cercle en
 registre sobre (6.3). Bilan : nouvelle image et ligne du palier quand il change (6.4).
 Vocabulaire : les textes visibles de la section 6.5 passent par le paquet, avec les accords.
