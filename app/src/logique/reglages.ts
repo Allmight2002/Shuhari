@@ -147,5 +147,10 @@ export const NOTE_ENREGISTRE = 'Réglages enregistrés. Les prochains messages s
 export const ACTIONS_SAUVEGARDE = {
   exporter: { titre: 'Exporter', effet: 'Enregistre ton parcours dans un fichier à ranger ailleurs.' },
   importer: { titre: 'Importer', effet: 'Remplace ce parcours par celui d’un fichier exporté.' },
+  /** Lot C (choix A8 n° 1) : sans parcours, depuis l'installation. */
+  restaurer: { titre: 'Restaurer une sauvegarde', effet: 'Reprend un parcours exporté depuis un autre téléphone.' },
 } as const;
+
+/** Lien discret de la première étape de l'installation, vers la restauration (lot C, choix A8 n° 1). */
+export const LIEN_RESTAURER_INSTALLATION = 'J’ai déjà une sauvegarde';
 

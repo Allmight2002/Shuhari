@@ -5,7 +5,7 @@ import { CarteOption } from './ui';
 
 /**
  * Section « Plus » des Réglages (sections 8 et 10.9) : les entrées du registre menu.ts que
- * les onglets ne couvrent pas (Sauvegarde, Je suis bloqué), une CarteOption chacune.
+ * les onglets ne couvrent pas (Sauvegarde, Je bloque), une CarteOption chacune.
  * Le surtitre de la section est posé par l'écran qui l'affiche. Rien si aucune entrée.
  */
 export function Menu() {

@@ -150,7 +150,7 @@ describe("BQ4 · aucune écriture", () => {
     expect(p.suivi).toEqual(avant);
   });
 
-  it("l'entrée « Je suis bloqué » figure au menu", () => {
-    expect(MENU).toContainEqual({ libelle: "Je suis bloqué", route: "/bloque" });
+  it("l'entrée « Je bloque » figure au menu (libellé du lot C)", () => {
+    expect(MENU).toContainEqual({ libelle: "Je bloque", route: "/bloque" });
   });
 });
