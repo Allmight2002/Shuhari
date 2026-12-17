@@ -246,6 +246,16 @@
             "print",
             "fichier .py"
           ],
+          "a_placer": [
+            {
+              "mot": "print",
+              "idee": "Quand tu annonces une nouvelle à voix haute, dis « print » en riant : tu viens de l'afficher."
+            },
+            {
+              "mot": "interpréteur",
+              "idee": "Quand quelqu'un traduit pour un ami, dis-lui qu'il joue les interpréteurs, ligne par ligne."
+            }
+          ],
           "seances": [
             {
               "titre": "Premiers pas dans le navigateur",
@@ -290,6 +300,20 @@
             "variable",
             "division entière",
             "modulo"
+          ],
+          "a_placer": [
+            {
+              "mot": "variable",
+              "idee": "Ton humeur aujourd'hui est une variable : dis à quelqu'un quelle est sa valeur ce matin."
+            },
+            {
+              "mot": "modulo",
+              "idee": "Partage des parts de gâteau ou des bonbons : ce qui reste après le partage, c'est le modulo."
+            },
+            {
+              "mot": "division entière",
+              "idee": "Combien de bus complets pour ta classe ? C'est une division entière : on oublie les places en trop."
+            }
           ],
           "seances": [
             {
@@ -415,6 +439,16 @@
             "input",
             "conversion de type"
           ],
+          "a_placer": [
+            {
+              "mot": "chaîne de caractères",
+              "idee": "Repère un mot écrit sur une enseigne aujourd'hui : pour Python, c'est une chaîne de caractères."
+            },
+            {
+              "mot": "input",
+              "idee": "Quand quelqu'un te pose une question et attend ta réponse, il fait un input."
+            }
+          ],
           "seances": [
             {
               "titre": "Manipuler du texte",
@@ -526,6 +560,16 @@
             "comparaison",
             "opérateurs booléens"
           ],
+          "a_placer": [
+            {
+              "mot": "if / elif / else",
+              "idee": "Annonce ton plan du soir en trois cas : s'il pleut, sinon s'il fait froid, sinon…"
+            },
+            {
+              "mot": "comparaison",
+              "idee": "Compare deux prix dans un magasin et dis lequel est plus grand, comme un == ou un <."
+            }
+          ],
           "seances": [
             {
               "titre": "Les conditions",
@@ -630,6 +674,16 @@
             "liste",
             "boucle for",
             "range"
+          ],
+          "a_placer": [
+            {
+              "mot": "liste",
+              "idee": "Ta liste de courses est une liste Python : dis à quelqu'un quel est son premier élément, l'index 0."
+            },
+            {
+              "mot": "boucle for",
+              "idee": "Quand tu salues chaque personne d'un groupe, tu fais une boucle for sur la liste."
+            }
           ],
           "seances": [
             {
@@ -749,6 +803,20 @@
             "compteur",
             "accumulateur"
           ],
+          "a_placer": [
+            {
+              "mot": "boucle while",
+              "idee": "Tant que la file d'attente n'est pas vide, on attend : raconte-le comme une boucle while."
+            },
+            {
+              "mot": "compteur",
+              "idee": "Compte les escaliers que tu montes aujourd'hui : c'est un compteur qui fait +1."
+            },
+            {
+              "mot": "accumulateur",
+              "idee": "Additionne tes dépenses de la journée au fur et à mesure : c'est un accumulateur."
+            }
+          ],
           "seances": [
             {
               "titre": "La boucle while",
@@ -796,6 +864,16 @@
             "méthode",
             "découpage de chaîne",
             "split et join"
+          ],
+          "a_placer": [
+            {
+              "mot": "méthode",
+              "idee": "Quand on dit « la voiture démarre », démarrer est une méthode de la voiture : trouve un autre exemple."
+            },
+            {
+              "mot": "split",
+              "idee": "Quand tu coupes une phrase en mots pour la lire à un enfant, tu fais un split."
+            }
           ],
           "seances": [
             {
@@ -893,6 +971,16 @@
             "dictionnaire",
             "tuple",
             "parcours d'un dictionnaire"
+          ],
+          "a_placer": [
+            {
+              "mot": "dictionnaire",
+              "idee": "Ton répertoire de téléphone est un dictionnaire : un nom donne un numéro."
+            },
+            {
+              "mot": "tuple",
+              "idee": "Une date de naissance ne change pas : jour, mois, année, c'est un tuple."
+            }
           ],
           "seances": [
             {
@@ -1020,6 +1108,16 @@
             "paramètre",
             "return"
           ],
+          "a_placer": [
+            {
+              "mot": "fonction",
+              "idee": "Une recette de cuisine est une fonction : des ingrédients en paramètres, un plat en return."
+            },
+            {
+              "mot": "return",
+              "idee": "Quand tu rends la monnaie à quelqu'un, dis-lui que tu fais un return."
+            }
+          ],
           "seances": [
             {
               "titre": "Factoriser avec des fonctions",
@@ -1127,6 +1225,16 @@
             "exception",
             "try / except",
             "débogage"
+          ],
+          "a_placer": [
+            {
+              "mot": "bug",
+              "idee": "Quand un appareil fait n'importe quoi aujourd'hui, dis qu'il a un bug et cherche sa cause."
+            },
+            {
+              "mot": "import",
+              "idee": "Quand tu empruntes un outil à un voisin, tu fais un import plutôt que de le fabriquer."
+            }
           ],
           "seances": [
             {
@@ -1262,6 +1370,16 @@
             "écriture de fichier",
             "f-string"
           ],
+          "a_placer": [
+            {
+              "mot": "fichier",
+              "idee": "Range une note dans ton téléphone et dis que tu l'as écrite dans un fichier pour la relire plus tard."
+            },
+            {
+              "mot": "f-string",
+              "idee": "Quand tu remplis un formulaire « Je m'appelle … », tu fais une f-string avec ton prénom."
+            }
+          ],
           "seances": [
             {
               "titre": "Lire un fichier",
@@ -1390,6 +1508,16 @@
             "structure d'un programme",
             "découpage en fonctions",
             "fichiers"
+          ],
+          "a_placer": [
+            {
+              "mot": "découper",
+              "idee": "Découpe une tâche de ta journée en petites étapes, comme un programme en fonctions."
+            },
+            {
+              "mot": "structure",
+              "idee": "Explique à quelqu'un la structure de ta journée : début, boucle du travail, fin."
+            }
           ],
           "seances": [
             {

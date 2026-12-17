@@ -19,7 +19,8 @@ import { ok } from "./outils.js";
  */
 
 const JOUR = "2026-12-17";
-const depart = (): Parcours => ok(nouveauParcours(REGLAGES_PAR_DEFAUT, JOUR));
+/** Messages à 8 h : ces scénarios répondent à un message parti avant la séance. */
+const depart = (): Parcours => ok(nouveauParcours({ ...REGLAGES_PAR_DEFAUT, heureEnvoi: "08:00" }, JOUR));
 
 /** Déclare toutes les séances de la première étape. */
 function finirEtape1(p: Parcours): Parcours {

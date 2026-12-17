@@ -14,6 +14,7 @@ import {
 } from '../../../src/index.js';
 import { CATALOGUE_EXEMPLE } from '../moteur';
 import { type Parcours, type Transformation, catalogueDe } from '../parcours';
+import { type Profil, profilDe, profilValide } from '../profil';
 
 /**
  * Export et import du journal (lot A8), sans React Native.
@@ -43,7 +44,8 @@ export function fichierExport(p: Parcours, quand: Instant): FichierExport {
   return {
     nom: `${FORMAT_SAUVEGARDE}-${jourDe(quand)}.json`,
     // Lot U2 (section 6.7) : le compagnon choisi, à côté du catalogue.
-    texte: JSON.stringify({ ...journal, catalogue: catalogueDe(p), compagnon: compagnonDe(p) }, null, 2),
+    // Lot N : le prénom et les interrupteurs des rappels (champ « profil »).
+    texte: JSON.stringify({ ...journal, catalogue: catalogueDe(p), compagnon: compagnonDe(p), profil: profilDe(p) }, null, 2),
   };
 }
 
@@ -62,6 +64,16 @@ export function catalogueDuFichier(texte: string): { catalogue: EntreeCatalogue[
   if (champ === undefined) return { catalogue: CATALOGUE_EXEMPLE, propre: false };
   const r = validerCatalogue(champ);
   return r.ok ? { catalogue: r.valeur, propre: true } : null;
+}
+
+/** Profil d'une sauvegarde (lot N) : son champ « profil » ; absent ou illisible, le profil par défaut. */
+export function profilDuFichier(texte: string): Profil {
+  try {
+    const donnees = JSON.parse(texte) as unknown;
+    return profilValide(typeof donnees === 'object' && donnees !== null ? (donnees as { profil?: unknown }).profil : undefined);
+  } catch {
+    return profilValide(undefined);
+  }
 }
 
 /**
@@ -162,6 +174,7 @@ export function lireFichier(texte: string, quand: Instant): LectureFichier {
     file: [],
     ...(c.propre ? { catalogue: c.catalogue } : {}),
     compagnon: compagnonDuFichier(texte),
+    profil: profilDuFichier(texte),
   };
   return { ok: true, parcours, resume: resumer(parcours, jourDe(quand), dateExport(texte)) };
 }

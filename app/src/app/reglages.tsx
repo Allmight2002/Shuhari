@@ -9,6 +9,8 @@ import { enregistrer, ouvrir } from '../actions';
 import { ApercuTheme } from '../composants/ApercuTheme';
 import { Autorisations } from '../composants/Autorisations';
 import { ChampMotivation, ChampsPlage, ChoixCompagnon, ChoixTon } from '../composants/FormulaireReglages';
+import { ChampHeureSeance, ChampPrenom, InterrupteursRappels } from '../composants/Rappels';
+import { type Profil, avecPrenom, erreurPrenom, profilDe, profilParDefaut } from '../profil';
 import { BoutonPrincipal, BoutonSecondaire, CarteOption, Chargement, Entete, LienAction, Page, Texte } from '../composants/ui';
 import { maintenant } from '../horloge';
 import { messagesAVenir } from '../logique/aujourdhui';
@@ -18,7 +20,7 @@ import { effacer } from '../stockage';
 import { ESPACE, type Theme, useStyles, useTheme } from '../theme';
 
 /**
- * Réglages (lots V4c et S, section 10.9) : cinq sections (la section « Plus » est devenue le
+ * Réglages (lots V4c, S et N, section 10.9) : six sections (lot N : « Toi » en tête) (la section « Plus » est devenue le
  * menu de l'accueil, lot S) séparées par un surtitre. Le thème
  * s'applique tout de suite ; les autres réglages s'enregistrent avec « Enregistrer », qui
  * n'apparaît en bas que lorsqu'il y a quelque chose à enregistrer.
@@ -35,6 +37,9 @@ export default function ReglagesEcran() {
   /** Lot U2 : personnage choisi et nom tel qu'il est tapé. */
   const [compagnon, setCompagnon] = useState<CompagnonChoisi>(compagnonParDefaut());
   const [nom, setNom] = useState('');
+  /** Lot N : le prénom tel qu'il est tapé et les interrupteurs des rappels. */
+  const [prenom, setPrenom] = useState('');
+  const [profil, setProfil] = useState<Profil>(profilParDefaut());
 
   useFocusEffect(
     useCallback(() => {
@@ -44,6 +49,8 @@ export default function ReglagesEcran() {
         if (p) {
           setCompagnon(compagnonDe(p));
           setNom(compagnonDe(p).nom);
+          setProfil(profilDe(p));
+          setPrenom(profilDe(p).prenom ?? '');
         }
       });
     }, []),
@@ -55,8 +62,12 @@ export default function ReglagesEcran() {
   const erreurs = erreursReglages(reglages);
   const choisi: CompagnonChoisi = { personnage: compagnon.personnage, nom: nomRetenu(nom, compagnon.personnage) };
   const avant = compagnonDe(parcours);
+  const profilChoisi = avecPrenom(profil, prenom);
   const modifie =
-    reglagesModifies(parcours.reglages, reglages) || avant.personnage !== choisi.personnage || avant.nom !== choisi.nom;
+    reglagesModifies(parcours.reglages, reglages) ||
+    avant.personnage !== choisi.personnage ||
+    avant.nom !== choisi.nom ||
+    JSON.stringify(profilDe(parcours)) !== JSON.stringify(profilChoisi);
   const messages = messagesAVenir(parcours, jourDe(maintenant()));
 
   const changer = (r: Reglages) => {
@@ -68,9 +79,11 @@ export default function ReglagesEcran() {
     setOccupe(true);
     try {
       // Changer de compagnon ne touche ni au journal ni au palier (section 6.2).
-      const p = await enregistrer({ ...parcours, reglages, compagnon: choisi });
+      const p = await enregistrer({ ...parcours, reglages, compagnon: choisi, profil: profilChoisi });
       setParcours(p);
       setReglages(p.reglages);
+      setProfil(profilDe(p));
+      setPrenom(profilDe(p).prenom ?? '');
       setNote(NOTE_ENREGISTRE);
     } catch {
       setNote('Les réglages n’ont pas pu être enregistrés. Réessaie.');
@@ -95,7 +108,7 @@ export default function ReglagesEcran() {
     ]);
 
   const pied = modifie ? (
-    <BoutonPrincipal titre="Enregistrer" desactive={erreurs.length > 0 || erreurNom(nom) !== null} occupe={occupe} onPress={() => void sauver()} />
+    <BoutonPrincipal titre="Enregistrer" desactive={erreurs.length > 0 || erreurNom(nom) !== null || erreurPrenom(prenom) !== null} occupe={occupe} onPress={() => void sauver()} />
   ) : note ? (
     <Texte variante="secondaire" centre accessibilityLiveRegion="polite">
       {note}
@@ -104,6 +117,17 @@ export default function ReglagesEcran() {
 
   return (
     <Page entete={<Entete titre="Réglages" onRetour={() => router.back()} />} pied={pied}>
+      <Section titre="Toi">
+        <ChampPrenom
+          libelle="Ton prénom"
+          valeur={prenom}
+          onChange={(t) => {
+            setNote(null);
+            setPrenom(t);
+          }}
+        />
+      </Section>
+
       <Section titre="Apparence">
         <View style={st.liste} accessibilityRole="radiogroup">
           {OPTIONS_THEME.map((o) => (
@@ -139,7 +163,16 @@ export default function ReglagesEcran() {
       </Section>
 
       <Section titre="Messages">
+        <ChampHeureSeance libelle="Heure de ta séance" valeur={reglages} onChange={changer} />
         <ChampsPlage valeur={reglages} onChange={changer} />
+        <InterrupteursRappels
+          profil={profil}
+          plage={reglages.plage}
+          onChange={(x) => {
+            setNote(null);
+            setProfil(x);
+          }}
+        />
         <LienAction
           titre={libelleMessagesAVenir(messages.length, messagesDeplies)}
           icone={messagesDeplies ? 'moins' : 'plus'}

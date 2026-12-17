@@ -3,10 +3,14 @@ import { useCallback, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { type Reglages, jourDe } from '../../../src/index.js';
 import { enregistrer } from '../actions';
+import { VUES_UNE_FOIS } from '../logique/rappels';
+import { ajouterVues } from '../stockage';
 import { Autorisations } from '../composants/Autorisations';
 import { ApercuPlan } from '../composants/ApercuPlan';
 import { FigureCompagnon } from '../composants/Compagnon';
 import { ChampMotivation, ChampsPlage, ChoixCompagnon, ChoixTon } from '../composants/FormulaireReglages';
+import { ChampHeureSeance, ChampPrenom } from '../composants/Rappels';
+import { avecPrenom, erreurPrenom, profilParDefaut } from '../profil';
 import { BoutonPrincipal, CarteContexte, CarteOption, Etapes, LienAction, Page, Texte } from '../composants/ui';
 import {
   type CompagnonChoisi,
@@ -58,6 +62,8 @@ export default function Installation() {
   /** Lot U2 : le compagnon choisi et le nom tel qu'il est tapé, prérempli avec le nom par défaut. */
   const [compagnon, setCompagnon] = useState<CompagnonChoisi>(compagnonParDefaut());
   const [nom, setNom] = useState(compagnonParDefaut().nom);
+  /** Lot N : le prénom, facultatif. */
+  const [prenom, setPrenom] = useState('');
 
   useFocusEffect(
     useCallback(() => {
@@ -99,7 +105,9 @@ export default function Installation() {
     if (!r.ok) return setErreur(r.erreur);
     setOccupe(true);
     try {
-      await enregistrer({ ...r.valeur, compagnon: choisi });
+      await enregistrer({ ...r.valeur, compagnon: choisi, profil: avecPrenom(profilParDefaut(), prenom) });
+      // Le prénom vient d'être demandé : la ligne « Comment veux-tu que je t'appelle ? » ne revient pas.
+      await ajouterVues([VUES_UNE_FOIS.prenom]);
       router.replace('/');
     } catch {
       setErreur('Le parcours n’a pas pu être enregistré. Réessaie.');
@@ -142,6 +150,7 @@ export default function Installation() {
             desactive={
               (etapeNom === 'parcours' && choix === null) ||
               (etapeNom === 'compagnon' && erreurNom(nom) !== null) ||
+              (etapeNom === 'bienvenue' && erreurPrenom(prenom) !== null) ||
               (derniere && (!apercu.ok || erreursReglages(reglages).length > 0))
             }
             occupe={occupe}
@@ -213,6 +222,9 @@ export default function Installation() {
           <Texte variante="secondaire" centre>
             Ton soi idéal suit le plan au rythme prévu. Tu avances avec lui.
           </Texte>
+          <View style={st.champ}>
+            <ChampPrenom valeur={prenom} onChange={setPrenom} />
+          </View>
         </View>
       )}
 
@@ -264,6 +276,7 @@ export default function Installation() {
           <Texte variante="titreEcran" accessibilityRole="header">
             Quand veux-tu mes messages ?
           </Texte>
+          <ChampHeureSeance valeur={reglages} onChange={changer} />
           <ChampsPlage valeur={reglages} onChange={changer} />
           <View style={st.bloc}>
             <Texte variante="surtitre">Pour recevoir les messages</Texte>
@@ -280,4 +293,5 @@ const styles = (_t: Theme) =>
     centre: { alignItems: 'center', gap: ESPACE.m },
     bloc: { gap: ESPACE.s },
     pied: { gap: ESPACE.xs },
+    champ: { alignSelf: 'stretch' },
   });

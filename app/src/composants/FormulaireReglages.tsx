@@ -101,7 +101,7 @@ export function ChampsPlage({ valeur, onChange }: Proprietes) {
           {e}
         </Texte>
       ))}
-      <Texte variante="secondaire">Un message par jour au plus, au début de la plage.</Texte>
+      <Texte variante="secondaire">Les messages n’arrivent que dans cette plage.</Texte>
     </View>
   );
 }

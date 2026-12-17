@@ -47,11 +47,22 @@ export interface Jalon {
   epreuve: Epreuve;
 }
 
+/**
+ * Mot à placer dans la journée (lot N, docs/spec-notifications.md, section 6) : un mot de
+ * l'étape et une idée concrète pour l'utiliser hors de l'application.
+ */
+export interface MotAPlacer {
+  mot: string;
+  idee: string;
+}
+
 export interface Etape {
   titre: string;
   notions: string[];
   seances: Seance[];
   jalon: Jalon;
+  /** Facultatif (lot N) : 0 à 4 mots à placer. Un élément mal formé est ignoré, jamais refusé. */
+  a_placer?: MotAPlacer[];
 }
 
 export interface Competence {

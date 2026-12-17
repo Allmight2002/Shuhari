@@ -53,6 +53,12 @@ interface Etape {
   notions: string[];
   seances: Seance[];
   jalon: Jalon;
+  a_placer?: MotAPlacer[]; // 2 ou 3 mots à placer dans la journée (règle 15)
+}
+
+interface MotAPlacer {
+  mot: string; // 40 caractères au plus, pris dans le vocabulaire de l'étape
+  idee: string; // 140 caractères au plus : comment l'utiliser aujourd'hui
 }
 
 interface Seance {
@@ -113,6 +119,7 @@ interface EntreeCatalogue {
 12. Domaines sensibles (santé, droit, finances) : l'objectif est un apprentissage, jamais un conseil sur un cas réel ; aucune question ne porte sur un patient, un client ou une personne réelle.
 13. Langue : français, tutoiement, phrases courtes.
 14. La première semaine est facile : la personne doit réussir sa première séance.
+15. Mots à placer : pour chaque étape, 2 ou 3 mots de son vocabulaire, chacun avec une idée concrète, légère et faisable en public pour l'utiliser dans la journée (une phrase à glisser dans une conversation, une petite blague, un objet à repérer autour de soi). L'idée est en tutoiement, sans jargon, et ne demande ni matériel ni écran.
 
 # Un exemple court et valide
 
@@ -191,6 +198,16 @@ montrer la forme seulement (ton plan aura plus de compétences et suivra les rè
             "notions": [
               "variable",
               "modulo"
+            ],
+            "a_placer": [
+              {
+                "mot": "variable",
+                "idee": "Ton humeur aujourd'hui est une variable : dis à quelqu'un quelle est sa valeur ce matin."
+              },
+              {
+                "mot": "modulo",
+                "idee": "Partage des bonbons ou des parts de gâteau : ce qui reste, c'est le modulo."
+              }
             ],
             "seances": [
               {

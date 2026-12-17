@@ -25,7 +25,7 @@ import { TEXTES, ok, reussir } from "./outils.js";
  */
 
 const JOUR = "2026-12-17";
-const parcours = (r: Partial<Reglages> = {}): Parcours => ok(nouveauParcours({ ...REGLAGES_PAR_DEFAUT, ...r }, JOUR));
+const parcours = (r: Partial<Reglages> = {}): Parcours => ok(nouveauParcours({ ...REGLAGES_PAR_DEFAUT, heureEnvoi: "08:00", ...r }, JOUR));
 const vue = (p: Parcours, jour: DateJour): VueCompagnon => vueCompagnon(p, vueDuJour(p, jour));
 const jour = (n: number) => ajouterJours(JOUR, n);
 

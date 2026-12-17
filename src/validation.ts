@@ -1,5 +1,5 @@
 import { estDateValide } from "./dates.js";
-import type { EntreeCatalogue, Plan, Resultat } from "./types.js";
+import type { EntreeCatalogue, Etape, MotAPlacer, Plan, Resultat } from "./types.js";
 
 /**
  * Vérification du plan et du catalogue.
@@ -295,4 +295,74 @@ function validerEvaluation(ev: unknown, notions: unknown[], e: Erreurs): void {
       e.ajouter(`plan.evaluation.finale[${i}].question`, "ne doit pas reprendre une question de départ");
     }
   });
+}
+
+// ---------------------------------------------------------------------------
+// Mots à placer (lot N, docs/spec-notifications.md, section 6.3)
+// ---------------------------------------------------------------------------
+
+/** Mots à placer par étape, au plus. */
+export const MOTS_A_PLACER_MAX = 4;
+/** Longueur maximale d'un mot à placer, en caractères. */
+export const MOT_A_PLACER_MAX = 40;
+/** Longueur maximale de l'idée qui l'accompagne, en caractères. */
+export const IDEE_A_PLACER_MAX = 140;
+
+function motValide(x: unknown): x is MotAPlacer {
+  return (
+    estObjet(x) &&
+    estTexte(x["mot"]) &&
+    estTexte(x["idee"]) &&
+    [...x["mot"].trim()].length <= MOT_A_PLACER_MAX &&
+    [...x["idee"].trim()].length <= IDEE_A_PLACER_MAX
+  );
+}
+
+/**
+ * Les mots à placer bien formés d'une étape, au plus 4, nettoyés de leurs espaces. Le champ
+ * est facultatif et n'est pas contrôlé par validerPlan : un plan reste valide quoi qu'il
+ * contienne, et un élément mal formé est simplement ignoré.
+ */
+export function motsAPlacer(etape: Etape): MotAPlacer[] {
+  const brut: unknown = (etape as { a_placer?: unknown }).a_placer;
+  if (!Array.isArray(brut)) return [];
+  return brut
+    .filter(motValide)
+    .slice(0, MOTS_A_PLACER_MAX)
+    .map((m) => ({ mot: m.mot.trim(), idee: m.idee.trim() }));
+}
+
+/**
+ * Plan dont les mots à placer mal formés sont retirés, avec un avertissement par retrait
+ * (outil de plan et Worker : un mot à placer ne fait jamais refuser un plan). Le plan reçu
+ * n'est pas modifié.
+ */
+export function nettoyerMotsAPlacer(plan: Plan): { plan: Plan; avertissements: string[] } {
+  const avertissements: string[] = [];
+  const competences = plan.competences.map((c, ic) => ({
+    ...c,
+    etapes: c.etapes.map((e, ie) => {
+      const brut: unknown = (e as { a_placer?: unknown }).a_placer;
+      if (brut === undefined) return e;
+      const chemin = `plan.competences[${ic}].etapes[${ie}].a_placer`;
+      const { a_placer: _ignore, ...reste } = e as Etape & { a_placer?: unknown };
+      if (!Array.isArray(brut)) {
+        avertissements.push(`${chemin} : liste attendue ; champ retiré`);
+        return reste;
+      }
+      brut.forEach((m, i) => {
+        if (!motValide(m)) {
+          avertissements.push(
+            `${chemin}[${i}] : { mot (${MOT_A_PLACER_MAX} caractères au plus), idee (${IDEE_A_PLACER_MAX} au plus) } attendu ; élément retiré`,
+          );
+        }
+      });
+      const bons = motsAPlacer(e);
+      if (brut.filter(motValide).length > MOTS_A_PLACER_MAX) {
+        avertissements.push(`${chemin} : ${MOTS_A_PLACER_MAX} mots au plus ; les suivants sont retirés`);
+      }
+      return bons.length > 0 ? { ...reste, a_placer: bons } : reste;
+    }),
+  }));
+  return { plan: { ...plan, competences }, avertissements };
 }

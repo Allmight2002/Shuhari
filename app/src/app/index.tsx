@@ -2,14 +2,20 @@ import * as Notifications from 'expo-notifications';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
-import { type DateJour, jourDe } from '../../../src/index.js';
-import { ouvrir, traiterReponse } from '../actions';
+import { type DateJour, heureDe, jourDe } from '../../../src/index.js';
+import { ouvrir, repondreQuestion, traiterReponse } from '../actions';
+import { IndicateurEnergie } from '../composants/Rappels';
+import { type Humeur, humeurVide, indicateur, scoreDuJour } from '../logique/humeur';
+import { VUES_UNE_FOIS, lignesRappels, questionOuverte } from '../logique/rappels';
+import { dues } from '../logique/revision';
+import { profilDe, salutation } from '../profil';
+import { ajouterVues, lireHumeur, lireVues } from '../stockage';
 import { useOuvertureDepuisNotification } from '../ouvertureNotification';
 import { BandeauCompagnon } from '../composants/BandeauCompagnon';
 import { CarteAccueil } from '../composants/CarteAccueil';
 import { FeuilleAstre } from '../composants/FeuilleAstre';
 import { FeuilleDuJour } from '../composants/FeuilleDuJour';
-import { BoutonRond, Chargement, Page, Progression } from '../composants/ui';
+import { BoutonRond, Chargement, Page, Progression, Texte } from '../composants/ui';
 import { maintenant } from '../horloge';
 import { lireJourReporte, reporterAu } from '../jourReporte';
 import {
@@ -41,10 +47,17 @@ export default function Accueil() {
   const [reporte, setReporte] = useState<DateJour | null>(null);
   const [ouverte, setOuverte] = useState<Selection | null>(null);
   const [geste, setGeste] = useState<Geste>(null);
+  /** Lot N : réponses du jour et lignes « une fois » déjà montrées. */
+  const [humeur, setHumeur] = useState<Humeur>(humeurVide());
+  const [vues, setVues] = useState<string[]>([]);
 
   const charger = useCallback(async () => {
-    const [p, r] = await Promise.all([ouvrir(), lireJourReporte()]);
+    // ouvrir() note d'abord les questions parties : l'humeur se lit après.
+    const p = await ouvrir();
+    const [r, h, v] = await Promise.all([lireJourReporte(), lireHumeur(), lireVues()]);
     setReporte(r);
+    setHumeur(h);
+    setVues(v);
     setParcours(p);
   }, []);
 
@@ -82,6 +95,20 @@ export default function Accueil() {
   const c = compteur(vue);
   const duJour = ouverte !== null && memeZone(ouverte, zone);
 
+  // Lot N (docs/spec-notifications.md, sections 4.7 et 7).
+  const instant = maintenant();
+  const profil = profilDe(parcours);
+  const contexte = { parcours, humeur, reporte, maintenant: instant };
+  const score = scoreDuJour(humeur, parcours.suivi, aujourdhui, reporte, profil.questions);
+  const energie = indicateur(score);
+  const question = questionOuverte(contexte);
+  const lignes = [...aSavoir, ...lignesRappels(contexte, aujourdhui, vues, vues.includes('migration-heure-seance'))].slice(0, 2);
+  const fermerFeuille = () => {
+    setOuverte(null);
+    const montrees = lignes.map((l) => l.id).filter((id) => id === VUES_UNE_FOIS.heure || id === VUES_UNE_FOIS.prenom);
+    if (duJour && montrees.length > 0) void ajouterVues(montrees).then(setVues);
+  };
+
   return (
     <Page
       sansDefilement
@@ -89,7 +116,7 @@ export default function Accueil() {
         <BandeauCompagnon
           texte={bulleCompagnon(vue.situation, geste)}
           appel={ind.etiquette}
-          aSavoir={aSavoir.length > 0}
+          aSavoir={lignes.length > 0 || question !== null}
           ouvrir={() => {
             if (!zone) return;
             setGeste(null);
@@ -103,6 +130,12 @@ export default function Accueil() {
       entete={
         <View style={st.entete}>
           <View style={st.compteur}>
+            <View style={st.salut}>
+              <Texte variante="secondaire" couleur="texte">
+                {salutation(profil, heureDe(instant))}
+              </Texte>
+              {energie && <IndicateurEnergie indicateur={energie} />}
+            </View>
             <Progression valeur={c.valeur} max={c.max} legende={c.legende} legendeDessus />
           </View>
           <BoutonRond icone="menu" libelle="Menu" onPress={() => router.push('/menu')} />
@@ -122,19 +155,24 @@ export default function Accueil() {
 
       <FeuilleDuJour
         ouverte={duJour}
-        fermer={() => setOuverte(null)}
+        fermer={fermerFeuille}
         contenu={feuilleDuJour(parcours, vue, aujourdhui)}
-        aSavoir={aSavoir}
+        aSavoir={lignes}
+        question={question}
+        repondre={(q, r) => void repondreQuestion(q.jour, q.moment, r).then(setHumeur)}
+        duree={vue.prochaineSeance?.duree ?? null}
+        niveau={score.niveau}
+        revisionsDues={dues(parcours, aujourdhui).length > 0}
         fait={(p) => {
           setParcours(p);
           setGeste('fait');
-          setOuverte(null);
+          fermerFeuille();
         }}
         reporte={() => {
           setReporte(aujourdhui);
           void reporterAu(aujourdhui);
           setGeste('reporte');
-          setOuverte(null);
+          fermerFeuille();
         }}
       />
       <FeuilleAstre
@@ -148,5 +186,6 @@ export default function Accueil() {
 const styles = (_t: Theme) =>
   StyleSheet.create({
     entete: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.m, minHeight: MESURES.entete, paddingLeft: ESPACE.s },
-    compteur: { flex: 1 },
+    compteur: { flex: 1, gap: ESPACE.xxs },
+    salut: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.s, flexWrap: 'wrap' },
   });
