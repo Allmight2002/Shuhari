@@ -1,8 +1,9 @@
 # Lot 3 · Plan sur mesure écrit par l'IA dans l'application
 
-> État au 17 décembre 2026 : code et tests en place, fonction **cachée** dans l'application
-> tant qu'aucune adresse de serveur n'est réglée (section 3.4). Reste à mettre en ligne
-> la fonction sur Cloudflare Workers et à y ranger la clé DeepSeek (section 4.5).
+> État au 17 décembre 2026 : fonction en ligne sur Cloudflare Workers
+> (`https://shuhari-plan.raymondpenlap.workers.dev`), adresse réglée dans `app/app.json`,
+> donc « Créer mon plan avec l'IA » apparaît dans l'APK. La clé DeepSeek est rangée par le
+> propriétaire dans les secrets du Worker (section 4.5).
 
 ## 1. Ce que fait ce lot
 
