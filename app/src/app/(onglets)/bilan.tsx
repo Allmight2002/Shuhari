@@ -1,10 +1,10 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import { jourDe, pluriel } from '../../../src/index.js';
-import { ouvrir } from '../actions';
-import { Bouton } from '../composants/Bouton';
-import { jourEnClair, maintenant } from '../horloge';
+import { jourDe, pluriel } from '../../../../src/index.js';
+import { ouvrir } from '../../actions';
+import { Bouton } from '../../composants/Bouton';
+import { jourEnClair, maintenant } from '../../horloge';
 import {
   type BilanCompetence,
   type BilanFinal,
@@ -17,10 +17,10 @@ import {
   texteAvancePrevue,
   texteDuree,
   texteTentatives,
-} from '../logique/bilan';
-import { evaluationAPasser, marque, routeEvaluation, texteScore } from '../logique/evaluation';
-import type { Parcours } from '../parcours';
-import { COULEURS, s } from '../theme';
+} from '../../logique/bilan';
+import { evaluationAPasser, marque, routeEvaluation, texteScore } from '../../logique/evaluation';
+import type { Parcours } from '../../parcours';
+import { COULEURS, s } from '../../theme';
 
 /**
  * Bilans (lot A7). Sans paramètre : la liste des compétences acquises et le

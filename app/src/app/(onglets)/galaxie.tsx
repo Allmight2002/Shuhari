@@ -1,13 +1,13 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { type ComponentRef, useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import { jourDe } from '../../../src/index.js';
-import { ouvrir } from '../actions';
-import { Galaxie } from '../composants/Galaxie';
-import { maintenant } from '../horloge';
-import { type Selection, detail, galaxie, selectionParDefaut } from '../logique/galaxie';
-import type { Parcours } from '../parcours';
-import { COULEURS, s } from '../theme';
+import { jourDe } from '../../../../src/index.js';
+import { ouvrir } from '../../actions';
+import { Galaxie } from '../../composants/Galaxie';
+import { maintenant } from '../../horloge';
+import { type Selection, detail, galaxie, selectionParDefaut } from '../../logique/galaxie';
+import type { Parcours } from '../../parcours';
+import { COULEURS, s } from '../../theme';
 
 /**
  * Galaxie (lot A5) : la carte du parcours. Planète = étape, soleil =
