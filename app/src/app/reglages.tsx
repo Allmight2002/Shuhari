@@ -1,34 +1,71 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { type ReactNode, useCallback, useState } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
+import { jourDe, type Reglages } from '../../../src/index.js';
 import { enregistrer, ouvrir } from '../actions';
+import { ApercuTheme } from '../composants/ApercuTheme';
 import { Autorisations } from '../composants/Autorisations';
-import { Bouton } from '../composants/Bouton';
-import { FormulaireReglages } from '../composants/FormulaireReglages';
+import { ChampMotivation, ChampsPlage, ChoixRegistre, ChoixTon } from '../composants/FormulaireReglages';
 import { Menu } from '../composants/Menu';
+import { BoutonPrincipal, BoutonSecondaire, CarteOption, Chargement, Entete, LienAction, Page, Texte } from '../composants/ui';
+import { maintenant } from '../horloge';
+import { entreesPlus, messagesAVenir } from '../logique/aujourdhui';
+import { libelleMessagesAVenir, NOTE_ENREGISTRE, OPTIONS_THEME, reglagesModifies } from '../logique/reglages';
 import { MENU } from '../menu';
 import { type Parcours, erreursReglages } from '../parcours';
 import { effacer } from '../stockage';
-import { s } from '../theme';
+import { ESPACE, type Theme, useStyles, useTheme } from '../theme';
 
+/**
+ * Réglages (lot V4c, section 10.9) : six sections séparées par un surtitre. Le thème
+ * s'applique tout de suite ; les autres réglages s'enregistrent avec « Enregistrer », qui
+ * n'apparaît en bas que lorsqu'il y a quelque chose à enregistrer.
+ */
 export default function ReglagesEcran() {
   const router = useRouter();
-  const [parcours, setParcours] = useState<Parcours | null>(null);
+  const st = useStyles(styles);
+  const { theme, choisirTheme } = useTheme();
+  const [parcours, setParcours] = useState<Parcours | null | undefined>(undefined);
+  const [reglages, setReglages] = useState<Reglages | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const [messagesDeplies, setMessagesDeplies] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
-      void ouvrir().then(setParcours);
+      void ouvrir().then((p) => {
+        setParcours(p);
+        setReglages(p?.reglages ?? null);
+      });
     }, []),
   );
 
-  if (!parcours) return null;
-  const erreurs = erreursReglages(parcours.reglages);
+  if (parcours === undefined) return <Chargement />;
+  if (parcours === null || reglages === null) return <Redirect href="/installation" />;
+
+  const erreurs = erreursReglages(reglages);
+  const modifie = reglagesModifies(parcours.reglages, reglages);
+  const messages = messagesAVenir(parcours, jourDe(maintenant()));
+  const plus = entreesPlus(MENU);
+
+  const changer = (r: Reglages) => {
+    setNote(null);
+    setReglages(r);
+  };
 
   const sauver = async () => {
-    setParcours(await enregistrer(parcours));
-    setNote('Réglages enregistrés. Les prochains messages sont recalculés.');
+    setOccupe(true);
+    try {
+      const p = await enregistrer({ ...parcours, reglages });
+      setParcours(p);
+      setReglages(p.reglages);
+      setNote(NOTE_ENREGISTRE);
+    } catch {
+      setNote('Les réglages n’ont pas pu être enregistrés. Réessaie.');
+    } finally {
+      setOccupe(false);
+    }
   };
 
   const recommencer = () =>
@@ -46,21 +83,86 @@ export default function ReglagesEcran() {
       },
     ]);
 
+  const pied = modifie ? (
+    <BoutonPrincipal titre="Enregistrer" desactive={erreurs.length > 0} occupe={occupe} onPress={() => void sauver()} />
+  ) : note ? (
+    <Texte variante="secondaire" centre accessibilityLiveRegion="polite">
+      {note}
+    </Texte>
+  ) : undefined;
+
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.contenu} keyboardShouldPersistTaps="handled">
-      <FormulaireReglages valeur={parcours.reglages} onChange={(reglages) => setParcours({ ...parcours, reglages })} />
-      {erreurs.map((e) => (
-        <Text key={e} style={s.erreur}>
-          {e}
-        </Text>
-      ))}
-      <Bouton titre="Enregistrer" desactive={erreurs.length > 0} onPress={() => void sauver()} />
-      {note && <Text style={s.texte}>{note}</Text>}
-      <Autorisations />
-      {MENU.length > 0 && <Text style={s.sous}>Aller à</Text>}
-      <Menu />
-      <Text style={s.sous}>Parcours</Text>
-      <Bouton second titre="Recommencer le parcours" onPress={recommencer} />
-    </ScrollView>
+    <Page entete={<Entete titre="Réglages" onRetour={() => router.back()} />} pied={pied}>
+      <Section titre="Apparence">
+        <View style={st.liste} accessibilityRole="radiogroup">
+          {OPTIONS_THEME.map((o) => (
+            <CarteOption
+              key={o.nom}
+              titre={o.titre}
+              selectionne={theme.nom === o.nom}
+              onPress={() => choisirTheme(o.nom)}
+              apres={<ApercuTheme couleurs={o.apercu} />}
+            />
+          ))}
+        </View>
+      </Section>
+
+      <Section titre="Compagnon">
+        <ChoixTon valeur={reglages} onChange={changer} />
+        <ChoixRegistre valeur={reglages} onChange={changer} />
+        <ChampMotivation valeur={reglages} onChange={changer} />
+      </Section>
+
+      <Section titre="Messages">
+        <ChampsPlage valeur={reglages} onChange={changer} />
+        <LienAction
+          titre={libelleMessagesAVenir(messages.length, messagesDeplies)}
+          icone={messagesDeplies ? 'moins' : 'plus'}
+          desactive={messages.length === 0}
+          onPress={() => setMessagesDeplies(!messagesDeplies)}
+        />
+        {messagesDeplies &&
+          messages.map((m, i) => (
+            <View key={`${m.quand}-${i}`} style={st.message}>
+              <Texte variante="secondaire">{m.quand}</Texte>
+              <Texte>{m.texte}</Texte>
+            </View>
+          ))}
+      </Section>
+
+      <Section titre="Autorisations">
+        <Autorisations />
+      </Section>
+
+      {plus.length > 0 && (
+        <Section titre="Plus">
+          <Menu />
+        </Section>
+      )}
+
+      <Section titre="Parcours">
+        <BoutonSecondaire titre="Recommencer le parcours" onPress={recommencer} />
+      </Section>
+    </Page>
   );
 }
+
+/** Une section de Réglages : son surtitre, puis son contenu. */
+function Section({ titre, children }: { titre: string; children: ReactNode }) {
+  const st = useStyles(styles);
+  return (
+    <View style={st.section}>
+      <Texte variante="surtitre" accessibilityRole="header">
+        {titre}
+      </Texte>
+      {children}
+    </View>
+  );
+}
+
+const styles = (_t: Theme) =>
+  StyleSheet.create({
+    section: { gap: ESPACE.s },
+    liste: { gap: ESPACE.s },
+    message: { gap: ESPACE.xxs },
+  });
