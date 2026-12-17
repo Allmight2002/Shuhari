@@ -10,6 +10,7 @@ import {
   indexerEtapes,
   totalSeances,
   validerCatalogue,
+  nettoyerMotsAPlacer,
   validerPlanAvecCatalogue,
 } from "../../src/index.js";
 
@@ -259,7 +260,10 @@ export function verifier(donnees: unknown, options: OptionsVerification = {}): V
     }
   }
 
-  const fichier = donnees as unknown as FichierPlan;
+  // Lot N : les mots à placer mal formés sont retirés du fichier, avec un avertissement.
+  const mots = nettoyerMotsAPlacer(plan.valeur);
+  avertissements.push(...mots.avertissements);
+  const fichier = { ...(donnees as unknown as FichierPlan), plan: mots.plan };
   bloquantes.push(...reglesDeDates(fichier));
   avertissements.push(...reglesDeContenu(fichier));
   return { bloquantes, avertissements, nonVerifiees, fichier };

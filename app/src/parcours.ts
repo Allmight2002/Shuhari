@@ -11,6 +11,7 @@ import {
   type Situation,
   type Suivi,
   calculerEtat,
+  estDansPlage,
   decalerPlan,
   declarerSeance,
   demarrerSuivi,
@@ -22,6 +23,7 @@ import {
   pluriel,
 } from '../../src/index.js';
 import { type CompagnonChoisi, compagnonDe } from './compagnon-choisi';
+import type { Profil } from './profil';
 import { CATALOGUE_EXEMPLE, DEPART_EXEMPLE, PLAN_EXEMPLE, TEXTES } from './moteur';
 
 /**
@@ -44,6 +46,11 @@ export interface Parcours {
    * Mira et son nom par défaut (voir compagnonDe).
    */
   compagnon?: CompagnonChoisi;
+  /**
+   * Profil (lot N) : prénom et interrupteurs des petits rappels, rangé sous « shuhari.profil ».
+   * Absent : pas de prénom, rappels activés (voir profilDe).
+   */
+  profil?: Profil;
 }
 
 /** Catalogue actif du parcours : le sien, sinon celui du parcours d'exemple. */
@@ -66,6 +73,8 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   ton: 'encourageant',
   registre: 'personnage',
   plage: { debut: '08:00', fin: '21:00' },
+  // Lot N : l'heure de la séance, rappelée le soir (docs/spec-notifications.md, section 5).
+  heureEnvoi: '18:00',
 };
 
 /**
@@ -78,6 +87,9 @@ export function erreursReglages(r: Reglages): string[] {
   const erreurs: string[] = [];
   if (!estHeureValide(r.plage.debut) || !estHeureValide(r.plage.fin)) erreurs.push('Les heures s’écrivent HH:MM, par exemple 08:00.');
   else if (r.plage.debut === r.plage.fin) erreurs.push('Le début et la fin de la plage doivent être différents.');
+  else if (r.heureEnvoi !== undefined && (!estHeureValide(r.heureEnvoi) || !estDansPlage(`2000-01-01T${r.heureEnvoi}`, r.plage))) {
+    erreurs.push(`L’heure de ta séance doit être dans la plage, entre ${r.plage.debut} et ${r.plage.fin}.`);
+  }
   return erreurs;
 }
 

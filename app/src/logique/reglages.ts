@@ -106,21 +106,24 @@ export function registreDe(r: Reglages): Registre {
 }
 
 /**
- * Nouvelle plage horaire. L'heure d'envoi explicite est retirée : elle retombe sur le début
- * de la plage (comportement du formulaire du socle, conservé).
+ * Nouvelle plage horaire. Lot N : l'heure de la séance est gardée ; erreursReglages signale
+ * une heure sortie de la plage.
  */
 export function avecPlage(r: Reglages, debut: string, fin: string): Reglages {
-  const suite: Reglages = { ...r, plage: { debut, fin } };
-  delete suite.heureEnvoi;
-  return suite;
+  return { ...r, plage: { debut, fin } };
+}
+
+/** Nouvelle heure de séance (heure d'envoi du moteur). */
+export function avecHeureSeance(r: Reglages, heure: string): Reglages {
+  return { ...r, heureEnvoi: heure };
 }
 
 // ---------------------------------------------------------------------------
 // Réglages
 // ---------------------------------------------------------------------------
 
-/** Les six sections de Réglages, dans l'ordre (section 10.9). */
-export const SECTIONS_REGLAGES = ['Apparence', 'Compagnon', 'Messages', 'Autorisations', 'Plus', 'Parcours'] as const;
+/** Les sections de Réglages, dans l'ordre (section 10.9 ; lot N : « Toi » en tête). */
+export const SECTIONS_REGLAGES = ['Toi', 'Apparence', 'Compagnon', 'Messages', 'Autorisations', 'Plus', 'Parcours'] as const;
 
 export interface OptionTheme {
   nom: NomTheme;
