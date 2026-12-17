@@ -1,0 +1,126 @@
+# Construit l'application iOS sur un runner macOS de GitHub et publie un .ipa NON SIGNÉ
+# dans une release (pré-version) du dépôt.
+# Sans compte développeur Apple payant, ce fichier ne s'installe pas tel quel : un testeur
+# le fait signer par AltStore avec son propre identifiant Apple gratuit (valable 7 jours).
+# Guide pour les testeurs : docs/guide-altstore.md.
+name: IPA iOS (AltStore)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [lot-ios-ipa]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Versions des outils
+        run: |
+          xcodebuild -version
+          pod --version
+          sw_vers
+
+      - name: Dépendances de l'application
+        working-directory: app
+        # npm ci seul échoue sur un conflit de pairs react / react-dom (écart 5 du compte rendu A10).
+        run: npm ci --legacy-peer-deps
+
+      - name: Dossier natif iOS (expo prebuild + CocoaPods)
+        working-directory: app
+        env:
+          CI: 1
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Construction Release sans signature
+        working-directory: app/ios
+        run: |
+          espace="$(ls -d *.xcworkspace | head -1)"
+          schema="${espace%.xcworkspace}"
+          echo "Espace de travail : $espace, schéma : $schema"
+          xcodebuild \
+            -workspace "$espace" \
+            -scheme "$schema" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build > xcodebuild.log 2>&1 || { grep -E "error:|\*\* BUILD" xcodebuild.log | head -60; tail -80 xcodebuild.log; exit 1; }
+          grep -E "\*\* BUILD" xcodebuild.log
+          test -d build/Build/Products/Release-iphoneos/"$schema".app
+
+      - name: Journal de construction (en cas d'échec)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journal-xcodebuild
+          path: app/ios/xcodebuild.log
+          if-no-files-found: ignore
+
+      - name: Emballage du .ipa
+        id: ipa
+        run: |
+          court="${GITHUB_SHA::7}"
+          app="$(ls -d app/ios/build/Build/Products/Release-iphoneos/*.app | head -1)"
+          rm -rf travail sortie && mkdir -p travail/Payload sortie
+          ditto "$app" "travail/Payload/$(basename "$app")"
+          # Aucune signature : AltStore signe l'application avec l'identifiant Apple du testeur.
+          rm -rf "travail/Payload/$(basename "$app")/_CodeSignature"
+          (cd travail && ditto -c -k --sequesterRsrc --keepParent Payload "../sortie/shuhari-${court}.ipa")
+          ls -la sortie
+          echo "court=${court}" >> "$GITHUB_OUTPUT"
+
+      - name: Vérification du .ipa (identifiant, iOS minimal, code JavaScript, architecture)
+        run: |
+          set -e
+          ipa="$(ls sortie/*.ipa)"
+          rm -rf verif && mkdir verif && unzip -q "$ipa" -d verif
+          app="$(ls -d verif/Payload/*.app)"
+          plist="$app/Info.plist"
+          id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")"
+          mini="$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$plist")"
+          exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")"
+          echo "Identifiant : $id ; iOS minimal : $mini ; exécutable : $exe"
+          test "$id" = "app.shuhari"
+          # En Release, le code JavaScript est intégré à l'application (pas de serveur Metro).
+          ls -la "$app/main.jsbundle"
+          lipo -info "$app/$exe"
+          lipo -info "$app/$exe" | grep -q arm64
+          # Polices et images du projet présentes dans le paquet.
+          ls "$app" | head -80
+          du -sh "$app"
+          shasum -a 256 "$ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shuhari-ipa
+          path: sortie/*.ipa
+          retention-days: 30
+
+      - name: Release de test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="ipa-${{ steps.ipa.outputs.court }}"
+          gh release create "$tag" sortie/*.ipa \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Shuhari, fichier iPhone pour AltStore (${{ steps.ipa.outputs.court }})" \
+            --notes "Fichier iOS NON SIGNÉ, à installer avec AltStore et un identifiant Apple gratuit (l'application expire au bout de 7 jours, il faut la renouveler). Mode d'emploi : docs/guide-altstore.md. Construit sans iPhone de test : rien n'a été vérifié sur un vrai téléphone."
