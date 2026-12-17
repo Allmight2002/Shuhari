@@ -110,15 +110,27 @@ export function diagnosticJson(texte: string): string {
   return ` [${texte.length} caractères ; ${message.slice(0, 120)}${extrait} ; début « ${autour(0, 40)} » ; fin « ${autour(objet.length - 40, objet.length)} »]`;
 }
 
+/**
+ * Avertissements renvoyés à l'IA pour correction tant qu'il reste un essai : un plan dont le
+ * nombre de séances ne suit pas le rythme demandé trahit la demande (premier essai réel, 17/12 :
+ * 12 séances en 8 semaines pour 3 par semaine). Au dernier essai, le plan passe avec l'avertissement.
+ */
+export const A_CORRIGER = ["plan.rythme.seances_par_semaine :"] as const;
+
+type Examen =
+  | { ok: true; fichier: unknown; avertissements: string[]; aCorriger: string[] }
+  | { ok: false; erreurs: string[] };
+
 /** Résultat d'une réponse de l'IA : le fichier s'il passe, sinon les erreurs à lui renvoyer. */
-function examiner(texte: string, d: DemandePlan): { ok: true; fichier: unknown; avertissements: string[] } | { ok: false; erreurs: string[] } {
+function examiner(texte: string, d: DemandePlan): Examen {
   const a = assembler(texte, d.depart);
   if (!a.ok) return { ok: false, erreurs: [a.erreur + diagnosticJson(texte)] };
   const v = verifier(a.valeur, { brouillon: true });
   if (v.bloquantes.length > 0 || v.fichier === null) return { ok: false, erreurs: v.bloquantes };
   // Les liens ne sont pas encore ouverts par une personne : c'est dit à l'écran, pas répété ici.
   const avertissements = v.avertissements.filter((x) => !x.includes(".verifie_le :"));
-  return { ok: true, fichier: v.fichier, avertissements };
+  const aCorriger = avertissements.filter((x) => A_CORRIGER.some((debut) => x.startsWith(debut)));
+  return { ok: true, fichier: v.fichier, avertissements, aCorriger };
 }
 
 /** Génère un plan à partir d'une demande déjà vérifiée par `validerDemande`. */
@@ -134,10 +146,12 @@ export async function genererPlan(d: DemandePlan, fournisseur: Fournisseur, opti
     { role: "user", content: prompt.valeur },
   ];
   let derniereErreur: string[] = [];
+  /** Plan valide gardé en réserve quand on demande une correction du rythme : rendu si la correction échoue. */
+  let reserve: { fichier: unknown; avertissements: string[] } | null = null;
   for (let essai = 1; essai <= essais; essai += 1) {
     if (essai > 1 && options.dureeMax !== undefined && horloge() - debut > options.dureeMax / 2) break;
     const sortie = await fournisseur.completer(messages, options.signal);
-    if (!sortie.ok) return echec(RAISONS[sortie.raison], sortie.detail);
+    if (!sortie.ok) return reserve !== null ? { ok: true, ...reserve } : echec(RAISONS[sortie.raison], sortie.detail);
     if (sortie.coupee) {
       derniereErreur = ["la réponse a été coupée avant la fin : le plan est trop long"];
       // On repart du prompt seul : la réponse coupée est trop longue pour être renvoyée.
@@ -149,9 +163,12 @@ export async function genererPlan(d: DemandePlan, fournisseur: Fournisseur, opti
       continue;
     }
     const r = examiner(sortie.texte, d);
-    if (r.ok) return { ok: true, fichier: r.fichier, avertissements: r.avertissements };
-    derniereErreur = r.erreurs;
-    messages.push({ role: "assistant", content: sortie.texte }, { role: "user", content: messageCorrection(r.erreurs) });
+    if (r.ok && (r.aCorriger.length === 0 || essai === essais)) return { ok: true, fichier: r.fichier, avertissements: r.avertissements };
+    const erreurs = r.ok ? r.aCorriger : r.erreurs;
+    if (r.ok) reserve = { fichier: r.fichier, avertissements: r.avertissements };
+    derniereErreur = erreurs;
+    messages.push({ role: "assistant", content: sortie.texte }, { role: "user", content: messageCorrection(erreurs) });
   }
+  if (reserve !== null) return { ok: true, ...reserve };
   return echec("plan_refuse", derniereErreur.slice(0, 3).join(" ; "));
 }

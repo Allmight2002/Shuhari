@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { type DemandePlan, ENTETE_CODE, lireReponse, validerDemande } from "../ia/contrat.js";
 import { BASE_DEEPSEEK, MODELE_DEEPSEEK, corpsRequete, fournisseurDeepSeek, lireCompletion, raisonHttp } from "../ia/deepseek.js";
 import { fournisseurFaux, reponseDepuisExemple } from "../ia/faux.js";
-import { ERREURS_POUR_CORRECTION, RACCOURCIR, SYSTEME, diagnosticJson, entreesDuPrompt, genererPlan, messageCorrection } from "../ia/generation.js";
+import { A_CORRIGER, ERREURS_POUR_CORRECTION, RACCOURCIR, SYSTEME, diagnosticJson, entreesDuPrompt, genererPlan, messageCorrection } from "../ia/generation.js";
 import { type ConfigServeur, DUREE_MAX_DEFAUT, configDepuis, traiterRequete } from "../ia/http.js";
 import { MODELE_PROMPT } from "../ia/modele-prompt.js";
 import { moduleModelePrompt } from "../outils/ia/construire.js";
@@ -318,5 +318,36 @@ describe("IA6 · diagnostic d'une réponse illisible", () => {
     const r = await genererPlan(DEMANDE, fournisseurFaux([{ ok: true, texte: '{"plan": {,}', coupee: false }, { ok: true, texte: '{"plan": {,}', coupee: false }]));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.message).toMatch(/caractères/);
+  });
+});
+
+describe("IA7 · un plan qui ne suit pas le rythme demandé", () => {
+  /** Même plan, mais qui annonce 7 séances par semaine : le nombre de séances prévues ne suit plus. */
+  const horsRythme = () => {
+    const o = JSON.parse(bonne().texte) as { plan: { rythme: { seances_par_semaine: number } } };
+    o.plan.rythme.seances_par_semaine = 7;
+    return texte(JSON.stringify(o));
+  };
+  it("le plan de départ est bien hors rythme", async () => {
+    const r = await genererPlan(DEMANDE, fournisseurFaux([horsRythme()]), { essais: 1 });
+    expect(r.ok && r.avertissements.some((x) => x.startsWith(A_CORRIGER[0]))).toBe(true);
+  });
+  it("est renvoyé à l'IA pour correction, et la version corrigée est rendue", async () => {
+    const f = fournisseurFaux([horsRythme(), bonne()]);
+    const r = await genererPlan(DEMANDE, f);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.avertissements.some((x) => x.startsWith(A_CORRIGER[0]))).toBe(false);
+    expect(f.recus).toHaveLength(2);
+    expect(f.recus[1]!.at(-1)!.content).toMatch(/plan\.rythme\.seances_par_semaine/);
+  });
+  it("passe avec son avertissement si la correction ne suit toujours pas", async () => {
+    const r = await genererPlan(DEMANDE, fournisseurFaux([horsRythme(), horsRythme()]));
+    expect(r.ok && r.avertissements.some((x) => x.startsWith(A_CORRIGER[0]))).toBe(true);
+  });
+  it("garde le premier plan si la correction échoue", async () => {
+    const illisible = await genererPlan(DEMANDE, fournisseurFaux([horsRythme(), texte("pas de JSON")]));
+    expect(illisible.ok).toBe(true);
+    const panne = await genererPlan(DEMANDE, fournisseurFaux([horsRythme(), { ok: false, raison: "indisponible", detail: "panne" }]));
+    expect(panne.ok).toBe(true);
   });
 });
