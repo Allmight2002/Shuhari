@@ -8,6 +8,7 @@ import { jourEnClair, maintenant } from '../horloge';
 import {
   competencesValidees,
   confirmationArret,
+  ligneBut,
   ligneEnCours,
   lignePasse,
   peutCommencer,
@@ -63,6 +64,15 @@ export default function MesParcoursEcran() {
               <View key={entree.id} style={st.carte}>
                 <Texte variante="titreCarte">{entree.objectif}</Texte>
                 <Texte variante="secondaire">{ligneEnCours(parcours, aujourdhui)}</Texte>
+                {(() => {
+                  const but = ligneBut(parcours.reglages.motivation, entree, jourEnClair);
+                  return (
+                    <>
+                      {but && <Texte variante="secondaire">{but}</Texte>}
+                      <LienAction titre={but ? T.but : T.ajouterBut} onPress={() => router.push(`/motif?id=${entree.id}`)} navigation />
+                    </>
+                  );
+                })()}
                 {affiche ? (
                   <Texte variante="secondaire">Montré sur la carte</Texte>
                 ) : (

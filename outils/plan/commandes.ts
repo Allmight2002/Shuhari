@@ -10,6 +10,7 @@ import {
   indexerEtapes,
   totalSeances,
   validerCatalogue,
+  nettoyerAdaptation,
   nettoyerFaits,
   nettoyerMotsAPlacer,
   validerPlanAvecCatalogue,
@@ -86,6 +87,8 @@ export interface EntreesPrompt {
   niveau?: string;
   contraintes?: string;
   motivation?: string;
+  /** Lot M : niveau visé à l'arrivée. */
+  niveau_vise?: string;
 }
 
 /** Remplace les entrées du modèle `outils/plan/prompt.md` et enlève son commentaire de tête. */
@@ -113,6 +116,7 @@ export function construirePrompt(modele: string, e: EntreesPrompt): Sortie<strin
     niveau: e.niveau?.trim() || "non précisé",
     contraintes: e.contraintes?.trim() || "aucune",
     motivation: e.motivation?.trim() || "non précisée",
+    niveau_vise: e.niveau_vise?.trim() || "non précisé",
   };
   const sansCommentaire = modele.replace(/^\s*<!--[\s\S]*?-->\s*/, "");
   const inconnues = new Set<string>();
@@ -264,8 +268,10 @@ export function verifier(donnees: unknown, options: OptionsVerification = {}): V
   // Lot N : les mots à placer et les faits mal formés sont retirés du fichier, avec un avertissement.
   const mots = nettoyerMotsAPlacer(plan.valeur);
   const faits = nettoyerFaits(mots.plan);
-  avertissements.push(...mots.avertissements, ...faits.avertissements);
-  const fichier = { ...(donnees as unknown as FichierPlan), plan: faits.plan };
+  // Lot M : la phrase d'adaptation au but, retirée si elle est mal formée.
+  const adaptation = nettoyerAdaptation(faits.plan);
+  avertissements.push(...mots.avertissements, ...faits.avertissements, ...adaptation.avertissements);
+  const fichier = { ...(donnees as unknown as FichierPlan), plan: adaptation.plan };
   bloquantes.push(...reglesDeDates(fichier));
   avertissements.push(...reglesDeContenu(fichier));
   return { bloquantes, avertissements, nonVerifiees, fichier };

@@ -1,4 +1,4 @@
-import { type DateJour, ajouterJours } from '../../../src/index.js';
+import { type DateJour, ajouterJours, ecartJours, estDateValide } from '../../../src/index.js';
 import {
   type CodeErreur,
   type DemandePlan,
@@ -31,6 +31,12 @@ export interface Diagnostic {
   duree: number;
   niveau: string;
   contraintes: string;
+  /** Lot M : pourquoi la personne apprend, en une phrase qui suit « pour » ; facultatif. */
+  pourquoi: string;
+  /** Lot M : niveau visé à l'arrivée ; facultatif. */
+  niveauVise: string;
+  /** Lot M : date précise (examen), telle que tapée « JJ/MM/AAAA » ; facultative. Remplace la durée. */
+  dateVisee: string;
 }
 
 export interface ChoixDiagnostic<T> {
@@ -42,6 +48,27 @@ export const QUESTIONS_DIAGNOSTIC = {
   objectif: {
     titre: 'Que veux-tu apprendre ?',
     aide: 'En une phrase, avec tes mots. Par exemple : « Mener un entretien de découverte client ».',
+  },
+  pourquoi: {
+    titre: 'Pourquoi ? (facultatif)',
+    aide: 'Pour… Par exemple : « réussir le DELF B2 en juin ».',
+    detail: 'Ton but décide de ce que ton plan garde et de ce qu’il saute.',
+    exemples: [
+      { valeur: 'réussir un examen', libelle: 'Un examen' },
+      { valeur: 'mon travail', libelle: 'Le travail' },
+      { valeur: 'un voyage', libelle: 'Un voyage' },
+      { valeur: 'le plaisir', libelle: 'Pour le plaisir' },
+    ] as ChoixDiagnostic<string>[],
+    preciser: 'Ajouter une date précise ou un niveau visé',
+  },
+  dateVisee: {
+    titre: 'Une date précise ? (facultatif)',
+    aide: 'JJ/MM/AAAA, par exemple la date de ton examen',
+    detail: 'Elle remplace « En combien de temps » et ne pourra pas reculer.',
+  },
+  niveauVise: {
+    titre: 'Quel niveau vises-tu ? (facultatif)',
+    aide: 'Par exemple : « B2 », « tenir une conversation de 10 minutes »',
   },
   semaines: {
     titre: 'En combien de temps ?',
@@ -83,7 +110,49 @@ export const DIAGNOSTIC_PAR_DEFAUT: Diagnostic = {
   duree: 30,
   niveau: 'débutant complet',
   contraintes: '',
+  pourquoi: '',
+  niveauVise: '',
+  dateVisee: '',
 };
+
+/**
+ * Lot M : toucher un exemple de « Pourquoi ? ». Un champ vide, ou qui ne contient qu'un autre
+ * exemple, prend l'exemple ; un texte déjà écrit le garde, précédé de l'exemple
+ * (« réussir un examen : le TCF de juin »). Toucher l'exemple déjà choisi le retire.
+ */
+export function avecExemple(actuel: string, exemple: string): string {
+  const t = actuel.trim();
+  const exemples = QUESTIONS_DIAGNOSTIC.pourquoi.exemples.map((e) => e.valeur);
+  const debut = exemples.find((e) => t === e || t.startsWith(`${e} : `));
+  const reste = debut ? t.slice(debut.length).replace(/^ : /, '') : t;
+  if (debut === exemple) return reste;
+  return reste === '' ? exemple : `${exemple} : ${reste}`;
+}
+
+/** L'exemple choisi dans « Pourquoi ? », s'il y en a un. */
+export function exempleChoisi(pourquoi: string): string | null {
+  const t = pourquoi.trim();
+  return QUESTIONS_DIAGNOSTIC.pourquoi.exemples.map((e) => e.valeur).find((e) => t === e || t.startsWith(`${e} : `)) ?? null;
+}
+
+/** Lit une date tapée « JJ/MM/AAAA » (ou « JJ-MM-AAAA », « JJ.MM.AAAA », « AAAA-MM-JJ ») ; null si elle n'existe pas. */
+export function lireDateSaisie(texte: string): DateJour | null {
+  const t = texte.trim();
+  let j: string, m: string, a: string;
+  const fr = /^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/.exec(t);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (fr) [, j, m, a] = fr as unknown as [string, string, string, string];
+  else if (iso) [, a, m, j] = iso as unknown as [string, string, string, string];
+  else return null;
+  const d = `${a}-${m.padStart(2, '0')}-${j.padStart(2, '0')}`;
+  return estDateValide(d) ? (d as DateJour) : null;
+}
+
+/** Une date AAAA-MM-JJ montrée comme on la tape : « 12/06/2027 ». */
+export function dateEnSaisie(d: DateJour): string {
+  const [a, m, j] = d.split('-');
+  return `${j}/${m}/${a}`;
+}
 
 /** Ce qui part chez le fournisseur d'IA, dit avant d'envoyer (spec-plan-importe.md, section 10). */
 export const PHRASE_CONSENTEMENT =
@@ -92,10 +161,11 @@ export const PHRASE_CONSENTEMENT =
 /** Le plan est écrit pour commencer demain ; l'application le ramène au jour où il est choisi. */
 export function demandeDepuisDiagnostic(d: Diagnostic, aujourdhui: DateJour, remarque?: string, historique?: ParcoursPasse[]): DemandePlan {
   const depart = ajouterJours(aujourdhui, 1);
+  const datePrecise = d.dateVisee.trim() === '' ? null : lireDateSaisie(d.dateVisee);
   const demande: DemandePlan = {
     objectif: d.objectif.trim(),
-    date_cible: ajouterJours(depart, d.semaines * 7),
-    echeance: d.dateImposee ? 'fixe' : 'souple',
+    date_cible: datePrecise ?? ajouterJours(depart, d.semaines * 7),
+    echeance: datePrecise || d.dateImposee ? 'fixe' : 'souple',
     seances_par_semaine: d.seances,
     duree_seance: d.duree,
     depart,
@@ -103,17 +173,67 @@ export function demandeDepuisDiagnostic(d: Diagnostic, aujourdhui: DateJour, rem
   if (d.niveau.trim() !== '') demande.niveau = d.niveau.trim();
   if (d.contraintes.trim() !== '') demande.contraintes = d.contraintes.trim();
   if (remarque !== undefined && remarque.trim() !== '') demande.remarque = remarque.trim();
+  if (d.pourquoi.trim() !== '') demande.motivation = d.pourquoi.trim();
+  if (d.niveauVise.trim() !== '') demande.niveau_vise = d.niveauVise.trim();
   if (historique && historique.length > 0) demande.historique = historique;
   return demande;
 }
 
 /** Le premier problème du diagnostic, en clair ; null s'il peut partir. */
-export function erreurDiagnostic(d: Diagnostic): string | null {
+export function erreurDiagnostic(d: Diagnostic, aujourdhui?: DateJour): string | null {
   const n = [...d.objectif.trim()].length;
   if (n < LIMITES_DEMANDE.objectif.min) return 'Écris ton objectif en une phrase.';
   if (n > LIMITES_DEMANDE.objectif.max) return `Ton objectif doit tenir en ${LIMITES_DEMANDE.objectif.max} caractères.`;
   if ([...d.contraintes.trim()].length > LIMITES_DEMANDE.texte) return `Ta précision doit tenir en ${LIMITES_DEMANDE.texte} caractères.`;
+  return erreurMotif({ pourquoi: d.pourquoi, niveauVise: d.niveauVise, dateVisee: d.dateVisee }, aujourdhui);
+}
+
+/** Lot M : le but d'un parcours, tel qu'on le tape (création du plan, ou « Mon but » dans Mes parcours). */
+export interface SaisieMotif {
+  pourquoi: string;
+  niveauVise: string;
+  dateVisee: string;
+}
+
+/**
+ * Le premier problème du but tapé ; null s'il va. Avec `aujourdhui`, la date précise doit
+ * tomber entre 2 et 26 semaines après demain (le départ d'un plan écrit par l'IA).
+ */
+export function erreurMotif(m: SaisieMotif, aujourdhui?: DateJour): string | null {
+  if ([...m.pourquoi.trim()].length > LIMITES_DEMANDE.texte) return `Ton « pourquoi » doit tenir en ${LIMITES_DEMANDE.texte} caractères.`;
+  if ([...m.niveauVise.trim()].length > LIMITES_DEMANDE.texte) return `Ton niveau visé doit tenir en ${LIMITES_DEMANDE.texte} caractères.`;
+  if (m.dateVisee.trim() === '') return null;
+  const d = lireDateSaisie(m.dateVisee);
+  if (d === null) return 'Écris la date sous la forme JJ/MM/AAAA, par exemple 12/06/2027.';
+  if (aujourdhui !== undefined) {
+    const jours = ecartJours(ajouterJours(aujourdhui, 1), d);
+    if (jours < LIMITES_DEMANDE.semaines.min * 7) return `Ta date doit tomber au moins ${LIMITES_DEMANDE.semaines.min} semaines après demain.`;
+    if (jours > LIMITES_DEMANDE.semaines.max * 7) return `Ta date doit tomber dans les ${LIMITES_DEMANDE.semaines.max} semaines.`;
+  }
   return null;
+}
+
+/**
+ * Lot M : ce qui est gardé avec le parcours, en plus du plan : le niveau de départ (lot R4),
+ * le niveau visé et la date précise. Le « pourquoi » va dans les réglages du parcours
+ * (`reglages.motivation`), là où le compagnon le lit déjà.
+ */
+export interface ContexteParcours {
+  niveau?: string;
+  motivation?: string;
+  niveauVise?: string;
+  echeance?: DateJour;
+}
+
+/** Le contexte d'un diagnostic, champs vides retirés. */
+export function contexteDuDiagnostic(d: Diagnostic): ContexteParcours {
+  const c: ContexteParcours = {};
+  if (d.niveau.trim()) c.niveau = d.niveau.trim();
+  if (d.pourquoi.trim()) c.motivation = d.pourquoi.trim();
+  if (d.niveauVise.trim()) c.niveauVise = d.niveauVise.trim();
+  const date = d.dateVisee.trim() ? lireDateSaisie(d.dateVisee) : null;
+  if (date) c.echeance = date;
+  return c;
 }
 
 // ---------------------------------------------------------------------------
@@ -203,6 +323,7 @@ export const TEXTES_RELECTURE = {
   remarque: 'Qu’est-ce qui ne te va pas ?',
   aideRemarque: 'Par exemple : « moins de lecture, plus de pratique ».',
   envoyerRemarque: 'Écrire une autre version',
+  adaptation: 'Selon ton but',
   attente: 'J’écris ton plan. Cela prend en général une à deux minutes ; garde l’application ouverte.',
 } as const;
 
@@ -231,3 +352,43 @@ const TYPES_EPREUVE: Record<string, string> = {
   mesure: 'mesure',
   production: 'production',
 };
+
+// ---------------------------------------------------------------------------
+// Recalcul d'un parcours en cours (lot M)
+// ---------------------------------------------------------------------------
+
+/** La valeur de choix la plus proche de `x`. */
+function plusProche(choix: readonly ChoixDiagnostic<number>[], x: number): number {
+  return choix.reduce((a, c) => (Math.abs(c.valeur - x) < Math.abs(a - x) ? c.valeur : a), choix[0]!.valeur);
+}
+
+/**
+ * Lot M : le diagnostic prérempli pour recalculer le plan d'un parcours en cours avec son but :
+ * même objectif, rythme, durée moyenne d'une séance, niveau de départ, et le but noté.
+ * La durée restante est arrondie au choix le plus proche ; une date précise est reprise
+ * si elle tombe encore dans les limites.
+ */
+export function diagnosticPourRecalcul(
+  p: { objectif: string; seancesParSemaine: number; dureesSeances: readonly number[]; dateCible: DateJour; echeanceFixe: boolean },
+  c: ContexteParcours,
+  aujourdhui: DateJour,
+): Diagnostic {
+  const Q = QUESTIONS_DIAGNOSTIC;
+  const restantes = Math.max(1, ecartJours(aujourdhui, p.dateCible) / 7);
+  const moyenne = p.dureesSeances.length > 0 ? p.dureesSeances.reduce((a, b) => a + b, 0) / p.dureesSeances.length : DIAGNOSTIC_PAR_DEFAUT.duree;
+  const niveau = Q.niveau.choix.some((x) => x.valeur === c.niveau) ? c.niveau! : DIAGNOSTIC_PAR_DEFAUT.niveau;
+  const d: Diagnostic = {
+    ...DIAGNOSTIC_PAR_DEFAUT,
+    objectif: [...p.objectif.trim()].slice(0, LIMITES_DEMANDE.objectif.max).join(''),
+    semaines: plusProche(Q.semaines.choix, restantes),
+    dateImposee: p.echeanceFixe,
+    seances: Math.min(5, Math.max(2, p.seancesParSemaine)),
+    duree: plusProche(Q.duree.choix, moyenne),
+    niveau,
+    pourquoi: c.motivation ?? '',
+    niveauVise: c.niveauVise ?? '',
+    dateVisee: c.echeance ? dateEnSaisie(c.echeance) : '',
+  };
+  // Une date passée ou trop proche n'est pas reprise : la durée choisie la remplace.
+  return erreurMotif(d, aujourdhui) === null ? d : { ...d, dateVisee: '' };
+}

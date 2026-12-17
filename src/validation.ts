@@ -411,3 +411,30 @@ export function nettoyerFaits(plan: Plan): { plan: Plan; avertissements: string[
   }));
   return { plan: { ...plan, competences }, avertissements };
 }
+
+// ---------------------------------------------------------------------------
+// Adaptation au but (lot M, docs/spec-motif.md)
+// ---------------------------------------------------------------------------
+
+/** Longueur maximale de la phrase « adaptation », en caractères (200 demandés à l'IA, un peu de marge). */
+export const ADAPTATION_MAX = 240;
+
+/** La phrase d'adaptation du plan, nettoyée ; null si absente ou mal formée. Jamais refusée. */
+export function adaptationDe(plan: Plan): string | null {
+  const brut: unknown = (plan as { adaptation?: unknown }).adaptation;
+  if (!estTexte(brut)) return null;
+  const t = brut.trim().replace(/\s+/g, " ");
+  return [...t].length <= ADAPTATION_MAX ? t : null;
+}
+
+/** Plan dont la phrase d'adaptation mal formée est retirée, avec un avertissement. */
+export function nettoyerAdaptation(plan: Plan): { plan: Plan; avertissements: string[] } {
+  const brut: unknown = (plan as { adaptation?: unknown }).adaptation;
+  if (brut === undefined) return { plan, avertissements: [] };
+  const { adaptation: _ignore, ...reste } = plan as Plan & { adaptation?: unknown };
+  const bonne = adaptationDe(plan);
+  if (bonne === null) {
+    return { plan: reste, avertissements: [`plan.adaptation : une phrase de ${ADAPTATION_MAX} caractères au plus attendue ; champ retiré`] };
+  }
+  return { plan: { ...reste, adaptation: bonne }, avertissements: [] };
+}

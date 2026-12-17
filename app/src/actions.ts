@@ -14,14 +14,17 @@ import {
 } from './parcours';
 import { type ResumeParcours, noterResume, resumerParcours } from './logique/historique';
 import type { Lecture } from '../../ia/lectures.js';
+import type { ContexteParcours } from './logique/plan-genere';
 import {
   type EntreeParcours,
   type IndexParcours,
+  type InfosEntree,
   TEXTES_MES_PARCOURS,
   afficher,
   arreter,
   entree,
   estTermine,
+  noterBut,
   peutCommencer,
   retirer as retirerDeIndex,
   terminer,
@@ -113,9 +116,9 @@ async function noterFin(p: Parcours): Promise<void> {
   await ecrireHistorique(noterResume(await lireHistoriqueStocke(), resumerParcours(p, entree(suite, p.id)!, aujourdhui)));
 }
 
-export async function enregistrer(p: Parcours, niveau?: string): Promise<Parcours> {
+export async function enregistrer(p: Parcours, infos?: InfosEntree): Promise<Parcours> {
   return enSerie(async () => {
-    const q = await ecrire(actualiser(p, maintenant()), niveau);
+    const q = await ecrire(actualiser(p, maintenant()), infos);
     await programmer(q);
     return q;
   });
@@ -177,26 +180,88 @@ export async function lireUnParcours(id: string): Promise<Parcours | null> {
 }
 
 /**
- * Commence un parcours à côté de celui en cours (deux au plus) et l'affiche sur la carte.
- * Réglages et compagnon : ceux du parcours affiché, s'il y en a un.
+ * Lot M : les réglages d'un nouveau parcours portent son propre « pourquoi » (celui du
+ * diagnostic), jamais celui d'un autre parcours.
  */
-export async function commencerParcours(source: SourcePlan, niveau?: string): Promise<Modification> {
+export function avecMotivation(r: Parcours['reglages'], motivation: string | undefined): Parcours['reglages'] {
+  const { motivation: _ancienne, ...reste } = r;
+  return motivation?.trim() ? { ...reste, motivation: motivation.trim() } : reste;
+}
+
+const infosDe = (c: ContexteParcours | undefined): InfosEntree => ({
+  ...(c?.niveau ? { niveau: c.niveau } : {}),
+  ...(c?.niveauVise ? { niveauVise: c.niveauVise } : {}),
+  ...(c?.echeance ? { echeance: c.echeance } : {}),
+});
+
+/**
+ * Commence un parcours à côté de celui en cours (deux au plus) et l'affiche sur la carte.
+ * Réglages et compagnon : ceux du parcours affiché, s'il y en a un, sauf le « pourquoi », qui
+ * est celui du contexte (lot M).
+ */
+export async function commencerParcours(source: SourcePlan, contexte?: ContexteParcours): Promise<Modification> {
   return enSerie(async () => {
     const index = await lireIndexStocke();
     if (!peutCommencer(index)) return { parcours: null, erreur: TEXTES_MES_PARCOURS.complet };
     const l = await lire();
     const base = l.etat === 'ok' ? l.parcours : null;
     const quand = maintenant();
-    const r = nouveauParcours(base?.reglages ?? REGLAGES_PAR_DEFAUT, jourDe(quand), source);
+    const r = nouveauParcours(avecMotivation(base?.reglages ?? REGLAGES_PAR_DEFAUT, contexte?.motivation), jourDe(quand), source);
     if (!r.ok) return { parcours: null, erreur: r.erreur };
     const nouveau = actualiser(
       { ...r.valeur, ...(base?.compagnon ? { compagnon: base.compagnon } : {}), ...(base?.profil ? { profil: base.profil } : {}) },
       quand,
     );
-    const p = await ajouterParcours(nouveau, niveau);
+    const p = await ajouterParcours(nouveau, infosDe(contexte));
     if (!p) return { parcours: null, erreur: TEXTES_MES_PARCOURS.complet };
     await programmer(p);
     return { parcours: p };
+  });
+}
+
+/**
+ * Lot M : recalcule un parcours en cours avec un nouveau plan. L'ancien parcours passe à
+ * « arrêté » (ce qu'il a validé reste dans le profil et a été proposé à l'IA) ; le nouveau
+ * commence aujourd'hui avec ses réglages, son compagnon et son profil, et prend sa place sur
+ * la carte. Rien ne change si le nouveau plan ne peut pas commencer.
+ */
+export async function remplacerParcours(id: string, source: SourcePlan, contexte?: ContexteParcours): Promise<Modification> {
+  return enSerie(async () => {
+    const index = await lireIndexStocke();
+    const e = entree(index, id);
+    const l = await lire(id);
+    if (!e || e.etat !== 'en_cours' || l.etat !== 'ok') return { parcours: null, erreur: 'Ce parcours n’est plus en cours.' };
+    const ancien = l.parcours;
+    const quand = maintenant();
+    const aujourdhui = jourDe(quand);
+    const r = nouveauParcours(avecMotivation(ancien.reglages, contexte?.motivation), aujourdhui, source);
+    if (!r.ok) return { parcours: ancien, erreur: r.erreur };
+    const nouveau = actualiser(
+      { ...r.valeur, ...(ancien.compagnon ? { compagnon: ancien.compagnon } : {}), ...(ancien.profil ? { profil: ancien.profil } : {}) },
+      quand,
+    );
+    const suite = arreter(index, id, aujourdhui);
+    await ecrireIndexStocke(suite);
+    await ecrireHistorique(noterResume(await lireHistoriqueStocke(), resumerParcours(ancien, entree(suite, id)!, aujourdhui)));
+    const p = await ajouterParcours(nouveau, infosDe({ ...(e.niveau ? { niveau: e.niveau } : {}), ...contexte }));
+    if (!p) return { parcours: null, erreur: TEXTES_MES_PARCOURS.complet };
+    await programmer(p);
+    return { parcours: p };
+  });
+}
+
+/**
+ * Lot M, « Mon but » dans Mes parcours : change le pourquoi (réglages du parcours), le niveau
+ * visé et la date précise d'un parcours en cours, sans toucher à son plan.
+ */
+export async function changerBut(id: string, but: { motivation?: string } & Pick<InfosEntree, 'niveauVise' | 'echeance'>): Promise<Parcours | null> {
+  return enSerie(async () => {
+    const l = await lire(id);
+    if (l.etat !== 'ok') return null;
+    const p = await ecrire({ ...l.parcours, id, reglages: avecMotivation(l.parcours.reglages, but.motivation) });
+    await ecrireIndexStocke(noterBut(await lireIndexStocke(), id, but));
+    await reprogrammer();
+    return p;
   });
 }
 

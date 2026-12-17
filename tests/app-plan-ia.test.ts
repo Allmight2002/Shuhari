@@ -44,8 +44,8 @@ function fichierPour(depart: string) {
 }
 
 describe("AI1 · diagnostic (F2)", () => {
-  it("cinq questions et une précision facultative", () => {
-    expect(Object.keys(QUESTIONS_DIAGNOSTIC)).toEqual(["objectif", "semaines", "seances", "duree", "niveau", "contraintes"]);
+  it("cinq questions, le but (lot M) et une précision facultative", () => {
+    expect(Object.keys(QUESTIONS_DIAGNOSTIC)).toEqual(["objectif", "pourquoi", "dateVisee", "niveauVise", "semaines", "seances", "duree", "niveau", "contraintes"]);
   });
 
   it("la demande part de demain et vise la date dans le nombre de semaines choisi", () => {
