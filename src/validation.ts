@@ -366,3 +366,48 @@ export function nettoyerMotsAPlacer(plan: Plan): { plan: Plan; avertissements: s
   }));
   return { plan: { ...plan, competences }, avertissements };
 }
+
+// ---------------------------------------------------------------------------
+// Faits « Le saviez-vous ? » (lot N, docs/spec-notifications.md, section 6.4)
+// ---------------------------------------------------------------------------
+
+/** Faits par étape, au plus. */
+export const FAITS_MAX = 4;
+/** Longueur maximale d'un fait, en caractères. */
+export const FAIT_MAX = 200;
+
+const faitValide = (x: unknown): x is string => estTexte(x) && [...x.trim()].length <= FAIT_MAX;
+
+/** Les faits bien formés d'une étape, au plus 4, nettoyés de leurs espaces ; jamais refusés. */
+export function faitsDeLEtape(etape: Etape): string[] {
+  const brut: unknown = (etape as { faits?: unknown }).faits;
+  if (!Array.isArray(brut)) return [];
+  return brut.filter(faitValide).slice(0, FAITS_MAX).map((f) => f.trim());
+}
+
+/** Plan dont les faits mal formés sont retirés, avec un avertissement par retrait. */
+export function nettoyerFaits(plan: Plan): { plan: Plan; avertissements: string[] } {
+  const avertissements: string[] = [];
+  const competences = plan.competences.map((c, ic) => ({
+    ...c,
+    etapes: c.etapes.map((e, ie) => {
+      const brut: unknown = (e as { faits?: unknown }).faits;
+      if (brut === undefined) return e;
+      const chemin = `plan.competences[${ic}].etapes[${ie}].faits`;
+      const { faits: _ignore, ...reste } = e as Etape & { faits?: unknown };
+      if (!Array.isArray(brut)) {
+        avertissements.push(`${chemin} : liste attendue ; champ retiré`);
+        return reste;
+      }
+      brut.forEach((f, i) => {
+        if (!faitValide(f)) avertissements.push(`${chemin}[${i}] : texte de ${FAIT_MAX} caractères au plus attendu ; élément retiré`);
+      });
+      if (brut.filter(faitValide).length > FAITS_MAX) {
+        avertissements.push(`${chemin} : ${FAITS_MAX} faits au plus ; les suivants sont retirés`);
+      }
+      const bons = faitsDeLEtape(e);
+      return bons.length > 0 ? { ...reste, faits: bons } : reste;
+    }),
+  }));
+  return { plan: { ...plan, competences }, avertissements };
+}
