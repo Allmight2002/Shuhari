@@ -5,6 +5,7 @@ import { Evaluation } from './cartes/Evaluation';
 import { Revision } from './cartes/Revision';
 import { Seance } from './cartes/Seance';
 import { Retard } from './cartes/Retard';
+import { Bilan } from './cartes/Bilan';
 import type { Parcours, VueDuJour } from './parcours';
 
 /**
@@ -37,4 +38,5 @@ export const CARTES: readonly Carte[] = [
   { id: 'revision', Composant: Revision },
   { id: 'retard', Composant: Retard },
   { id: 'evaluation', Composant: Evaluation },
+  { id: 'bilan', Composant: Bilan },
 ];
