@@ -82,7 +82,9 @@ jobs:
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           apk="$(ls sortie/*.apk)"
           "$bt/apksigner" verify --verbose --min-sdk-version 24 "$apk" | tee verif.txt
-          grep -q "Verified using v1 scheme (JAR signing): true" verif.txt
+          # apksigner ne contrôle le schéma v1 que pour Android 6 et avant.
+          "$bt/apksigner" verify --min-sdk-version 21 --max-sdk-version 23 "$apk"
+          unzip -l "$apk" | grep -E "META-INF/.*[.](RSA|SF)$"
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" verif.txt
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" verif.txt
           if "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$apk" | grep -q testOnly; then echo "testOnly présent"; exit 1; fi
