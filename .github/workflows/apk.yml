@@ -1,0 +1,83 @@
+# Lot A10 : construit l'APK de release d'Expo sur un runner GitHub, qui a le SDK Android,
+# et le publie dans une release (pré-version) du dépôt.
+# L'APK est signé avec la clé de débogage du gabarit Expo : il s'installe pour les tests,
+# il n'est pas destiné au Play Store.
+name: APK Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [lot-2-a10-integration]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Les tests app-* de la racine lisent app/tsconfig.json, qui étend expo :
+      # les dépendances de app/ s'installent avant les contrôles de la racine.
+      - name: Dépendances de l'application
+        working-directory: app
+        # npm ci seul échoue sur un conflit de pairs react / react-dom (écart 5 du compte rendu A10).
+        run: npm ci --legacy-peer-deps
+
+      - name: Contrôles du moteur et de la logique (racine)
+        run: |
+          npm ci
+          npm run verifier
+
+      - name: Types de l'application
+        working-directory: app
+        run: npx tsc --noEmit
+
+      - name: Dossier natif Android
+        working-directory: app
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: APK de release
+        working-directory: app/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Nom de l'APK
+        id: apk
+        run: |
+          court="${GITHUB_SHA::7}"
+          mkdir -p sortie
+          cp app/android/app/build/outputs/apk/release/app-release.apk "sortie/shuhari-${court}.apk"
+          ls -la sortie
+          echo "court=${court}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shuhari-apk
+          path: sortie/*.apk
+          retention-days: 30
+
+      - name: Release de test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="apk-${{ steps.apk.outputs.court }}"
+          gh release create "$tag" sortie/*.apk \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Shuhari, APK de test (${{ steps.apk.outputs.court }})" \
+            --notes "APK de test construit par le lot A10, signé avec la clé de débogage. Liste de contrôle : docs/compte-rendu-a10.md."
