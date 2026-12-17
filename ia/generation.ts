@@ -87,10 +87,33 @@ const RAISONS: Record<Exclude<SortieFournisseur, { ok: true }>["raison"], CodeEr
   reponse: "service_indisponible",
 };
 
+/**
+ * Pour trouver la faute d'une réponse illisible sans la relire : sa longueur, l'erreur de
+ * `JSON.parse` sur le texte du premier « { » au dernier « } », et quelques caractères autour.
+ * Vide si ce texte se lit (la faute est alors ailleurs que dans la syntaxe).
+ */
+export function diagnosticJson(texte: string): string {
+  const debut = texte.indexOf("{");
+  const fin = texte.lastIndexOf("}");
+  const objet = debut !== -1 && fin > debut ? texte.slice(debut, fin + 1) : texte;
+  let message: string;
+  try {
+    JSON.parse(objet);
+    return "";
+  } catch (e) {
+    message = e instanceof Error ? e.message : String(e);
+  }
+  const m = /position (\d+)/.exec(message);
+  const lieu = m ? Number(m[1]) : -1;
+  const autour = (a: number, b: number) => objet.slice(Math.max(0, a), b).replace(/\s+/g, " ");
+  const extrait = lieu >= 0 ? ` ; près de « ${autour(lieu - 40, lieu + 40)} »` : "";
+  return ` [${texte.length} caractères ; ${message.slice(0, 120)}${extrait} ; début « ${autour(0, 40)} » ; fin « ${autour(objet.length - 40, objet.length)} »]`;
+}
+
 /** Résultat d'une réponse de l'IA : le fichier s'il passe, sinon les erreurs à lui renvoyer. */
 function examiner(texte: string, d: DemandePlan): { ok: true; fichier: unknown; avertissements: string[] } | { ok: false; erreurs: string[] } {
   const a = assembler(texte, d.depart);
-  if (!a.ok) return { ok: false, erreurs: [a.erreur] };
+  if (!a.ok) return { ok: false, erreurs: [a.erreur + diagnosticJson(texte)] };
   const v = verifier(a.valeur, { brouillon: true });
   if (v.bloquantes.length > 0 || v.fichier === null) return { ok: false, erreurs: v.bloquantes };
   // Les liens ne sont pas encore ouverts par une personne : c'est dit à l'écran, pas répété ici.
