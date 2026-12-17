@@ -1,23 +1,54 @@
-import { Stack, useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import { fileDeRevision, jourDe } from '../../../src/index.js';
+import { Platform, StyleSheet, View } from 'react-native';
+import { type QuestionQuiz, jourDe } from '../../../src/index.js';
 import { modifier, ouvrir } from '../actions';
-import { Bouton } from '../composants/Bouton';
-import { Quiz } from '../composants/Quiz';
-import { jourEnClair, maintenant } from '../horloge';
+import { EtatVide } from '../composants/EtatVide';
+import {
+  BoutonPrincipal,
+  CarteChoix,
+  CarteContexte,
+  CarteOption,
+  Chargement,
+  Entete,
+  Etapes,
+  Page,
+  Texte,
+} from '../composants/ui';
+import { maintenant } from '../horloge';
 import { dues, etapeDeNotion, phraseResultat, questionDeRevision, repondreQuestion, reviser } from '../logique/revision';
+import {
+  avancementRevision,
+  boutonApresReponse,
+  consigneSansQuestion,
+  phraseSouvenir,
+  prochainesRevisions,
+} from '../logique/revisionEcran';
 import type { Parcours, Transformation } from '../parcours';
-import { COULEURS, s } from '../theme';
+import { ESPACE, type Theme, useStyles } from '../theme';
+
+/** Police à chasse fixe du système, pour une question qui contient du code (comme Quiz). */
+const CHASSE_FIXE = Platform.select({ ios: 'Menlo', default: 'monospace' });
+
+/** Notion qui vient d'être notée : l'écran la garde affichée, avec son résultat, jusqu'à « Notion suivante ». */
+type Notee =
+  | { notion: string; question: QuestionQuiz; choix: number; phrase: string }
+  | { notion: string; question: null; phrase: string };
 
 /**
- * Écran de révision : les notions dues, une à une, de la plus en retard à la
- * moins en retard. Une question des quiz du plan sur la notion ; sans question
+ * Révision (lots A3 et V4b, section 10.5) : les notions dues, une par écran, de la plus en
+ * retard à la moins en retard. Une question des quiz du plan sur la notion ; sans question
  * dans le plan, l'utilisateur dit s'il s'en souvient. Rien ne fait avancer le parcours.
+ * Ouvert aussi depuis une notification de révision (route /revision inchangée).
  */
 export default function RevisionEcran() {
+  const router = useRouter();
+  const st = useStyles(styles);
   const [parcours, setParcours] = useState<Parcours | null | undefined>(undefined);
-  const [resultat, setResultat] = useState<{ texte: string; erreur: boolean } | null>(null);
+  const [choix, setChoix] = useState<number | null>(null);
+  const [notee, setNotee] = useState<Notee | null>(null);
+  const [faites, setFaites] = useState(0);
+  const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
 
   useFocusEffect(
@@ -26,22 +57,16 @@ export default function RevisionEcran() {
     }, []),
   );
 
-  const entete = <Stack.Screen options={{ title: 'Révision' }} />;
+  if (parcours === undefined) return <Chargement />;
 
-  if (parcours === undefined) {
-    return (
-      <View style={[s.page, { justifyContent: 'center' }]}>
-        {entete}
-        <ActivityIndicator color={COULEURS.accent} />
-      </View>
-    );
-  }
+  const retour = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const entete = <Entete titre="Révision" onRetour={retour} />;
+
   if (parcours === null) {
     return (
-      <View style={[s.page, s.contenu]}>
-        {entete}
-        <Text style={s.texte}>Aucun parcours sur ce téléphone.</Text>
-      </View>
+      <Page entete={entete}>
+        <EtatVide titre="Aucun parcours sur ce téléphone" />
+      </Page>
     );
   }
 
@@ -49,19 +74,24 @@ export default function RevisionEcran() {
   const aRevoir = dues(parcours, aujourdhui);
   const carte = aRevoir[0];
   const question = carte ? questionDeRevision(parcours.suivi, carte.notion) : null;
-  const dejaVues = carte ? parcours.suivi.journal.filter((e) => e.type === 'revision' && e.notion === carte.notion).length : 0;
 
-  /** Enregistre la révision sous le verrou de modifier() ; `succes` donne la phrase une fois la révision notée. */
-  const enregistrer = async (f: Transformation, succes: () => string) => {
+  /** Enregistre la révision sous le verrou de modifier() ; `phrase` est lue une fois la révision notée. */
+  const enregistrer = async (f: Transformation, apres: () => Notee) => {
     setEnCours(true);
     const r = await modifier(f);
     setEnCours(false);
     if (r.parcours) setParcours(r.parcours);
-    setResultat(r.erreur ? { texte: r.erreur, erreur: true } : { texte: succes(), erreur: false });
+    if (r.erreur) {
+      setErreur(r.erreur);
+      return;
+    }
+    setErreur(null);
+    setFaites((n) => n + 1);
+    setNotee(apres());
   };
 
-  const repondre = (choix: number) => {
-    if (!question) return;
+  const valider = () => {
+    if (!carte || !question || choix === null) return;
     let phrase = '';
     void enregistrer(
       (p, quand) => {
@@ -70,7 +100,7 @@ export default function RevisionEcran() {
         phrase = phraseResultat(r.valeur.reussie, r.valeur.bonneReponse);
         return { ok: true, valeur: r.valeur.parcours };
       },
-      () => phrase,
+      () => ({ notion: carte.notion, question, choix, phrase }),
     );
   };
 
@@ -78,66 +108,139 @@ export default function RevisionEcran() {
     if (!carte) return;
     void enregistrer(
       (p, quand) => reviser(p, quand, carte.notion, reussie),
-      () => (reussie ? 'Révision notée.' : 'Révision notée, la notion revient bientôt.'),
+      () => ({ notion: carte.notion, question: null, phrase: phraseSouvenir(reussie) }),
     );
   };
 
-  const prochaines = fileDeRevision(parcours.suivi)
-    .filter((c) => c.echeance > aujourdhui)
-    .sort((a, b) => (a.echeance < b.echeance ? -1 : a.echeance > b.echeance ? 1 : a.notion.localeCompare(b.notion)))
-    .slice(0, 5);
+  const suivante = () => {
+    setNotee(null);
+    setChoix(null);
+    if (aRevoir.length === 0) retour();
+  };
 
-  return (
-    <ScrollView style={s.page} contentContainerStyle={s.contenu} keyboardShouldPersistTaps="handled">
-      {entete}
-      {resultat && <Text style={resultat.erreur ? s.erreur : s.texte}>{resultat.texte}</Text>}
+  const avancement = avancementRevision(faites, aRevoir.length, notee !== null);
+  const etapes = avancement && <Etapes total={avancement.total} courante={avancement.courante} legende={avancement.legende} />;
+  const erreurCarte = erreur && <CarteContexte surtitre="Pas enregistré" puce="alerte" phrase={erreur} />;
 
-      {carte ? (
-        <>
-          <Text style={s.petit}>
-            {aRevoir.length === 1 ? 'Dernière notion à revoir aujourd’hui' : `${aRevoir.length} notions à revoir aujourd’hui`}
-          </Text>
-          <Text style={s.titre}>« {carte.notion} »</Text>
-          {question ? (
-            <Quiz
-              key={`${carte.notion}-${dejaVues}`}
-              questions={[question]}
-              titreValider="Valider"
-              desactive={enCours}
-              onValider={(reponses) => repondre(reponses[0] ?? -1)}
-            />
-          ) : (
-            <View style={s.carte}>
-              <Text style={s.texte}>
-                Pas de question dans le plan pour cette notion
-                {etapeDeNotion(parcours.suivi.plan, carte.notion)
-                  ? ` (étape « ${etapeDeNotion(parcours.suivi.plan, carte.notion)} »)`
-                  : ''}
-                . Repense à ce que tu as fait, relis la ressource si besoin, puis dis si tu t’en souviens.
-              </Text>
-              <Bouton titre="Je m’en souviens" desactive={enCours} onPress={() => souvenir(true)} />
-              <Bouton second titre="À revoir" desactive={enCours} onPress={() => souvenir(false)} />
-            </View>
-          )}
-        </>
-      ) : (
-        <>
-          <Text style={s.titre}>Aucune révision due aujourd’hui</Text>
-          {prochaines.length > 0 ? (
+  // Notion notée : la question avec la réponse juste et la réponse donnée, puis la phrase de résultat.
+  if (notee) {
+    return (
+      <Page entete={entete} pied={<BoutonPrincipal titre={boutonApresReponse(aRevoir.length)} onPress={suivante} />}>
+        {etapes}
+        <View style={st.bloc}>
+          <Texte variante="surtitre">{`À revoir · ${notee.notion}`}</Texte>
+          {notee.question ? (
             <>
-              <Text style={s.sous}>Prochaines révisions</Text>
-              {prochaines.map((c) => (
-                <Text key={c.notion} style={s.petit}>
-                  <Text style={s.fort}>{jourEnClair(c.echeance)}</Text>
-                  {` · « ${c.notion} »`}
-                </Text>
-              ))}
+              <TexteQuestion question={notee.question} />
+              <View style={st.choix}>
+                {notee.question.choix.map((c, i) => {
+                  const juste = i === notee.question.reponse;
+                  const donnee = i === notee.choix;
+                  return (
+                    <CarteChoix
+                      key={i}
+                      titre={c}
+                      selectionne={donnee}
+                      resultat={juste ? 'juste' : donnee ? 'faux' : undefined}
+                      desactive
+                      onPress={() => undefined}
+                    />
+                  );
+                })}
+              </View>
             </>
           ) : (
-            <Text style={s.texte}>Les notions d’une étape entrent en révision quand son épreuve est réussie.</Text>
+            <Texte variante="titreCarte">{`« ${notee.notion} »`}</Texte>
           )}
-        </>
-      )}
-    </ScrollView>
+        </View>
+        <Texte accessibilityLiveRegion="polite">{notee.phrase}</Texte>
+      </Page>
+    );
+  }
+
+  // Rien à revoir : la figure, une phrase, les cinq prochaines révisions.
+  if (!carte) {
+    const prochaines = prochainesRevisions(parcours.suivi, aujourdhui);
+    return (
+      <Page entete={entete}>
+        <EtatVide
+          parcours={parcours}
+          titre="Rien à réviser aujourd’hui"
+          phrase={prochaines.length > 0 ? undefined : 'Les notions d’une étape entrent en révision quand son épreuve est réussie.'}
+        />
+        {prochaines.length > 0 && (
+          <View style={st.bloc}>
+            <Texte variante="surtitre">Prochaines révisions</Texte>
+            {prochaines.map((ligne) => (
+              <Texte key={ligne} variante="secondaire">
+                {ligne}
+              </Texte>
+            ))}
+          </View>
+        )}
+      </Page>
+    );
+  }
+
+  // Notion sans question dans le plan : deux options, chacune enregistre tout de suite.
+  if (!question) {
+    const etape = etapeDeNotion(parcours.suivi.plan, carte.notion);
+    return (
+      <Page entete={entete}>
+        {etapes}
+        <View style={st.bloc}>
+          <Texte variante="surtitre">À revoir</Texte>
+          <Texte variante="titreCarte" accessibilityRole="header">{`« ${carte.notion} »`}</Texte>
+          {consigneSansQuestion(etape).map((phrase) => (
+            <Texte key={phrase} couleur="texteDoux">
+              {phrase}
+            </Texte>
+          ))}
+        </View>
+        <View style={st.choix}>
+          <CarteOption titre="Je m’en souviens" effet="Elle reviendra plus tard" desactive={enCours} onPress={() => souvenir(true)} />
+          <CarteOption titre="À revoir" effet="Elle revient bientôt" desactive={enCours} onPress={() => souvenir(false)} />
+        </View>
+        {erreurCarte}
+      </Page>
+    );
+  }
+
+  // Une question à choix : choisir, puis valider.
+  return (
+    <Page
+      entete={entete}
+      pied={<BoutonPrincipal titre="Valider" desactive={choix === null} occupe={enCours} onPress={valider} />}
+    >
+      {etapes}
+      <View style={st.bloc}>
+        <Texte variante="surtitre">{`À revoir · ${carte.notion}`}</Texte>
+        <TexteQuestion question={question} />
+      </View>
+      <View style={st.choix} accessibilityRole="radiogroup">
+        {question.choix.map((c, i) => (
+          <CarteChoix key={i} titre={c} selectionne={choix === i} desactive={enCours} onPress={() => setChoix(i)} />
+        ))}
+      </View>
+      {erreurCarte}
+    </Page>
   );
 }
+
+/** Énoncé en `titreCarte` ; en chasse fixe quand il contient du code (plusieurs lignes). */
+function TexteQuestion({ question }: { question: QuestionQuiz }) {
+  const st = useStyles(styles);
+  const code = question.question.includes('\n');
+  return (
+    <Texte variante={code ? 'corps' : 'titreCarte'} style={code ? st.code : undefined} accessibilityRole="header">
+      {question.question}
+    </Texte>
+  );
+}
+
+const styles = (_t: Theme) =>
+  StyleSheet.create({
+    bloc: { gap: ESPACE.s },
+    choix: { gap: ESPACE.s },
+    code: { fontFamily: CHASSE_FIXE },
+  });
