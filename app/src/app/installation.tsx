@@ -16,6 +16,7 @@ import {
   nomRetenu,
 } from '../compagnon-choisi';
 import { ouvrirFichierPlan } from '../fichierPlan';
+import { creationDisponible, reprendrePlanCree } from '../planIA';
 import { maintenant } from '../horloge';
 import {
   CHOIX_PARCOURS,
@@ -50,8 +51,8 @@ export default function Installation() {
   const [reglages, setReglages] = useState<Reglages>(REGLAGES_PAR_DEFAUT);
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
-  /** Le plan choisi : null tant que rien n'est choisi ; importe dit s'il vient d'un fichier. */
-  const [choix, setChoix] = useState<{ source: SourcePlan; importe: boolean } | null>(null);
+  /** Le plan choisi : null tant que rien n'est choisi ; importe dit s'il vient d'un fichier ou de l'IA (ia). */
+  const [choix, setChoix] = useState<{ source: SourcePlan; importe: boolean; ia?: boolean } | null>(null);
   const [refus, setRefus] = useState<string | null>(null);
   const [lecture, setLecture] = useState(false);
   /** Lot U2 : le compagnon choisi et le nom tel qu'il est tapé, prérempli avec le nom par défaut. */
@@ -68,6 +69,17 @@ export default function Installation() {
       });
       return () => abonnement.remove();
     }, [etape]),
+  );
+
+  // Lot 3 : retour de « Créer mon plan » avec le plan retenu.
+  useFocusEffect(
+    useCallback(() => {
+      const cree = reprendrePlanCree();
+      if (cree) {
+        setRefus(null);
+        setChoix({ source: cree, importe: true, ia: true });
+      }
+    }, []),
   );
 
   const aujourdhui = jourDe(maintenant());
@@ -151,10 +163,22 @@ export default function Installation() {
           {planImporte && choix ? (
             <>
               <ApercuPlan source={choix.source} aujourdhui={aujourdhui} />
-              <LienAction titre={CHOIX_PARCOURS.autreFichier} onPress={() => void ouvrirPlan()} centre />
+              {choix.ia ? (
+                <LienAction titre={CHOIX_PARCOURS.autrePlanIA} onPress={() => router.push('/creer-plan')} centre />
+              ) : (
+                <LienAction titre={CHOIX_PARCOURS.autreFichier} onPress={() => void ouvrirPlan()} centre />
+              )}
             </>
           ) : (
             <View style={st.bloc}>
+              {creationDisponible() && (
+                <CarteOption
+                  titre={CHOIX_PARCOURS.creer.titre}
+                  effet={CHOIX_PARCOURS.creer.effet}
+                  desactive={lecture}
+                  onPress={() => router.push('/creer-plan')}
+                />
+              )}
               <CarteOption
                 titre={CHOIX_PARCOURS.importer.titre}
                 effet={CHOIX_PARCOURS.importer.effet}

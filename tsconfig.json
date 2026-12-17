@@ -19,6 +19,8 @@
     "src",
     "tests",
     "data",
-    "outils"
+    "outils",
+    "ia",
+    "serveur"
   ]
 }

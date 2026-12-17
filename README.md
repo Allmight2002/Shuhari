@@ -8,17 +8,19 @@ Ce dépôt contient tout ce qui tourne sans IA, sur l'appareil :
 - l'**application Android** (lot 2, apparence du lot V, lots C, P1, U2 et I), dans `app/` ;
 - l'**outil du test Magicien d'Oz** (`npm run oz`) et l'**outil du plan importé** (`npm run plan`).
 
-L'IA ne sert qu'une fois, pour découper l'objectif en plan. Pour la bêta, ce plan est produit hors de l'application : l'animateur colle un prompt dans l'IA de son choix, vérifie le résultat avec `npm run plan`, puis envoie le fichier au testeur, qui l'ouvre à l'installation. La génération dans l'application est le lot 3. L'état de tous les lots est dans [`docs/feuille-de-route.md`](docs/feuille-de-route.md).
+L'IA ne sert qu'une fois, pour découper l'objectif en plan. Pour la bêta, ce plan est produit hors de l'application : l'animateur colle un prompt dans l'IA de son choix, vérifie le résultat avec `npm run plan`, puis envoie le fichier au testeur, qui l'ouvre à l'installation. La génération dans l'application est le lot 3 (DeepSeek `deepseek-flash`, par une fonction serveur qui garde la clé ; voir [`docs/spec-plan-ia.md`](docs/spec-plan-ia.md)) : elle reste cachée tant que l'adresse du serveur n'est pas réglée. L'état de tous les lots est dans [`docs/feuille-de-route.md`](docs/feuille-de-route.md).
 
 ## Commandes
 
 ```bash
 npm install
 (cd app && npm ci --legacy-peer-deps)   # dépendances de l'application, utiles aussi aux tests app-*
-npm run verifier   # vérification des types, puis tous les tests (775)
+npm run verifier   # vérification des types, puis tous les tests (850)
 npm test           # tests seuls
 npm run oz         # outil du test Magicien d'Oz (aide sans argument)
 npm run plan       # outil du plan importé (aide sans argument)
+npm run ia:construire  # fonction serveur du plan sur mesure, dans dist-serveur/
+npm run ia:local -- --faux  # la même fonction en local, avec un faux fournisseur
 (cd app && npx tsc --noEmit)            # types de l'application
 ```
 
@@ -37,7 +39,8 @@ L'APK de test se construit sur GitHub Actions (workflow « APK Android », lanc�
 | `data/messages-fr.json` | Messages du compagnon : 12 situations × 3 formulations, dans 2 tons pour le personnage et 1 registre sobre. |
 | `outils/oz/` | Outil du test Magicien d'Oz (voir plus bas). |
 | `outils/plan/` | Outil du plan importé : prompt, assemblage, vérification, fiche de relecture, liens, marquage. |
-| `tests/` | 775 tests automatisés (moteur, outils et logique de l'application), dont un parcours complet et 40 parcours aléatoires. |
+| `ia/`, `serveur/`, `outils/ia/` | Plan sur mesure (lot 3) : fonction serveur qui appelle DeepSeek et vérifie le plan, adaptateurs Supabase et Cloudflare, construction et serveur local. |
+| `tests/` | 850 tests automatisés (moteur, outils et logique de l'application), dont un parcours complet et 40 parcours aléatoires. |
 | `docs/` | Feuille de route, spécifications, comptes rendus et règles (voir plus bas). |
 
 ## L'application en bref

@@ -6,6 +6,7 @@ import { modifier, ouvrir } from '../actions';
 import { ApercuPlan } from '../composants/ApercuPlan';
 import { BoutonPrincipal, CarteContexte, CarteOption, Chargement, Entete, LienAction, Page, Texte } from '../composants/ui';
 import { ouvrirFichierPlan } from '../fichierPlan';
+import { creationDisponible, reprendrePlanCree } from '../planIA';
 import { jourEnClair, maintenant } from '../horloge';
 import { AVERTISSEMENT_CHANGEMENT, changerDeParcours, confirmationChangement } from '../logique/plan-importe';
 import { CHOIX_PARCOURS } from '../logique/reglages';
@@ -30,6 +31,12 @@ export default function ChangerParcours() {
   useFocusEffect(
     useCallback(() => {
       void ouvrir().then(setParcours);
+      // Lot 3 : retour de « Créer mon plan » avec le plan retenu.
+      const cree = reprendrePlanCree();
+      if (cree) {
+        setErreur(null);
+        setSource(cree);
+      }
     }, []),
   );
 
@@ -100,13 +107,23 @@ export default function ChangerParcours() {
           <LienAction titre={CHOIX_PARCOURS.autreFichier} onPress={() => void choisir()} centre />
         </>
       ) : (
-        <CarteOption
-          titre={CHOIX_PARCOURS.importer.titre}
-          effet={CHOIX_PARCOURS.importer.effet}
-          desactive={occupe}
-          accessibilityHint="Le fichier est vérifié, puis tu vois un aperçu avant de confirmer."
-          onPress={() => void choisir()}
-        />
+        <>
+          {creationDisponible() && (
+            <CarteOption
+              titre={CHOIX_PARCOURS.creer.titre}
+              effet={CHOIX_PARCOURS.creer.effet}
+              desactive={occupe}
+              onPress={() => router.push('/creer-plan')}
+            />
+          )}
+          <CarteOption
+            titre={CHOIX_PARCOURS.importer.titre}
+            effet={CHOIX_PARCOURS.importer.effet}
+            desactive={occupe}
+            accessibilityHint="Le fichier est vérifié, puis tu vois un aperçu avant de confirmer."
+            onPress={() => void choisir()}
+          />
+        </>
       )}
 
       <Texte variante="secondaire">Parcours en cours : {parcours.suivi.plan.objectif}</Texte>
