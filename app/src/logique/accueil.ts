@@ -1,5 +1,5 @@
 import * as mots from './mots';
-import { calculerEtat, type DateJour, pluriel } from '../../../src/index.js';
+import { calculerEtat, type DateJour, pluriel, seancesDeclarables } from '../../../src/index.js';
 import { jourDe, type Parcours, type VueDuJour } from '../parcours';
 import {
   capitale,
@@ -117,8 +117,15 @@ export type FeuilleDuJour =
       titre: string;
       /** Faux quand le moteur refuserait la déclaration (épreuve due, parcours fini). */
       peutDeclarer: boolean;
+      /** Lot J2 : séances déclarables d'un coup (« J'en ai fait plusieurs » à partir de 2). */
+      declarables: number;
     }
   | { type: 'action'; surtitre: string; titre: string; ligne: string | null; bouton: string; route: string };
+
+/** Libellé du bouton de la feuille du jour (lot J2) : « C'est fait », ou avec le nombre de séances. */
+export function libelleDeclaration(nombre: number): string {
+  return nombre <= 1 ? 'C’est fait' : `C’est fait · ${nombre} séances`;
+}
 
 export function feuilleDuJour(p: Parcours, vue: VueDuJour, aujourdhui: DateJour): FeuilleDuJour {
   const finale = contenuEvaluationFinale(p, aujourdhui);
@@ -131,7 +138,8 @@ export function feuilleDuJour(p: Parcours, vue: VueDuJour, aujourdhui: DateJour)
   if (e) return { type: 'action', surtitre: e.surtitre, titre: e.titre, ligne: e.ligne, bouton: e.bouton, route: '/epreuve' };
   const s = contenuSeance(vue);
   const duree = vue.prochaineSeance ? ` · ${vue.prochaineSeance.duree} min` : '';
-  return { type: 'seance', surtitre: `Séance du jour${duree}`, titre: s.titre, peutDeclarer: s.peutAvancer };
+  const declarables = s.peutAvancer ? seancesDeclarables(p.suivi, aujourdhui) : 0;
+  return { type: 'seance', surtitre: `Séance du jour${duree}`, titre: s.titre, peutDeclarer: s.peutAvancer, declarables };
 }
 
 export interface LigneASavoir {

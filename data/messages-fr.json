@@ -69,19 +69,19 @@
   },
   "absence": {
     "encourageant": [
-      "ça fait un moment. on reprend doucement ? 10 min aujourd'hui, ça suffit",
+      "pas de nouvelles depuis un moment. si tu as avancé sans le noter, dis-le-moi. sinon, 10 min aujourd'hui, ça suffit",
       "{jours} sans nouvelles. pas grave. une toute petite séance pour reprendre ?",
       "je suis toujours là. on repart quand tu veux, même 10 minutes"
     ],
     "exigeant": [
-      "{jours} sans rien. ton objectif, lui, n'a pas bougé. on s'y remet aujourd'hui ?",
-      "{jours} d'arrêt. tu voulais ça pour {motivation}. une séance aujourd'hui ?",
-      "{jours} sans séance. on reprend ce soir, même une courte ?"
+      "pas de nouvelles depuis {jours}. si tu as avancé sans le noter, note-le. sinon, on s'y remet aujourd'hui ?",
+      "pas de nouvelles depuis {jours}. tu voulais ça pour {motivation}. une séance aujourd'hui ?",
+      "aucune séance notée depuis {jours}. on reprend ce soir, même une courte ?"
     ],
     "sobre": [
-      "{jours} sans séance. une séance courte suffit pour reprendre.",
-      "dernière activité il y a {jours}.",
-      "{jours} sans activité. 10 minutes suffisent pour reprendre."
+      "aucune séance notée depuis {jours}. une séance courte suffit pour reprendre.",
+      "dernière activité notée il y a {jours}. des séances faites sans les noter peuvent l'être en une fois.",
+      "aucune activité notée depuis {jours}. 10 minutes suffisent pour reprendre."
     ]
   },
   "epreuve_disponible": {

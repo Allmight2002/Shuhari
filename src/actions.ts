@@ -9,6 +9,7 @@ import {
 import { calculerEtat } from "./etat.js";
 import { type ErreurAction, ajouter, verifierInstant } from "./journal.js";
 import { fileDeRevision } from "./revisions.js";
+import { SEUILS } from "./seuils.js";
 import type { CleMessage, Etape, Evenement, Plan, Resultat, Suivi } from "./types.js";
 
 /** La réponse a le type de l'épreuve et, pour un quiz, une réponse par question posée. */
@@ -42,6 +43,41 @@ export function declarerSeance(suivi: Suivi, quand: Instant, note?: string): Res
   if (etat.epreuveDisponible) return { ok: false, erreur: "epreuve_requise" };
   const evenement: Evenement = note === undefined ? { type: "seance", quand } : { type: "seance", quand, note };
   return { ok: true, valeur: ajouter(suivi, evenement) };
+}
+
+/**
+ * Séances déclarables d'un coup à cette date (lot J2) : jusqu'à
+ * SEUILS.seancesParDeclarationMax, sans dépasser les séances qui restent avant l'épreuve de
+ * l'étape en cours. 0 quand l'épreuve est due ou le parcours terminé.
+ */
+export function seancesDeclarables(suivi: Suivi, aujourdhui: DateJour): number {
+  const etat = calculerEtat(suivi, aujourdhui);
+  if (etat.termine || etat.epreuveDisponible || !etat.etapeCourante) return 0;
+  const restantes = etat.etapeCourante.fin - etat.seancesUtilisateur;
+  return Math.max(0, Math.min(SEUILS.seancesParDeclarationMax, restantes));
+}
+
+/**
+ * « J'en ai fait plusieurs » (lot J2) : déclare `nombre` séances au même instant, la note
+ * facultative sur la dernière. Tout ou rien : si une seule séance serait refusée (épreuve
+ * atteinte avant la fin, nombre hors de 1 à SEUILS.seancesParDeclarationMax), rien n'est écrit.
+ */
+export function declarerSeances(
+  suivi: Suivi,
+  quand: Instant,
+  nombre: number,
+  note?: string,
+): Resultat<Suivi, ErreurAction> {
+  if (!Number.isInteger(nombre) || nombre < 1 || nombre > SEUILS.seancesParDeclarationMax) {
+    return { ok: false, erreur: "valeur_invalide" };
+  }
+  let courant = suivi;
+  for (let i = 1; i <= nombre; i += 1) {
+    const r = declarerSeance(courant, quand, i === nombre ? note : undefined);
+    if (!r.ok) return r;
+    courant = r.valeur;
+  }
+  return { ok: true, valeur: courant };
 }
 
 /**

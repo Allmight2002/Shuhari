@@ -8,7 +8,8 @@ import { type QuestionOuverte, seanceAdaptee } from '../logique/rappels';
 import { QuestionDuJour } from './Rappels';
 import type { Parcours } from '../parcours';
 import { ESPACE, MESURES, type Theme, useStyles } from '../theme';
-import { BoutonPrincipal, BoutonSecondaire, ChampTexte, FeuilleBas, LienAction, Texte } from './ui';
+import { BoutonPrincipal, BoutonSecondaire, ChampTexte, Compteur, FeuilleBas, LienAction, Texte } from './ui';
+import { libelleDeclaration } from '../logique/accueil';
 
 /**
  * La feuille du jour (lot S, docs/spec-simplification.md, section 4), ouverte en touchant la
@@ -18,6 +19,8 @@ import { BoutonPrincipal, BoutonSecondaire, ChampTexte, FeuilleBas, LienAction, 
  * En bas, au plus deux lignes « à savoir », chacune avec son lien. Lot N : en tête, une
  * petite question restée sans réponse ; la séance peut être proposée en version allégée ou
  * courte selon le niveau d'humeur du jour (docs/spec-notifications.md, section 4.7).
+ * Lot J2 : « J'en ai fait plusieurs » ouvre un compteur pour noter 2 ou 3 séances d'un coup,
+ * sans dépasser l'épreuve de l'étape.
  */
 export function FeuilleDuJour({
   ouverte,
@@ -55,6 +58,11 @@ export function FeuilleDuJour({
   const [occupe, setOccupe] = useState(false);
   /** Lot N : « Séance normale » touché, la séance reprend sa durée prévue. */
   const [normale, setNormale] = useState(false);
+  /** Lot J2 : « J'en ai fait plusieurs » touché, et le nombre choisi. */
+  const [plusieurs, setPlusieurs] = useState(false);
+  const [nombre, setNombre] = useState(2);
+  const declarables = contenu.type === 'seance' ? contenu.declarables : 0;
+  const combien = plusieurs && declarables >= 2 ? Math.min(nombre, declarables) : 1;
   const adaptee = contenu.type === 'seance' && duree !== null ? seanceAdaptee(duree, niveau, normale, revisionsDues) : null;
 
   const aller = (route: string) => {
@@ -64,7 +72,7 @@ export function FeuilleDuJour({
 
   const declarerSeance = async () => {
     setOccupe(true);
-    const r = await declarer(note, adaptee?.version ?? 'normale');
+    const r = await declarer(note, adaptee?.version ?? 'normale', combien);
     setOccupe(false);
     if (r.erreur) {
       setErreur(r.erreur);
@@ -74,6 +82,8 @@ export function FeuilleDuJour({
     setAvecNote(false);
     setErreur(null);
     setNormale(false);
+    setPlusieurs(false);
+    setNombre(2);
     if (r.parcours) fait(r.parcours);
   };
 
@@ -110,7 +120,23 @@ export function FeuilleDuJour({
               {erreur}
             </Texte>
           )}
-          {contenu.peutDeclarer && <BoutonPrincipal titre="C’est fait" occupe={occupe} onPress={() => void declarerSeance()} />}
+          {plusieurs && declarables >= 2 && (
+            <View style={st.plusieurs}>
+              <Texte variante="secondaire">Séances faites depuis la dernière fois que tu l’as noté</Texte>
+              <Compteur
+                valeur={combien}
+                min={1}
+                max={declarables}
+                onChange={setNombre}
+                format={(v) => (v === 1 ? '1 séance' : `${v} séances`)}
+                libelleMoins="Une séance de moins"
+                libellePlus="Une séance de plus"
+              />
+            </View>
+          )}
+          {contenu.peutDeclarer && (
+            <BoutonPrincipal titre={libelleDeclaration(combien)} occupe={occupe} onPress={() => void declarerSeance()} />
+          )}
           <BoutonSecondaire titre="Pas aujourd’hui" onPress={reporte} />
           <View style={st.liens}>
             {!avecNote && contenu.peutDeclarer ? (
@@ -118,6 +144,7 @@ export function FeuilleDuJour({
             ) : (
               <View />
             )}
+            {!plusieurs && declarables >= 2 && <LienAction titre="J’en ai fait plusieurs" onPress={() => setPlusieurs(true)} />}
             <LienAction titre="Je bloque" navigation onPress={() => aller('/bloque')} />
           </View>
         </>
@@ -146,6 +173,7 @@ const styles = (t: Theme) =>
   StyleSheet.create({
     tete: { gap: ESPACE.xxs },
     gauche: { alignItems: 'flex-start' },
+    plusieurs: { gap: ESPACE.xxs, alignItems: 'center' },
     liens: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
     aSavoir: { borderTopWidth: MESURES.trait, borderTopColor: t.couleurs.bord, paddingTop: ESPACE.xs },
     ligne: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.xs },

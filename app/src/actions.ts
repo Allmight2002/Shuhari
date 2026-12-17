@@ -359,8 +359,8 @@ export async function modifier(f: Transformation): Promise<Modification> {
  * « J'ai avancé » depuis l'écran. Lot N : une séance raccourcie compte comme une séance
  * entière, et sa note commence par « (version courte) » ou « (version allégée) ».
  */
-export async function declarer(note: string, version: Version = 'normale'): Promise<Modification> {
-  return modifier((p, quand) => avancer(p, quand, noteDeSeance(note, version)));
+export async function declarer(note: string, version: Version = 'normale', nombre = 1): Promise<Modification> {
+  return modifier((p, quand) => avancer(p, quand, noteDeSeance(note, version), nombre));
 }
 
 /**

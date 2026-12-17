@@ -25,6 +25,7 @@ Légende de la colonne « Origine » :
 | États : ensemble (écart 0 ou 1), en avance, léger retard (≥ 2, compagnon pas au jalon), le compagnon attend, absence (4 jours), épreuve disponible, terminé ; dans cet ordre de priorité. | CdC (ordre : interprétation) | E2, E3 |
 | L'absence se mesure sur toute activité : séance, épreuve ou révision. Un message ou un refus de replanification ne compte pas. | Interprétation (le CdC dit « déclaration »), validé | E3 |
 | Une fois toutes les séances d'une étape déclarées, aucune autre séance n'est acceptée tant que l'épreuve n'est pas réussie. | Interprétation, validé | A3, S2 |
+| Jusqu'à 3 séances peuvent être déclarées d'un coup, au même instant, la note sur la dernière ; tout ou rien, sans jamais dépasser l'épreuve de l'étape. | Lot J2 (décision du propriétaire, 17 décembre 2026) | J2-1, J2-2 |
 
 ## Épreuves
 
@@ -99,6 +100,7 @@ Légende de la colonne « Origine » :
 | Ton choisi par l'utilisateur ; après 14 jours d'absence, ton encourageant quel que soit le réglage. | CdC | M8, S2 |
 | Réaction du compagnon après une épreuve, réussie ou échouée (avec la notion à revoir). | CdC | M9 |
 | Banque de messages : registre familier, minuscule en tête, aucun point d'exclamation, pas de série perdue, d'urgence ni de culpabilisation, formulations neutres en genre, aucun mot propre à un thème, variables disponibles. | CdC (neutralité et thèmes : ajout) | M10, M11 |
+| Messages d'absence : « pas de nouvelles » plutôt qu'un reproche ; chaque registre rappelle que des séances faites sans être notées peuvent l'être. | Lot J2 | J2-4 |
 
 ## File de notifications
 

@@ -14,6 +14,7 @@ import {
   estDansPlage,
   decalerPlan,
   declarerSeance,
+  declarerSeances,
   demarrerSuivi,
   ecartJours,
   estHeureValide,
@@ -156,6 +157,7 @@ const MESSAGES_ERREUR: Partial<Record<ErreurAction, string>> = {
   parcours_termine: 'Le parcours est terminé.',
   ordre_chronologique: 'L’heure du téléphone semble avoir reculé.',
   avant_le_depart: 'Le parcours n’a pas encore commencé.',
+  valeur_invalide: 'Ce nombre de séances ne peut pas être noté.',
 };
 
 export function messageErreur(e: ErreurAction): string {
@@ -175,11 +177,19 @@ export function appliquer(p: Parcours, f: Transformation, quand: Instant): Resul
   return { ok: true, valeur: actualiser(r, quand) };
 }
 
-/** « J'ai avancé » depuis l'application, avec ce que l'utilisateur retient (facultatif). */
-export function avancer(p: Parcours, quand: Instant, note?: string): Resultat<Parcours, string> {
+/**
+ * « J'ai avancé » depuis l'application, avec ce que l'utilisateur retient (facultatif). Lot J2 :
+ * `nombre` séances d'un coup (1 par défaut), la note sur la dernière.
+ */
+export function avancer(p: Parcours, quand: Instant, note?: string, nombre = 1): Resultat<Parcours, string> {
   const base = actualiser(p, quand);
   const texte = note?.trim();
-  const r = texte ? declarerSeance(base.suivi, quand, texte) : declarerSeance(base.suivi, quand);
+  const r =
+    nombre === 1
+      ? texte
+        ? declarerSeance(base.suivi, quand, texte)
+        : declarerSeance(base.suivi, quand)
+      : declarerSeances(base.suivi, quand, nombre, texte || undefined);
   if (!r.ok) return { ok: false, erreur: messageErreur(r.erreur) };
   return { ok: true, valeur: actualiser({ ...base, suivi: r.valeur }, quand) };
 }
