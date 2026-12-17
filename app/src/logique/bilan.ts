@@ -1,3 +1,7 @@
+import * as mots from './mots';
+import { majuscule, personnage, phraseChangement } from '../univers';
+import { type Palier, palierPersonnage } from '../../../src/personnage.js';
+import { compagnonDe } from '../compagnon-choisi';
 import {
   type ComparaisonEvaluations,
   type DateJour,
@@ -50,11 +54,11 @@ export const JOURS_CARTE_BILAN = 7;
 export const TEXTES_BILAN: Record<Ton | 'sobre', (v: { competence: string; dernier: boolean }) => string> = {
   encourageant: ({ competence, dernier }) =>
     dernier
-      ? `Dernier soleil atteint : « ${competence} » est acquise, et tout le parcours avec. On l’a fait ensemble.`
-      : `Un soleil de plus : « ${competence} » est acquise. On l’a eue ensemble, et la suite nous attend.`,
+      ? `${mots.Objectif()} ${mots.atteintObjectif()} : « ${competence} » est acquise, et tout le parcours avec. On l’a fait ensemble.`
+      : `${majuscule(mots.unCompetence())} ${mots.competence()} de plus : « ${competence} » est acquise. On l’a eue ensemble, et la suite nous attend.`,
   exigeant: ({ competence, dernier }) =>
     dernier
-      ? `« ${competence} » est acquise : c’était le dernier soleil. Le parcours est bouclé.`
+      ? `« ${competence} » est acquise : c’était le ${mots.objectif()}. Le parcours est bouclé.`
       : `« ${competence} » est acquise. Voilà ce que tu sais faire maintenant. On garde cet élan pour la suite.`,
   sobre: ({ competence, dernier }) =>
     dernier
@@ -143,6 +147,12 @@ export interface BilanCompetence {
   jours: number;
   epreuves: EpreuveDuBilan[];
   tentatives: number;
+  /**
+   * Lot U2 (section 6.4) : quand cette compétence fait changer le compagnon de palier, le
+   * nouveau palier et la phrase « Mira a changé : + carnet d'étoiles. » ; sinon null (et
+   * toujours null en registre sobre).
+   */
+  changement: { palier: Palier; phrase: string } | null;
 }
 
 /** Index des compétences acquises, dans l'ordre du plan. */
@@ -192,7 +202,18 @@ export function bilanCompetence(p: Parcours, index: number, aujourdhui: DateJour
     jours: commencee ? ecartJours(commencee, acquise) + 1 : 1,
     epreuves,
     tentatives: epreuves.reduce((n, e) => n + e.tentatives, 0),
+    changement: changementDePalier(p, index, places.length),
   };
+}
+
+/** Le palier change-t-il avec la compétence `index` ? Le personnage ne recule jamais (moteur). */
+export function changementDePalier(p: Parcours, index: number, total: number): BilanCompetence['changement'] {
+  if ((p.reglages.registre ?? 'personnage') === 'sobre') return null;
+  const avant = palierPersonnage(index, total);
+  const apres = palierPersonnage(index + 1, total);
+  if (apres <= avant) return null;
+  const c = compagnonDe(p);
+  return { palier: apres, phrase: phraseChangement(personnage(c.personnage), apres, c.nom) };
 }
 
 /** « Épreuve réussie du premier coup », ou « réussie à la 3e tentative ». */

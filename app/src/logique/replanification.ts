@@ -205,10 +205,10 @@ export function apercu(suivi: Suivi, choix: Choix, valeur: number, quand: Instan
 }
 
 /** Texte affiché une fois le choix enregistré. */
-export function confirmation(choix: Choix, apres: Suivi): string {
+export function confirmation(choix: Choix, apres: Suivi, nom = 'Ton soi idéal'): string {
   const plan = `arrivée prévue le ${dateEnClair(apres.plan.date_cible)}, ${parSemaine(rythmeDu(apres))}`;
   if (choix === 'refuser') return `C’est noté, le plan ne change pas : ${plan}.`;
-  return `Plan replanifié : ${plan}. Ton soi idéal repart de là où tu en es.`;
+  return `Plan replanifié : ${plan}. ${nom} repart de là où tu en es.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -257,16 +257,21 @@ export function preselection(
 // Carte « Retard » de l'écran Aujourd'hui
 // ---------------------------------------------------------------------------
 
-function pourquoi(suivi: Suivi, etat: Etat): string {
+function pourquoi(suivi: Suivi, etat: Etat, nom: string): string {
   if (etat.joursAttenteCompagnon >= SEUILS.joursAttenteReplanification)
-    return `Ton soi idéal t’attend au jalon depuis ${pluriel(etat.joursAttenteCompagnon, 'jour')}.`;
+    return `${nom} t’attend au jalon depuis ${pluriel(etat.joursAttenteCompagnon, 'jour')}.`;
   if (etat.dateProjetee)
     return `Au rythme actuel, l’arrivée serait le ${dateEnClair(etat.dateProjetee)}, après la date visée du ${dateEnClair(suivi.plan.date_cible)}.`;
   return 'Le plan semble difficile à tenir.';
 }
 
 /** Contenu de la carte « Retard », ou `null` quand le moteur ne propose pas de replanification. */
-export function carteRetard(suivi: Suivi, aujourdhui: DateJour): { constat: string; proposition: string } | null {
+/** `nom` : le compagnon dans la phrase (lot U2, section 6.6), « Ton soi idéal » en registre sobre. */
+export function carteRetard(
+  suivi: Suivi,
+  aujourdhui: DateJour,
+  nom = 'Ton soi idéal',
+): { constat: string; proposition: string } | null {
   const etat = calculerEtat(suivi, aujourdhui);
   if (!etat.replanificationProposee) return null;
   let proposition: string;
@@ -280,5 +285,5 @@ export function carteRetard(suivi: Suivi, aujourdhui: DateJour): { constat: stri
         ? `Ta date du ${date} ne peut plus être tenue, même à ${parSemaine(RYTHME_MAX)}.`
         : `Pour tenir ta date du ${date}, il faudrait ${parSemaine(n?.seancesParSemaine ?? 1)}.`;
   }
-  return { constat: pourquoi(suivi, etat), proposition };
+  return { constat: pourquoi(suivi, etat, nom), proposition };
 }

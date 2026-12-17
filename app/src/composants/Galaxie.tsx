@@ -150,7 +150,12 @@ export function Galaxie({
           top: carte.compagnon.y * echelle - tailleCompagnon / 2,
         }}
       >
-        <FigureCompagnon palier={carte.compagnon.palier} registre={carte.compagnon.registre} taille={tailleCompagnon} />
+        <FigureCompagnon
+          palier={carte.compagnon.palier}
+          registre={carte.compagnon.registre}
+          compagnon={carte.compagnon.compagnon}
+          taille={tailleCompagnon}
+        />
       </View>
 
       {carte.soleils.map((s) => (

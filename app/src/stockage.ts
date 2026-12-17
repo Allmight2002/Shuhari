@@ -3,6 +3,7 @@ import { exporterJournal, importerJournal, type NotificationProgrammee } from '.
 import { maintenant } from './horloge';
 import { ajouterRepondue } from './logique/repondues';
 import { lireCatalogueStocke } from './logique/plan-importe';
+import { CLE_COMPAGNON, compagnonDe, lireCompagnonStocke } from './compagnon-choisi';
 import { type Parcours, catalogueDe } from './parcours';
 
 /**
@@ -23,10 +24,11 @@ export const CLE_CATALOGUE = 'shuhari.catalogue';
 export type Lecture = { etat: 'aucun' } | { etat: 'ok'; parcours: Parcours } | { etat: 'illisible'; erreurs: string[] };
 
 export async function lire(): Promise<Lecture> {
-  const [journal, file, catalogueBrut] = await Promise.all([
+  const [journal, file, catalogueBrut, compagnonBrut] = await Promise.all([
     AsyncStorage.getItem(CLE_JOURNAL),
     AsyncStorage.getItem(CLE_FILE),
     AsyncStorage.getItem(CLE_CATALOGUE),
+    AsyncStorage.getItem(CLE_COMPAGNON),
   ]);
   if (!journal) return { etat: 'aucun' };
   const catalogue = lireCatalogueStocke(catalogueBrut);
@@ -41,7 +43,12 @@ export async function lire(): Promise<Lecture> {
   }
   return {
     etat: 'ok',
-    parcours: { ...r.valeur, file: programmees, ...(catalogue.valeur ? { catalogue: catalogue.valeur } : {}) },
+    parcours: {
+      ...r.valeur,
+      file: programmees,
+      ...(catalogue.valeur ? { catalogue: catalogue.valeur } : {}),
+      compagnon: lireCompagnonStocke(compagnonBrut),
+    },
   };
 }
 
@@ -51,11 +58,13 @@ export async function ecrire(p: Parcours): Promise<void> {
     [CLE_FILE, JSON.stringify(p.file)],
     // Toujours écrit avec le journal : un catalogue d'un ancien parcours ne peut pas rester.
     [CLE_CATALOGUE, JSON.stringify(p.catalogue ?? null)],
+    // Lot U2 : le compagnon choisi, toujours écrit avec le journal (Mira s'il n'y en a pas).
+    [CLE_COMPAGNON, JSON.stringify(compagnonDe(p))],
   ]);
 }
 
 export async function effacer(): Promise<void> {
-  await AsyncStorage.multiRemove([CLE_JOURNAL, CLE_FILE, CLE_REPONDUES, CLE_CATALOGUE]);
+  await AsyncStorage.multiRemove([CLE_JOURNAL, CLE_FILE, CLE_REPONDUES, CLE_CATALOGUE, CLE_COMPAGNON]);
 }
 
 /** Marque une notification comme répondue ; renvoie false si elle l'était déjà. */

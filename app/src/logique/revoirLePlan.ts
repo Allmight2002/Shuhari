@@ -45,8 +45,8 @@ export function questionReplanifier(suivi: Suivi, aujourdhui: DateJour): string 
 }
 
 /** Une phrase de raison sous la question : le constat d'A4, ou ce que fait l'écran. */
-export function raisonReplanifier(suivi: Suivi, aujourdhui: DateJour): string {
-  return carteRetard(suivi, aujourdhui)?.constat ?? 'Rien ne change tant que tu n’appliques pas ton choix.';
+export function raisonReplanifier(suivi: Suivi, aujourdhui: DateJour, nom?: string): string {
+  return carteRetard(suivi, aujourdhui, nom)?.constat ?? 'Rien ne change tant que tu n’appliques pas ton choix.';
 }
 
 /** Titre d'une option : « Garder le plan » pour le refus (section 10.6), sinon celui d'A4. */

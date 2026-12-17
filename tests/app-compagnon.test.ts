@@ -50,11 +50,12 @@ describe("CP1 · registre personnage, deux tons", () => {
     for (const ton of ["encourageant", "exigeant"] as const) {
       const c = vue(parcours({ ton }), JOUR);
       expect(c.registre).toBe("personnage");
-      expect(c.nom).toBe("Ton soi idéal");
+      // Lot U2 (section 6.6) : le nom du compagnon choisi, Mira par défaut.
+      expect(c.nom).toBe("Mira");
       expect(c.message?.cle).toBe("ensemble");
       expect(c.message?.ton).toBe(ton);
       expect(c.apparence.forme).toBe("personnage");
-      expect(c.chiffres.join(" ")).toContain("soi idéal");
+      expect(c.chiffres.join(" ")).toContain("Mira : 0");
       expect(c.chiffres.join(" ")).toContain("Palier 1 sur 5");
     }
   });
@@ -251,7 +252,9 @@ describe("CP6 · ce que réutilise la galaxie (lot A5)", () => {
       position: c.position,
       etapeCompagnon: c.etapeCompagnon,
       auJalon: c.auJalon,
+      compagnon: c.compagnon,
     });
+    expect(e.compagnon).toEqual({ personnage: "mira", nom: "Mira" });
     expect(e.etapeCompagnon).toBe(0);
   });
 

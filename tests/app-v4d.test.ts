@@ -157,7 +157,9 @@ describe("V4d-3 · résumé et carte de l'astre (section 10.2)", () => {
   });
 
   it("la légende suit le registre", () => {
-    expect(legendeCarte(false).at(-1)).toBe("La silhouette est ton soi idéal.");
+    // Lot U2 (section 6.6) : le nom du compagnon, « soi idéal » reste dans l'explication.
+    expect(legendeCarte(false).at(-1)).toBe("Mira est ton soi idéal.");
+    expect(legendeCarte(false, "Rigel").at(-1)).toBe("Rigel est ton soi idéal.");
     expect(legendeCarte(true).at(-1)).toBe("Le cercle marque la position prévue par le plan.");
     expect(legendeCarte(true).slice(0, -1)).toEqual(legendeCarte(false).slice(0, -1));
   });

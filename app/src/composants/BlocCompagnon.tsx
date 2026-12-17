@@ -46,7 +46,7 @@ export function BlocCompagnon({
   const figure = c !== null || sansParcours === 'premier_palier';
   return (
     <View style={etatVide ? st.blocVide : st.bloc}>
-      {figure && <FigureCompagnon palier={c?.palier ?? 1} registre={c?.registre ?? 'personnage'} taille={taille} />}
+      {figure && <FigureCompagnon palier={c?.palier ?? 1} registre={c?.registre ?? 'personnage'} compagnon={c?.compagnon} taille={taille} />}
       {(titre !== undefined || phrase !== undefined) && (
         <View style={st.textes}>
           {titre !== undefined && (

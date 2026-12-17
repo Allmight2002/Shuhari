@@ -1,9 +1,11 @@
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, SvgXml } from 'react-native-svg';
 import type { Palier, Registre } from '../../../src/index.js';
+import type { CompagnonChoisi } from '../compagnon-choisi';
 import { compagnonDuJour } from '../logique/aujourdhui';
 import { type Apparence, apparenceCompagnon } from '../logique/compagnon';
 import type { Parcours, VueDuJour } from '../parcours';
+import { palierDe, personnage } from '../univers';
 import { ESPACE, MESURES, OPACITES, type Theme, useStyles, useTheme } from '../theme';
 import { Progression, Texte } from './ui';
 
@@ -48,9 +50,23 @@ export function Compagnon({
   );
 }
 
-/** Silhouette du compagnon (ou repère en registre sobre), réutilisable ailleurs : galaxie, lot A5. */
-export function FigureCompagnon({ palier, registre, taille = 64 }: { palier: Palier; registre: Registre; taille?: number }) {
-  return <Figure apparence={apparenceCompagnon(palier, registre)} taille={taille} />;
+/**
+ * Le compagnon (lot U2, section 6.3) : en registre personnage, l'image du personnage choisi au
+ * palier ; en registre sobre, le cercle. Réutilisé partout (galaxie, bilans, installation…).
+ */
+export function FigureCompagnon({
+  palier,
+  registre,
+  compagnon,
+  taille = 64,
+}: {
+  palier: Palier;
+  registre: Registre;
+  /** Personnage et nom choisis ; Mira si absent. */
+  compagnon?: CompagnonChoisi;
+  taille?: number;
+}) {
+  return <Figure apparence={apparenceCompagnon(palier, registre, compagnon)} taille={taille} />;
 }
 
 /** Boîte de dessin de la figure (section 7) : 120 × 120, disque de rayon 36 au dernier palier. */
@@ -65,6 +81,15 @@ function Figure({ apparence: a, taille }: { apparence: Apparence; taille: number
   const { theme } = useTheme();
   const c = theme.couleurs;
   const rayon = a.rayon * ECHELLE_A6;
+  if (a.forme === 'personnage' && a.compagnon) {
+    // Lot U2 : l'image du paquet d'univers, contour et fond lus dans le jeu de couleurs courant.
+    const xml = palierDe(personnage(a.compagnon.personnage), a.palier).image({ contour: c.texte, fond: c.surfaceAlt });
+    return (
+      <View accessible accessibilityRole="image" accessibilityLabel={a.description}>
+        <SvgXml xml={xml} width={taille} height={taille} />
+      </View>
+    );
+  }
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={a.description}>
       <Svg width={taille} height={taille} viewBox={`0 0 ${BOITE} ${BOITE}`}>
