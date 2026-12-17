@@ -1,0 +1,48 @@
+# Lot R2 : vérifie les lectures conseillées du parcours d'exemple Python sur Open Library et
+# YouTube (oEmbed), avec `npm run lectures:verifier`, puis enregistre la liste confirmée dans
+# la branche. Un runner GitHub a l'accès réseau que l'environnement de développement n'a pas.
+name: Lectures conseillées
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['lot-r-*']
+    paths:
+      - data/lectures-python-fr.json
+      - ia/lectures.ts
+      - outils/lectures/**
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lectures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: npm ci
+
+      - name: Vérifier les lectures du parcours d'exemple
+        run: npm run lectures:verifier -- data/lectures-python-fr.json --plan data/plan-python-debutant.json
+
+      - name: Enregistrer la liste confirmée
+        run: |
+          if git diff --quiet data/lectures-python-fr.json; then
+            echo "Liste déjà à jour."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/lectures-python-fr.json
+          git commit -m "Lectures du parcours d'exemple vérifiées sur Open Library et YouTube"
+          git push

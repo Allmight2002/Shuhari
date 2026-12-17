@@ -1,6 +1,8 @@
+import type { DateJour } from "../src/index.js";
 import { type CodeErreur, ENTETE_CODE, LIMITES_DEMANDE, type ReponseGeneration, validerDemande } from "./contrat.js";
 import { fournisseurDeepSeek } from "./deepseek.js";
 import { type Fournisseur, genererPlan } from "./generation.js";
+import { LIMITES_LECTURES, type ReponseLectures, chercherLectures, validerDemandeLectures } from "./lectures.js";
 
 /**
  * La fonction serveur (lot 3, docs/spec-plan-ia.md, section 4) : une requête HTTP standard
@@ -53,7 +55,7 @@ const STATUTS: Record<CodeErreur, number> = {
   interne: 500,
 };
 
-function repondre(corps: ReponseGeneration, statut?: number): Response {
+function repondre(corps: ReponseGeneration | ReponseLectures, statut?: number): Response {
   return new Response(JSON.stringify(corps), {
     status: statut ?? (corps.ok ? 200 : STATUTS[corps.code]),
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
@@ -73,44 +75,111 @@ export interface Dependances {
   /** Fournisseur à utiliser à la place de DeepSeek (tests, essai en local). */
   fournisseur?: Fournisseur;
   maintenant?: () => number;
+  /** `fetch` des vérifications de lectures (Open Library, YouTube) ; celui de la plateforme par défaut. */
+  fetch?: typeof fetch;
+  /** Attente entre deux appels à Open Library (tests). */
+  attendre?: (ms: number) => Promise<void>;
+  /** Jour de la vérification des lectures ; celui du serveur (UTC) par défaut. */
+  aujourdhui?: () => string;
 }
 
-export async function traiterRequete(req: Request, config: ConfigServeur, deps: Dependances = {}): Promise<Response> {
-  if (req.method !== "POST") {
-    return new Response(JSON.stringify({ ok: false, code: "demande_invalide", message: "POST attendu" }), {
-      status: 405,
-      headers: { Allow: "POST", "Content-Type": "application/json; charset=utf-8" },
-    });
-  }
+/** Chemin de la recherche de lectures (lot R2) ; toute autre adresse génère un plan. */
+export const CHEMIN_LECTURES = "/lectures";
 
+/**
+ * Lit le corps JSON d'une requête POST après le contrôle du code d'invitation ; rend la
+ * réponse de refus à envoyer telle quelle si quelque chose ne va pas.
+ */
+async function lireCorps(req: Request, config: ConfigServeur, limite: number): Promise<{ ok: true; donnees: unknown } | { ok: false; reponse: Response }> {
+  if (req.method !== "POST") {
+    return {
+      ok: false,
+      reponse: new Response(JSON.stringify({ ok: false, code: "demande_invalide", message: "POST attendu" }), {
+        status: 405,
+        headers: { Allow: "POST", "Content-Type": "application/json; charset=utf-8" },
+      }),
+    };
+  }
   if (config.codes.length > 0) {
     const code = req.headers.get(ENTETE_CODE)?.trim() ?? "";
-    if (!config.codes.some((c) => egaux(c, code))) return refus("acces_refuse", "code d'invitation absent ou inconnu");
+    if (!config.codes.some((c) => egaux(c, code))) return { ok: false, reponse: refus("acces_refuse", "code d'invitation absent ou inconnu") };
   }
-
   const taille = Number(req.headers.get("content-length") ?? "0");
-  if (taille > LIMITES_DEMANDE.corps) return refus("demande_invalide", "demande trop grosse");
+  if (taille > limite) return { ok: false, reponse: refus("demande_invalide", "demande trop grosse") };
   let texte: string;
   try {
     texte = await req.text();
   } catch {
-    return refus("demande_invalide", "demande illisible");
+    return { ok: false, reponse: refus("demande_invalide", "demande illisible") };
   }
-  if (new TextEncoder().encode(texte).length > LIMITES_DEMANDE.corps) return refus("demande_invalide", "demande trop grosse");
-  let donnees: unknown;
+  if (new TextEncoder().encode(texte).length > limite) return { ok: false, reponse: refus("demande_invalide", "demande trop grosse") };
   try {
-    donnees = JSON.parse(texte);
+    return { ok: true, donnees: JSON.parse(texte) };
   } catch {
-    return refus("demande_invalide", "JSON attendu");
+    return { ok: false, reponse: refus("demande_invalide", "JSON attendu") };
   }
+}
+
+function fournisseurDe(config: ConfigServeur, deps: Dependances): Fournisseur | null {
+  return (
+    deps.fournisseur ??
+    (config.cle ? fournisseurDeepSeek({ cle: config.cle, reflexion: config.reflexion, ...(config.modele ? { modele: config.modele } : {}) }) : null)
+  );
+}
+
+export async function traiterRequete(req: Request, config: ConfigServeur, deps: Dependances = {}): Promise<Response> {
+  let chemin = "/";
+  try {
+    chemin = new URL(req.url).pathname.replace(/\/+$/, "");
+  } catch {
+    // Adresse relative (essai local) : génération d'un plan.
+  }
+  if (chemin.endsWith(CHEMIN_LECTURES)) return traiterLectures(req, config, deps);
+  return traiterPlan(req, config, deps);
+}
+
+/** `POST /lectures` : lectures conseillées, vérifiées par Open Library et YouTube (lot R2). */
+async function traiterLectures(req: Request, config: ConfigServeur, deps: Dependances): Promise<Response> {
+  const corps = await lireCorps(req, config, LIMITES_LECTURES.corps);
+  if (!corps.ok) return corps.reponse;
+  const demande = validerDemandeLectures(corps.donnees);
+  if (!demande.ok) return refus("demande_invalide", demande.erreur.join(" ; "));
+  const fournisseur = fournisseurDe(config, deps);
+  if (!fournisseur) {
+    console.error("lectures : DEEPSEEK_API_KEY absente");
+    return refus("service_indisponible", "service pas encore configuré");
+  }
+  const dureeMax = Math.min(config.dureeMax, LIMITES_LECTURES.dureeMax);
+  const controle = new AbortController();
+  const minuterie = setTimeout(() => controle.abort(), dureeMax);
+  try {
+    const r = await chercherLectures(demande.valeur, fournisseur, {
+      fetch: deps.fetch ?? fetch,
+      aujourdhui: (deps.aujourdhui?.() ?? new Date().toISOString().slice(0, 10)) as DateJour,
+      signal: controle.signal,
+      dureeMax,
+      ...(deps.maintenant ? { maintenant: deps.maintenant } : {}),
+      ...(deps.attendre ? { attendre: deps.attendre } : {}),
+    });
+    if (!r.ok) console.error(`lectures : ${r.code}`);
+    return repondre(r);
+  } catch {
+    console.error("lectures : erreur interne");
+    return refus("interne", "erreur interne");
+  } finally {
+    clearTimeout(minuterie);
+  }
+}
+
+/** Génération d'un plan (lot 3). */
+async function traiterPlan(req: Request, config: ConfigServeur, deps: Dependances): Promise<Response> {
+  const corps = await lireCorps(req, config, LIMITES_DEMANDE.corps);
+  if (!corps.ok) return corps.reponse;
+  const donnees = corps.donnees;
   const demande = validerDemande(donnees);
   if (!demande.ok) return refus("demande_invalide", demande.erreur.join(" ; "));
 
-  const fournisseur =
-    deps.fournisseur ??
-    (config.cle
-      ? fournisseurDeepSeek({ cle: config.cle, reflexion: config.reflexion, ...(config.modele ? { modele: config.modele } : {}) })
-      : null);
+  const fournisseur = fournisseurDe(config, deps);
   if (!fournisseur) {
     console.error("generer-plan : DEEPSEEK_API_KEY absente");
     return refus("service_indisponible", "service pas encore configuré");

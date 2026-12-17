@@ -11,7 +11,8 @@
     "oz": "tsc -p tsconfig.outil.json && node dist/outils/oz/main.js",
     "plan": "tsc -p tsconfig.outil.json && node dist/outils/plan/main.js",
     "ia:construire": "tsc -p tsconfig.outil.json && node dist/outils/ia/construire.js",
-    "ia:local": "tsc -p tsconfig.outil.json && node dist/outils/ia/local.js"
+    "ia:local": "tsc -p tsconfig.outil.json && node dist/outils/ia/local.js",
+    "lectures:verifier": "tsc -p tsconfig.outil.json && node dist/outils/lectures/verifier.js"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
