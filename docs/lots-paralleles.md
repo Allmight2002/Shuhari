@@ -454,3 +454,4 @@ Une ligne par lot fusionné, ajoutée **après** la fusion, dans un commit sépa
 | A5 | fusionné | `lot-2-a5-galaxie` | Disposition fixe, indépendante des dates ; habillage dans `HABILLAGE`, à revoir après le test Magicien d'Oz |
 | A7 | fusionné | `lot-2-a7-bilans` | Textes dans `TEXTES_BILAN` (rien dans `data/`) ; carte affichée 7 jours, sans marqueur « vu » ; 2 choix à valider |
 | A10 | fusionné | `lot-2-a10-integration` | APK construit sur GitHub Actions (pré-version `apk-c513a6c`, la première refusée par le téléphone) ; parcours complet IN1-IN8 ; 5 écarts et liste de contrôle dans `docs/compte-rendu-a10.md` |
+| V1 | fusionné | `lot-v1-fondations` | Thèmes Aube, Nuit, Encre (Aube par défaut), polices, 16 composants dans `ui/` ; `COULEURS` et `s` gardés pour compatibilité jusqu'à V6 ; `npm ci` sans `--legacy-peer-deps` (écart A10 n°5) ; non vu sur téléphone |
