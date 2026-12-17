@@ -63,16 +63,31 @@ jobs:
         run: |
           court="${GITHUB_SHA::7}"
           mkdir -p sortie
-          cp app/android/app/build/outputs/apk/release/app-release.apk "sortie/shuhari-${court}.apk"
+          # Nouvelle signature avec la même clé de débogage, mais avec les trois
+          # schémas (v1, v2, v3) : certains installateurs de téléphones refusent
+          # un APK signé seulement en v2.
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" sign \
+            --ks app/android/app/debug.keystore --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out "sortie/shuhari-${court}.apk" \
+            app/android/app/build/outputs/apk/release/app-release.apk
           ls -la sortie
           echo "court=${court}" >> "$GITHUB_OUTPUT"
 
       - name: Vérification de l'APK (signature, version minimale, ABI)
         run: |
+          set -o pipefail
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           apk="$(ls sortie/*.apk)"
-          "$bt/apksigner" verify --verbose --min-sdk-version 24 "$apk"
-          "$bt/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|targetSdkVersion|native-code)"
+          "$bt/apksigner" verify --verbose --min-sdk-version 24 "$apk" | tee verif.txt
+          grep -q "Verified using v1 scheme (JAR signing): true" verif.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" verif.txt
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" verif.txt
+          if "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$apk" | grep -q testOnly; then echo "testOnly présent"; exit 1; fi
+          sha256sum "$apk"
+          "$bt/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|native-code)"
           "$bt/aapt2" dump badging "$apk" | grep -q "native-code: 'arm64-v8a' 'armeabi-v7a'"
           "$bt/zipalign" -c -P 16 -v 4 "$apk" | tail -1
 
