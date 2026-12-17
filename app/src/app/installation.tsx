@@ -31,6 +31,7 @@ import {
 import { NOM_EXEMPLE } from '../moteur';
 import { REGLAGES_PAR_DEFAUT, SOURCE_EXEMPLE, type SourcePlan, erreursReglages, nouveauParcours } from '../parcours';
 import { ESPACE, type Theme, useStyles } from '../theme';
+import { personnage } from '../univers';
 
 /** Taille de la figure : grande à la bienvenue, plus petite aux étapes suivantes (maquette). */
 const FIGURE_BIENVENUE = 132;
@@ -53,9 +54,9 @@ export default function Installation() {
   const [choix, setChoix] = useState<{ source: SourcePlan; importe: boolean } | null>(null);
   const [refus, setRefus] = useState<string | null>(null);
   const [lecture, setLecture] = useState(false);
-  /** Lot U2 : le compagnon choisi et le nom tel qu'il est tapé (vide = nom par défaut). */
+  /** Lot U2 : le compagnon choisi et le nom tel qu'il est tapé, prérempli avec le nom par défaut. */
   const [compagnon, setCompagnon] = useState<CompagnonChoisi>(compagnonParDefaut());
-  const [nom, setNom] = useState('');
+  const [nom, setNom] = useState(compagnonParDefaut().nom);
 
   useFocusEffect(
     useCallback(() => {
@@ -206,6 +207,8 @@ export default function Installation() {
             nom={nom}
             onChange={(r, c) => {
               changer(r);
+              // Le nom suit le personnage, sauf si l'utilisateur en a tapé un autre.
+              if (nom.trim() === '' || nom.trim() === personnage(compagnon.personnage).nomParDefaut) setNom(c.nom);
               setCompagnon(c);
             }}
             onNom={setNom}
