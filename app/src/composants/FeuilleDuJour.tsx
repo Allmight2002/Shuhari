@@ -73,6 +73,7 @@ export function FeuilleDuJour({
     setNote('');
     setAvecNote(false);
     setErreur(null);
+    setNormale(false);
     if (r.parcours) fait(r.parcours);
   };
 

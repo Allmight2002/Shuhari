@@ -133,12 +133,22 @@ export function nouveauParcours(
 }
 
 /**
+ * Jours couverts par la file des messages du compagnon. Trente jours, et non sept : sans
+ * ouverture de l'application, rien ne recalcule la file, et le téléphone se tairait dès le
+ * 8e jour (le ton encourageant de la 2e semaine ne partirait jamais). Après 3 messages sans
+ * réaction, le moteur n'envoie plus qu'un message tous les 3 jours : une douzaine de
+ * notifications sur 30 jours, loin du plafond de 64 d'iOS. Les petites questions et les
+ * « Le saviez-vous ? » restent sur 7 jours.
+ */
+export const JOURS_MESSAGES = 30;
+
+/**
  * À chaque ouverture, et après chaque action : note les notifications déjà
- * parties, puis recalcule celles des 7 prochains jours.
+ * parties, puis recalcule celles des 30 prochains jours.
  */
 export function actualiser(p: Parcours, quand: Instant): Parcours {
   const suivi = noterNotificationsPassees(p.suivi, p.file, quand);
-  return { ...p, suivi, file: fileDeNotifications(suivi, p.reglages, quand, TEXTES) };
+  return { ...p, suivi, file: fileDeNotifications(suivi, p.reglages, quand, TEXTES, JOURS_MESSAGES) };
 }
 
 const MESSAGES_ERREUR: Partial<Record<ErreurAction, string>> = {

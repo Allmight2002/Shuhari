@@ -5,11 +5,11 @@ import { lireJourReporte } from './jourReporte';
 import { noterQuestionsPassees } from './logique/humeur';
 import { COULEUR_SAVOIR } from './theme/themes';
 import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, PREFIXE_SAVOIR, fileLegere, fileSavoir, habillerMessage } from './logique/rappels';
-import type { Parcours } from './parcours';
+import { type Parcours, actualiser } from './parcours';
 import { enCours } from './logique/mesParcours';
 import { fileCommune } from './logique/deuxParcours';
 import { type CategorieNotification, REPONSES, habillage, registre } from './reponses';
-import { ecrireHumeur, lireAutresEnCours, lireHumeur, lireIndexStocke } from './stockage';
+import { ecrire, ecrireHumeur, lireAutresEnCours, lireHumeur, lireIndexStocke } from './stockage';
 
 /**
  * Notifications locales : la file calculée par le moteur est programmée sur le
@@ -119,11 +119,47 @@ export async function toutRetirer(): Promise<void> {
  * un, est relu. Un jour où les deux ont un message, une seule notification part (section 6.6).
  */
 export async function programmer(p: Parcours): Promise<void> {
-  const [index, autres] = await Promise.all([lireIndexStocke(), lireAutresEnCours(p.id)]);
-  const affiche = (p.id && index.affiche !== p.id ? autres.find((x) => x.id === index.affiche) : undefined) ?? p;
-  // Seuls les parcours en cours ont des notifications ; un parcours terminé affiché garde les siennes.
-  const liste = [affiche, ...[p, ...autres].filter((x) => x !== affiche && (!x.id || enCours(index).some((e) => e.id === x.id)))];
-  await programmerTous(affiche, liste);
+  // Les notifications ne doivent jamais faire échouer ce qui les appelle : le parcours est déjà
+  // enregistré quand on les programme (un refus du système ne doit pas afficher « pas enregistré »).
+  try {
+    const [index, lus] = await Promise.all([lireIndexStocke(), lireAutresEnCours(p.id)]);
+    const autres = await actualiserAutres(lus);
+    const affiche = (p.id && index.affiche !== p.id ? autres.find((x) => x.id === index.affiche) : undefined) ?? p;
+    // Seuls les parcours en cours ont des notifications ; un parcours terminé affiché garde les siennes.
+    const liste = [affiche, ...[p, ...autres].filter((x) => x !== affiche && (!x.id || enCours(index).some((e) => e.id === x.id)))];
+    await programmerTous(affiche, liste);
+  } catch (e) {
+    console.warn('Shuhari : notifications non programmées', e);
+  }
+}
+
+/**
+ * Les autres parcours en cours, relus du stockage : leur file a été calculée à leur dernière
+ * actualisation et peut dater de plusieurs jours. Ils sont actualisés comme le parcours affiché
+ * (messages partis notés, file recalculée) et réécrits, pour que leur compteur de silence avance
+ * et que leurs messages continuent après une semaine.
+ */
+async function actualiserAutres(lus: readonly Parcours[]): Promise<Parcours[]> {
+  const quand = maintenant();
+  const r: Parcours[] = [];
+  for (const x of lus) {
+    const a = actualiser(x, quand);
+    try {
+      r.push(await ecrire(a));
+    } catch {
+      r.push(a);
+    }
+  }
+  return r;
+}
+
+/** Programme une notification ; un refus (date passée, autorisation retirée) n'arrête pas les suivantes. */
+async function planifier(demande: Notifications.NotificationRequestInput): Promise<void> {
+  try {
+    await Notifications.scheduleNotificationAsync(demande);
+  } catch (e) {
+    console.warn(`Shuhari : notification ${demande.identifier ?? ''} refusée`, e);
+  }
 }
 
 async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<void> {
@@ -146,9 +182,9 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
   );
   const aujourdhui = jourDe(quand);
   const fixes = new Set(REPONSES.map((c) => c.id));
-  for (const m of fileCommune(liste)) {
+  for (const m of fileCommune(liste, quand)) {
     if (m.type === 'deux') {
-      await Notifications.scheduleNotificationAsync({
+      await planifier({
         identifier: `${PREFIXE}deux-${m.quand}`,
         content: {
           title: 'Deux séances aujourd’hui',
@@ -166,7 +202,7 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
     // Les catégories des questions de révision sont déclarées pour le plan affiché seulement :
     // celles de l'autre parcours partent sans boutons (toucher ouvre l'application).
     const categorie = h.categorie && (q === p || fixes.has(h.categorie)) ? h.categorie : null;
-    await Notifications.scheduleNotificationAsync({
+    await planifier({
       identifier: `${PREFIXE}${q.id ? `${q.id}-` : ''}${n.quand}`,
       content: {
         title: texte.titre,
@@ -185,7 +221,7 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
     });
   }
   for (const n of legers) {
-    await Notifications.scheduleNotificationAsync({
+    await planifier({
       identifier: n.identifiant,
       content: {
         title: n.titre,
@@ -198,7 +234,7 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
   }
   // « Le saviez-vous ? » : sans bouton, texte déplié par Android, hors du plafond de trois.
   for (const n of fileSavoir(p, quand)) {
-    await Notifications.scheduleNotificationAsync({
+    await planifier({
       identifier: n.identifiant,
       content: { title: n.titre, body: n.corps, color: COULEUR_SAVOIR, data: { savoir: true } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: CANAL_SAVOIR },
