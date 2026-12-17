@@ -9,7 +9,7 @@ Date : 17 décembre 2026. Base : `main` après la vague 3 (lots A5 et A7 fusionn
 | `npm run verifier` à la racine | Types verts ; 29 fichiers, 474 tests verts (dont les 13 du parcours complet ci-dessous) |
 | `npx tsc --noEmit` dans `app/` | Vert |
 | Bundle Android (`npx expo export:embed --platform android --dev false`) | Construit, 1407 modules |
-| APK de release | Construit sur GitHub Actions (`.github/workflows/apk.yml`), publié en pré-version `apk-4a55d92` |
+| APK de release | Construit sur GitHub Actions (`.github/workflows/apk.yml`), publié en pré-version `apk-c513a6c` (la première, `apk-4a55d92`, a été refusée par le téléphone : voir plus bas) |
 | Test sur téléphone | **Non fait** : il revient à l'utilisateur (liste de contrôle en fin de document) |
 
 Environnement : Node 24 ; dépendances de `app/` installées avec `npm ci --legacy-peer-deps`
@@ -21,18 +21,38 @@ Environnement : Node 24 ; dépendances de `app/` installées avec `npm ci --lega
 Le SDK Android ne se télécharge pas depuis l'environnement de l'agent (site de Google
 refusé). L'APK est donc construit par GitHub Actions, sur le runner Ubuntu qui a le SDK :
 `npm run verifier`, `tsc` d'`app/`, `expo prebuild --platform android`, puis
-`./gradlew assembleRelease` (Java 17, arm64-v8a seulement). Le workflow se lance à chaque
+`./gradlew assembleRelease` (Java 17, arm64-v8a et armeabi-v7a), puis une nouvelle signature
+v1, v2 et v3 avec `apksigner`. Le workflow se lance à chaque
 push sur `lot-2-a10-integration`, ou à la main (workflow_dispatch), et publie l'APK dans
 une pré-version du dépôt.
 
-- Pré-version : `apk-4a55d92`, fichier `shuhari-4a55d92.apk`, 28,2 Mo.
-- SHA-256 : `59ffc8bb2e0180bf902150577f1ba4802d1ca0a2fb6f07b84bc4fd07b07d75fa`.
-- Contenu vérifié : bloc de signature APK présent, bibliothèques arm64-v8a, bundle
-  JavaScript embarqué.
+- Pré-version à utiliser : `apk-c513a6c`, fichier `shuhari-c513a6c.apk`, 42,4 Mo.
+- SHA-256 : `9d5142162e2d1359384959d57d24c8294eaa22ce900aaa8fde383faff6736cf1`.
+- Vérifié par la construction et à nouveau après téléchargement : `apksigner verify` réussit
+  (v1, v2 et v3), un seul signataire ; `minSdkVersion` 24, `targetSdkVersion` 36 ;
+  bibliothèques arm64-v8a et armeabi-v7a ; pas de `testOnly` ; `zipalign -c -P 16` réussi.
+
 - Signé avec la clé de débogage du gabarit Expo : l'APK s'installe pour les tests ; une
   publication sur le Play Store demandera une clé de release (futur lot).
 - Premier essai sur GitHub : échec transitoire de résolution du plugin Gradle
   `foojay-resolver-convention` ; la relance a réussi sans changement.
+
+### Installation refusée sur le premier APK
+
+Le 17 décembre, le Redmi 13C de l'utilisateur a refusé `shuhari-4a55d92.apk` avec
+« L'application n'a pas été installée, car le package semble ne pas être valide ».
+Pistes écartées sur ce fichier : téléchargement complet (taille identique à la release),
+pas de `testOnly`, signature v2 valide, manifeste correct (`exported` partout où il le faut),
+`resources.arsc` non compressé et aligné, bibliothèques alignées sur 16 Ko. Le Redmi 13C
+est un téléphone 64 bits, donc l'absence de code 32 bits n'était pas la cause.
+
+Deux changements sans coût ont été faits : ajout d'armeabi-v7a (pré-version `apk-e11dbf4`,
+signée v2 seulement) puis signature v1 + v2 + v3 (`apk-c513a6c`). La cause exacte n'est pas
+prouvée : il reste possible que l'installateur de HyperOS ait échoué pour une raison propre
+au téléphone (autorisation « sources inconnues » accordée en cours d'installation,
+installation lancée depuis la notification de Chrome). Si le nouvel APK est refusé aussi,
+il faut la version d'Android et de HyperOS du téléphone, et un essai depuis le
+Gestionnaire de fichiers.
 
 ## Parcours complet sur la logique pure
 
