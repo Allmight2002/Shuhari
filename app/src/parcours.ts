@@ -24,6 +24,7 @@ import {
 } from '../../src/index.js';
 import { type CompagnonChoisi, compagnonDe } from './compagnon-choisi';
 import type { Profil } from './profil';
+import type { Lecture as LectureConseillee } from '../../ia/lectures.js';
 import { CATALOGUE_EXEMPLE, DEPART_EXEMPLE, PLAN_EXEMPLE, TEXTES } from './moteur';
 
 /**
@@ -32,6 +33,11 @@ import { CATALOGUE_EXEMPLE, DEPART_EXEMPLE, PLAN_EXEMPLE, TEXTES } from './moteu
  */
 
 export interface Parcours {
+  /**
+   * Identifiant dans l'index des parcours (lot R3, « p20261218a »), posé à la lecture.
+   * Absent : un parcours pas encore enregistré, ou celui qu'il remplace (restauration).
+   */
+  id?: string;
   suivi: Suivi;
   reglages: Reglages;
   /** Notifications programmées sur le téléphone lors du dernier calcul. */
@@ -51,6 +57,8 @@ export interface Parcours {
    * Absent : pas de prénom, rappels activés (voir profilDe).
    */
   profil?: Profil;
+  /** Lectures conseillées vérifiées (lot R2), rangées sous « shuhari.p.<id>.lectures ». */
+  lectures?: LectureConseillee[];
 }
 
 /** Catalogue actif du parcours : le sien, sinon celui du parcours d'exemple. */
@@ -64,7 +72,12 @@ export interface SourcePlan {
   depart: DateJour;
   /** Absent : parcours d'exemple, avec son catalogue intégré. */
   catalogue?: EntreeCatalogue[];
+  /** Lectures vérifiées arrivées avec le plan (fichier importé, lot R2). */
+  lectures?: LectureConseillee[];
 }
+
+/** Une source avec son propre catalogue (plan importé ou écrit par l'IA). */
+export type SourceComplete = SourcePlan & { catalogue: EntreeCatalogue[] };
 
 /** Le parcours d'exemple (plan Python du lot 2). */
 export const SOURCE_EXEMPLE: SourcePlan = { plan: PLAN_EXEMPLE, depart: DEPART_EXEMPLE };
@@ -109,7 +122,13 @@ export function nouveauParcours(
   if (!suivi.ok) return { ok: false, erreur: 'Le plan n’a pas pu être daté.' };
   return {
     ok: true,
-    valeur: { suivi: suivi.valeur, reglages, file: [], ...(source.catalogue ? { catalogue: source.catalogue } : {}) },
+    valeur: {
+      suivi: suivi.valeur,
+      reglages,
+      file: [],
+      ...(source.catalogue ? { catalogue: source.catalogue } : {}),
+      ...(source.lectures && source.lectures.length > 0 ? { lectures: source.lectures } : {}),
+    },
   };
 }
 
@@ -181,7 +200,7 @@ export interface VueDuJour {
   objectif: string;
   situation: string;
   etape: { titre: string; competence: string; numero: number; total: number } | null;
-  prochaineSeance: { titre: string; duree: number; numero: number; sur: number; ressource: string; url: string | null } | null;
+  prochaineSeance: { titre: string; duree: number; numero: number; sur: number} | null;
   peutAvancer: boolean;
 }
 
@@ -209,7 +228,6 @@ export function vueDuJour(p: Parcours, aujourdhui: DateJour): VueDuJour {
   const courante = etat.etapeCourante;
   const indexSeance = etat.seancesUtilisateur - (courante?.debut ?? 0);
   const seance = courante && etat.seancesUtilisateur < courante.fin ? courante.etape.seances[indexSeance] : undefined;
-  const ressource = seance ? catalogueDe(p).find((c) => c.id === seance.ressource) : undefined;
   const competence = courante ? p.suivi.plan.competences[courante.competence] : undefined;
   return {
     etat,
@@ -226,8 +244,6 @@ export function vueDuJour(p: Parcours, aujourdhui: DateJour): VueDuJour {
             duree: seance.duree_min,
             numero: indexSeance + 1,
             sur: courante.fin - courante.debut,
-            ressource: ressource ? `${ressource.titre} · ${ressource.source}` : seance.ressource,
-            url: ressource?.url ?? null,
           }
         : null,
     peutAvancer: !etat.termine && !etat.epreuveDisponible,

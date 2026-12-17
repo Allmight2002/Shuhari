@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { declarer } from '../actions';
 import type { FeuilleDuJour as Contenu, LigneASavoir } from '../logique/accueil';
 import type { Niveau, ReponseHumeur } from '../logique/humeur';
@@ -89,11 +89,6 @@ export function FeuilleDuJour({
         {adaptee?.lienNormale && (
           <View style={st.gauche}>
             <LienAction titre={adaptee.lienNormale} onPress={() => setNormale(true)} />
-          </View>
-        )}
-        {contenu.type === 'seance' && contenu.url !== null && (
-          <View style={st.gauche}>
-            <LienAction titre="Ouvrir la ressource" navigation onPress={() => void Linking.openURL(contenu.url!)} />
           </View>
         )}
       </View>

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { exporterJournal, importerJournal, type NotificationProgrammee } from '../../src/index.js';
+import { exporterJournal, importerJournal, jourDe, type NotificationProgrammee } from '../../src/index.js';
+import { lireLectures } from '../../ia/lectures.js';
 import { maintenant } from './horloge';
 import { ajouterRepondue } from './logique/repondues';
 import { lireCatalogueStocke } from './logique/plan-importe';
@@ -7,36 +8,103 @@ import { CLE_COMPAGNON, compagnonDe, lireCompagnonStocke } from './compagnon-cho
 import { type Parcours, catalogueDe } from './parcours';
 import { CLE_PROFIL, lireProfilStocke, profilDe } from './profil';
 import { CLE_HUMEUR, type Humeur, lireHumeurStockee } from './logique/humeur';
+import { type ResumeParcours, lireHistorique } from './logique/historique';
+import {
+  type EntreeParcours,
+  type IndexParcours,
+  INDEX_VIDE,
+  ajouter,
+  enCours as parcoursEnCours,
+  entree,
+  lireIndex,
+  normaliser,
+  nouvelId,
+  peutCommencer,
+} from './logique/mesParcours';
 
 /**
- * Le parcours est stocké sur le téléphone, au format d'export du journal :
- * il est vérifié à chaque lecture par l'import du moteur. La file des
- * notifications programmées est stockée à part.
+ * Le stockage du téléphone (lot R3, docs/spec-ressources-et-profil.md, section 6.3).
  *
- * Lot P1 : le catalogue du parcours est stocké sous `shuhari.catalogue`, écrit avec le
- * journal en une seule fois. Clé absente ou « null » : catalogue du parcours d'exemple
- * (installations du lot 2).
+ * Chaque parcours a ses clés « shuhari.p.<id>.journal » (format d'export du moteur, vérifié à
+ * chaque lecture par l'import), « .catalogue », « .lectures » et « .file » (notifications
+ * programmées de ce parcours). L'index « shuhari.parcours » liste les parcours et dit lequel
+ * est affiché. Le compagnon et le profil restent communs.
+ *
+ * Migration : à la première lecture après la mise à jour, l'ancien parcours (« shuhari.journal »,
+ * « shuhari.catalogue », « shuhari.file ») devient le parcours « p<début>a » en cours ; les
+ * anciennes clés ne sont effacées qu'une fois les nouvelles écrites et relues.
  */
 
 const CLE_JOURNAL = 'shuhari.journal';
 const CLE_FILE = 'shuhari.file';
 const CLE_REPONDUES = 'shuhari.repondues';
 export const CLE_CATALOGUE = 'shuhari.catalogue';
+export const CLE_INDEX = 'shuhari.parcours';
+export const CLE_HISTORIQUE = 'shuhari.historique';
+
+type Partie = 'journal' | 'catalogue' | 'lectures' | 'file';
+const PARTIES: readonly Partie[] = ['journal', 'catalogue', 'lectures', 'file'];
+export const cleParcours = (id: string, partie: Partie): string => `shuhari.p.${id}.${partie}`;
 
 export type Lecture = { etat: 'aucun' } | { etat: 'ok'; parcours: Parcours } | { etat: 'illisible'; erreurs: string[] };
 
-export async function lire(): Promise<Lecture> {
-  const [journal, file, catalogueBrut, compagnonBrut, profilBrut] = await Promise.all([
+async function migrer(): Promise<IndexParcours> {
+  const [journal, file, catalogueBrut] = await Promise.all([
     AsyncStorage.getItem(CLE_JOURNAL),
     AsyncStorage.getItem(CLE_FILE),
     AsyncStorage.getItem(CLE_CATALOGUE),
+  ]);
+  if (!journal) return INDEX_VIDE;
+  let debut = jourDe(maintenant());
+  let objectif = 'Mon parcours';
+  const catalogue = lireCatalogueStocke(catalogueBrut);
+  if (catalogue.ok) {
+    const r = importerJournal(journal, catalogueDe(catalogue.valeur ? { catalogue: catalogue.valeur } : {}));
+    if (r.ok) {
+      debut = r.valeur.suivi.dateDebut;
+      objectif = r.valeur.suivi.plan.objectif;
+    }
+  }
+  const index0 = INDEX_VIDE;
+  const id = nouvelId(index0, debut);
+  const index = ajouter(index0, { id, etat: 'en_cours', objectif, debut, fin: null })!;
+  await AsyncStorage.multiSet([
+    [cleParcours(id, 'journal'), journal],
+    [cleParcours(id, 'file'), file ?? '[]'],
+    [cleParcours(id, 'catalogue'), catalogueBrut ?? 'null'],
+    [CLE_INDEX, JSON.stringify(index)],
+  ]);
+  // Les anciennes clés ne partent qu'une fois le nouveau journal relu à l'identique.
+  if ((await AsyncStorage.getItem(cleParcours(id, 'journal'))) === journal) {
+    await AsyncStorage.multiRemove([CLE_JOURNAL, CLE_FILE, CLE_CATALOGUE]);
+  }
+  return index;
+}
+
+/** L'index des parcours ; migre l'ancien parcours unique au premier appel. */
+export async function lireIndexStocke(): Promise<IndexParcours> {
+  const index = lireIndex(await AsyncStorage.getItem(CLE_INDEX));
+  return index ?? migrer();
+}
+
+async function ecrireIndex(index: IndexParcours): Promise<void> {
+  await AsyncStorage.setItem(CLE_INDEX, JSON.stringify(index));
+}
+
+/** Lit un parcours par son identifiant, avec le compagnon et le profil communs. */
+export async function lireParcours(id: string): Promise<Lecture> {
+  const [journal, file, catalogueBrut, lecturesBrut, compagnonBrut, profilBrut] = await Promise.all([
+    AsyncStorage.getItem(cleParcours(id, 'journal')),
+    AsyncStorage.getItem(cleParcours(id, 'file')),
+    AsyncStorage.getItem(cleParcours(id, 'catalogue')),
+    AsyncStorage.getItem(cleParcours(id, 'lectures')),
     AsyncStorage.getItem(CLE_COMPAGNON),
     AsyncStorage.getItem(CLE_PROFIL),
   ]);
   if (!journal) return { etat: 'aucun' };
   const catalogue = lireCatalogueStocke(catalogueBrut);
   if (!catalogue.ok) return { etat: 'illisible', erreurs: catalogue.erreur };
-  const r = importerJournal(journal, catalogueDe({ catalogue: catalogue.valeur }));
+  const r = importerJournal(journal, catalogueDe(catalogue.valeur ? { catalogue: catalogue.valeur } : {}));
   if (!r.ok) return { etat: 'illisible', erreurs: r.erreur };
   let programmees: NotificationProgrammee[] = [];
   try {
@@ -44,33 +112,150 @@ export async function lire(): Promise<Lecture> {
   } catch {
     programmees = [];
   }
+  const competences = r.valeur.suivi.plan.competences.length;
+  const lectures = lecturesBrut ? lireLectures(lectureJson(lecturesBrut), competences) : [];
   return {
     etat: 'ok',
     parcours: {
+      id,
       ...r.valeur,
       file: programmees,
       ...(catalogue.valeur ? { catalogue: catalogue.valeur } : {}),
+      ...(lectures.length > 0 ? { lectures } : {}),
       compagnon: lireCompagnonStocke(compagnonBrut),
       profil: lireProfilStocke(profilBrut),
     },
   };
 }
 
-export async function ecrire(p: Parcours): Promise<void> {
-  await AsyncStorage.multiSet([
-    [CLE_JOURNAL, exporterJournal(p.suivi, p.reglages, maintenant())],
-    [CLE_FILE, JSON.stringify(p.file)],
-    // Toujours écrit avec le journal : un catalogue d'un ancien parcours ne peut pas rester.
-    [CLE_CATALOGUE, JSON.stringify(p.catalogue ?? null)],
-    // Lot U2 : le compagnon choisi, toujours écrit avec le journal (Mira s'il n'y en a pas).
+function lectureJson(brut: string): unknown {
+  try {
+    return JSON.parse(brut);
+  } catch {
+    return [];
+  }
+}
+
+/** Le parcours demandé, ou celui affiché sur la carte. */
+export async function lire(id?: string): Promise<Lecture> {
+  const index = await lireIndexStocke();
+  const cible = id ?? index.affiche;
+  if (!cible || !entree(index, cible)) return { etat: 'aucun' };
+  return lireParcours(cible);
+}
+
+/** Les autres parcours en cours que celui donné (notifications à deux parcours). */
+export async function lireAutresEnCours(id: string | undefined): Promise<Parcours[]> {
+  const index = await lireIndexStocke();
+  const r: Parcours[] = [];
+  for (const e of parcoursEnCours(index)) {
+    if (e.id === id) continue;
+    const l = await lireParcours(e.id);
+    if (l.etat === 'ok') r.push(l.parcours);
+  }
+  return r;
+}
+
+function paires(id: string, p: Parcours): [string, string][] {
+  return [
+    [cleParcours(id, 'journal'), exporterJournal(p.suivi, p.reglages, maintenant())],
+    [cleParcours(id, 'file'), JSON.stringify(p.file)],
+    // Toujours écrit avec le journal : un catalogue d'un ancien plan ne peut pas rester.
+    [cleParcours(id, 'catalogue'), JSON.stringify(p.catalogue ?? null)],
+    [cleParcours(id, 'lectures'), JSON.stringify(p.lectures ?? [])],
+    // Lot U2 et lot N : le compagnon et le profil, communs, toujours écrits avec le journal.
     [CLE_COMPAGNON, JSON.stringify(compagnonDe(p))],
-    // Lot N : le prénom et les interrupteurs des rappels, écrits de même.
     [CLE_PROFIL, JSON.stringify(profilDe(p))],
+  ];
+}
+
+/**
+ * Écrit un parcours sous son identifiant. Sans identifiant, il remplace le parcours affiché
+ * (restauration) ; s'il n'y a aucun parcours (installation), il devient le premier.
+ * Renvoie le parcours avec son identifiant.
+ */
+export async function ecrire(p: Parcours, niveau?: string): Promise<Parcours> {
+  let index = await lireIndexStocke();
+  let id = p.id ?? index.affiche;
+  const objectif = p.suivi.plan.objectif;
+  const debut = p.suivi.dateDebut;
+  if (!id || !entree(index, id)) {
+    id = nouvelId(index, debut);
+    index = ajouter(index, { id, etat: 'en_cours', objectif, debut, fin: null, ...(niveau ? { niveau } : {}) }) ?? index;
+  } else {
+    index = { ...index, parcours: index.parcours.map((e) => (e.id === id ? { ...e, objectif, debut } : e)) };
+  }
+  await AsyncStorage.multiSet([...paires(id, p), [CLE_INDEX, JSON.stringify(index)]]);
+  return { ...p, id };
+}
+
+/**
+ * Commence un nouveau parcours à côté de ceux en cours (refusé au-delà de deux) et l'affiche.
+ * `niveau` : réponse « Ton niveau » du diagnostic, gardée pour le profil (lot R4).
+ */
+export async function ajouterParcours(p: Parcours, niveau?: string): Promise<Parcours | null> {
+  const index = await lireIndexStocke();
+  if (!peutCommencer(index)) return null;
+  const debut = p.suivi.dateDebut;
+  const id = nouvelId(index, debut);
+  const suite = ajouter(index, { id, etat: 'en_cours', objectif: p.suivi.plan.objectif, debut, fin: null, ...(niveau ? { niveau } : {}) });
+  if (!suite) return null;
+  await AsyncStorage.multiSet([...paires(id, p), [CLE_INDEX, JSON.stringify(suite)]]);
+  return { ...p, id };
+}
+
+export async function ecrireIndexStocke(index: IndexParcours): Promise<void> {
+  await ecrireIndex(index);
+}
+
+export async function lireHistoriqueStocke(): Promise<ResumeParcours[]> {
+  try {
+    return lireHistorique(await AsyncStorage.getItem(CLE_HISTORIQUE));
+  } catch {
+    return [];
+  }
+}
+
+export async function ecrireHistorique(h: readonly ResumeParcours[]): Promise<void> {
+  await AsyncStorage.setItem(CLE_HISTORIQUE, JSON.stringify(h));
+}
+
+/** Efface les clés d'un parcours retiré du profil. */
+export async function effacerParcours(id: string): Promise<void> {
+  await AsyncStorage.multiRemove(PARTIES.map((x) => cleParcours(id, x)));
+}
+
+/** Remplace tout (restauration d'une sauvegarde de version 2) : les parcours, l'index, l'historique. */
+export async function remplacerTout(
+  liste: readonly { entree: EntreeParcours; parcours: Parcours }[],
+  affiche: string | null,
+  historique: readonly ResumeParcours[],
+): Promise<void> {
+  const ancien = await lireIndexStocke();
+  await AsyncStorage.multiRemove(ancien.parcours.flatMap((e) => PARTIES.map((x) => cleParcours(e.id, x))));
+  const index = normaliser({ parcours: liste.map((x) => x.entree), affiche });
+  await AsyncStorage.multiSet([
+    ...liste.flatMap((x) => paires(x.entree.id, x.parcours).slice(0, 4)),
+    ...(liste[0] ? paires(liste[0].entree.id, liste[0].parcours).slice(4) : []),
+    [CLE_INDEX, JSON.stringify(index)],
+    [CLE_HISTORIQUE, JSON.stringify(historique)],
   ]);
 }
 
 export async function effacer(): Promise<void> {
-  await AsyncStorage.multiRemove([CLE_JOURNAL, CLE_FILE, CLE_REPONDUES, CLE_CATALOGUE, CLE_COMPAGNON, CLE_PROFIL, CLE_HUMEUR]);
+  const index = await lireIndexStocke();
+  await AsyncStorage.multiRemove([
+    ...index.parcours.flatMap((e) => PARTIES.map((x) => cleParcours(e.id, x))),
+    CLE_INDEX,
+    CLE_HISTORIQUE,
+    CLE_JOURNAL,
+    CLE_FILE,
+    CLE_REPONDUES,
+    CLE_CATALOGUE,
+    CLE_COMPAGNON,
+    CLE_PROFIL,
+    CLE_HUMEUR,
+  ]);
 }
 
 // ---------------------------------------------------------------------------

@@ -9,6 +9,7 @@
 - [ ] L'objectif est celui du testeur, dans ses mots.
 - [ ] La date d'arrivée et le rythme sont tenables pour sa semaine.
 - [ ] Chaque lien s'ouvre, est gratuit, et correspond au titre de la séance.
+- [ ] Chaque titre de séance dit l'action concrète à faire, sans avoir à ouvrir de lien.
 - [ ] Chaque question a une seule bonne réponse, et je saurais la justifier.
 - [ ] Les épreuves « mesure » et « production » ont un critère que le testeur peut juger seul.
 - [ ] Rien ne ressemble à un conseil professionnel sur un cas réel.

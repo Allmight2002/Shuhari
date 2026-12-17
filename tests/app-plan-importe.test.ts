@@ -169,10 +169,11 @@ describe("PI1 · un fichier de plan valide démarre un parcours daté d'aujourd'
     ]);
   });
 
-  it("« Je bloque » propose les ressources du plan importé, pas celles de l'exemple", () => {
+  it("« Je bloque » suit le plan importé, sans proposer de ressource (lot R)", () => {
     const p = demarre();
-    const r = recours(p.suivi, `${AUJOURDHUI}T18:00`, catalogueDe(p));
-    expect(r.aRevoir.map((x) => x.titre)).toContain("Le matériel de base");
+    const r = recours(p.suivi, `${AUJOURDHUI}T18:00`);
+    expect(r.moment).toBe("seance");
+    expect(r.competence).toBe(0);
   });
 });
 
@@ -328,15 +329,15 @@ describe("PI6 · aucun texte de l'installation ne suppose Python (section 8.6)",
   });
 
   it("les écrans d'installation et de changement ne nomment ni Python ni la programmation", () => {
-    for (const ecran of ["installation.tsx", "changer-parcours.tsx"]) {
+    for (const ecran of ["installation.tsx", "commencer-parcours.tsx", "mes-parcours.tsx"]) {
       const source = readFileSync(join(__dirname, "../app/src/app", ecran), "utf8");
       expect(source).not.toMatch(/Python|programmation/i);
     }
     expect(Object.values(CHOIX_PARCOURS).map((c) => JSON.stringify(c)).join(" ")).not.toMatch(/Python|programmation/i);
   });
 
-  it("le menu mène à « Changer de parcours », en dernier", () => {
-    expect(MENU.at(-1)).toEqual({ libelle: "Changer de parcours", route: "/changer-parcours" });
+  it("le menu mène à « Mes parcours », en dernier (lot R3)", () => {
+    expect(MENU.at(-1)).toEqual({ libelle: "Mes parcours", route: "/mes-parcours" });
   });
 });
 

@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { type Reglages, jourDe } from '../../../src/index.js';
-import { enregistrer } from '../actions';
+import { enregistrer, rangerLectures } from '../actions';
 import { VUES_UNE_FOIS } from '../logique/rappels';
 import { ajouterVues } from '../stockage';
 import { Autorisations } from '../composants/Autorisations';
@@ -20,7 +20,7 @@ import {
   nomRetenu,
 } from '../compagnon-choisi';
 import { ouvrirFichierPlan } from '../fichierPlan';
-import { creationDisponible, reprendrePlanCree } from '../planIA';
+import { chercherLecturesEnLigne, creationDisponible, reprendreNiveau, reprendrePlanCree } from '../planIA';
 import { maintenant } from '../horloge';
 import {
   CHOIX_PARCOURS,
@@ -56,7 +56,7 @@ export default function Installation() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
   /** Le plan choisi : null tant que rien n'est choisi ; importe dit s'il vient d'un fichier ou de l'IA (ia). */
-  const [choix, setChoix] = useState<{ source: SourcePlan; importe: boolean; ia?: boolean } | null>(null);
+  const [choix, setChoix] = useState<{ source: SourcePlan; importe: boolean; ia?: boolean; niveau?: string } | null>(null);
   const [refus, setRefus] = useState<string | null>(null);
   const [lecture, setLecture] = useState(false);
   /** Lot U2 : le compagnon choisi et le nom tel qu'il est tapé, prérempli avec le nom par défaut. */
@@ -81,9 +81,10 @@ export default function Installation() {
   useFocusEffect(
     useCallback(() => {
       const cree = reprendrePlanCree();
+      const niveau = reprendreNiveau();
       if (cree) {
         setRefus(null);
-        setChoix({ source: cree, importe: true, ia: true });
+        setChoix({ source: cree, importe: true, ia: true, ...(niveau ? { niveau } : {}) });
       }
     }, []),
   );
@@ -105,7 +106,12 @@ export default function Installation() {
     if (!r.ok) return setErreur(r.erreur);
     setOccupe(true);
     try {
-      await enregistrer({ ...r.valeur, compagnon: choisi, profil: avecPrenom(profilParDefaut(), prenom) });
+      const p = await enregistrer({ ...r.valeur, compagnon: choisi, profil: avecPrenom(profilParDefaut(), prenom) }, choix?.niveau);
+      // Lot R2 : un plan écrit par l'IA cherche ses lectures en arrière-plan, sans attendre.
+      if (choix?.ia && p.id) {
+        const id = p.id;
+        void chercherLecturesEnLigne(p.suivi.plan, choix.niveau).then((l) => (l ? rangerLectures(id, l) : null));
+      }
       // Le prénom vient d'être demandé : la ligne « Comment veux-tu que je t'appelle ? » ne revient pas.
       await ajouterVues([VUES_UNE_FOIS.prenom]);
       router.replace('/');

@@ -282,7 +282,7 @@ describe("S1 – feuilleDuJour", () => {
     expect(f.surtitre).toBe(`Séance du jour · ${vue.prochaineSeance!.duree} min`);
     expect(f.surtitre).toMatch(/^Séance du jour · \d+ min$/);
     expect(f.titre).toBe(vue.prochaineSeance!.titre);
-    expect(f.url).toBe(vue.prochaineSeance!.url);
+    expect(f).not.toHaveProperty("url");
     expect(f.peutDeclarer).toBe(true);
   });
 

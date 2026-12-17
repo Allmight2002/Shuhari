@@ -1,15 +1,17 @@
 import { useRouter } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { jourDe } from '../../../src/index.js';
 import { ApercuPlan } from '../composants/ApercuPlan';
 import { BoutonPrincipal, BoutonSecondaire, CarteContexte, CarteOption, ChampTexte, Entete, LienAction, Page, Texte } from '../composants/ui';
+import { lireMesParcours, lireResumes } from '../actions';
 import { maintenant } from '../horloge';
+import { dixieme, historiqueAEnvoyer, parcoursProposes, phraseConsentement, type ResumeParcours, rythmePropose } from '../logique/historique';
+import { avertissementCharge, rythmeParDefaut } from '../logique/mesParcours';
 import {
   DIAGNOSTIC_PAR_DEFAUT,
   type Diagnostic,
   type MotifEchec,
-  NOTE_LIENS_IA,
   PHRASE_CONSENTEMENT,
   QUESTIONS_DIAGNOSTIC as Q,
   TEXTES_RELECTURE as T,
@@ -17,14 +19,14 @@ import {
   detailPlan,
   erreurDiagnostic,
 } from '../logique/plan-genere';
-import type { SourcePlan } from '../parcours';
+import type { SourcePlan, SourceComplete } from '../parcours';
 import { creerPlanEnLigne, deposerPlanCree } from '../planIA';
 import { ESPACE, type Theme, useStyles, useTheme } from '../theme';
 
 type Phase =
   | { nom: 'diagnostic' }
   | { nom: 'attente' }
-  | { nom: 'apercu'; source: Required<SourcePlan> }
+  | { nom: 'apercu'; source: SourceComplete }
   | { nom: 'echec'; motif: MotifEchec; message: string };
 
 /**
@@ -43,13 +45,44 @@ export default function CreerPlan() {
   const [codeDemande, setCodeDemande] = useState(false);
   const [remarque, setRemarque] = useState('');
   const [remarqueOuverte, setRemarqueOuverte] = useState(false);
+  // Lot R4 : les parcours passés proposés à l'envoi (cochés par défaut), le rythme prérempli.
+  const [proposes, setProposes] = useState<ResumeParcours[]>([]);
+  const [decoches, setDecoches] = useState<ReadonlySet<string>>(new Set());
+  const [noteRythme, setNoteRythme] = useState<string | null>(null);
+  const [autre, setAutre] = useState<{ objectif: string; seancesParSemaine: number } | null>(null);
   const aujourdhui = jourDe(maintenant());
   const erreur = erreurDiagnostic(d);
   const maj = (p: Partial<Diagnostic>) => setD((x) => ({ ...x, ...p }));
 
+  useEffect(() => {
+    void (async () => {
+      const resumes = await lireResumes();
+      setProposes(parcoursProposes(resumes));
+      const m = await lireMesParcours();
+      const enCours = m.enCours[0];
+      const autreRythme = enCours ? enCours.parcours.suivi.plan.rythme.seances_par_semaine : null;
+      if (enCours && autreRythme !== null) setAutre({ objectif: enCours.entree.objectif, seancesParSemaine: autreRythme });
+      const propose = rythmePropose(resumes);
+      const souhaite = Math.min(5, Math.max(2, propose?.valeur ?? DIAGNOSTIC_PAR_DEFAUT.seances));
+      const seances = Math.min(5, Math.max(2, rythmeParDefaut(autreRythme, souhaite)));
+      if (propose || autreRythme !== null) setD((x) => ({ ...x, seances }));
+      if (propose) setNoteRythme(propose.phrase);
+    })();
+  }, []);
+
+  const coches = proposes.filter((r) => !decoches.has(r.id));
+  const basculer = (id: string) =>
+    setDecoches((x) => {
+      const n = new Set(x);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const charge = avertissementCharge(autre, d.seances);
+
   const lancer = async (avecRemarque?: string) => {
     setPhase({ nom: 'attente' });
-    const r = await creerPlanEnLigne(demandeDepuisDiagnostic(d, aujourdhui, avecRemarque), code);
+    const r = await creerPlanEnLigne(demandeDepuisDiagnostic(d, aujourdhui, avecRemarque, historiqueAEnvoyer(coches)), code);
     if (r.ok) {
       setRemarque('');
       setRemarqueOuverte(false);
@@ -60,8 +93,8 @@ export default function CreerPlan() {
     }
   };
 
-  const utiliser = (source: Required<SourcePlan>) => {
-    deposerPlanCree(source);
+  const utiliser = (source: SourceComplete) => {
+    deposerPlanCree(source, d.niveau.trim() || undefined, code || undefined);
     router.back();
   };
 
@@ -91,7 +124,6 @@ export default function CreerPlan() {
             </Texte>
           ))}
         </View>
-        <CarteContexte surtitre="À savoir" phrase={NOTE_LIENS_IA} />
         {remarqueOuverte ? (
           <View style={st.bloc}>
             <ChampTexte libelle={T.remarque} valeur={remarque} onChange={setRemarque} placeholder={T.aideRemarque} multiligne autoFocus />
@@ -109,7 +141,7 @@ export default function CreerPlan() {
       entete={entete}
       pied={
         <View style={st.bloc}>
-          <Texte variante="secondaire">{PHRASE_CONSENTEMENT}</Texte>
+          <Texte variante="secondaire">{phraseConsentement(PHRASE_CONSENTEMENT, coches.length)}</Texte>
           <BoutonPrincipal
             titre={phase.nom === 'echec' ? 'Réessayer' : 'Créer mon plan'}
             desactive={erreur !== null}
@@ -136,9 +168,11 @@ export default function CreerPlan() {
       </Question>
 
       <Question titre={Q.seances.titre}>
+        {noteRythme && <Texte variante="secondaire">{noteRythme}</Texte>}
         {Q.seances.choix.map((c) => (
           <CarteOption key={c.valeur} titre={c.libelle} compacte selectionne={d.seances === c.valeur} onPress={() => maj({ seances: c.valeur })} />
         ))}
+        {charge && <Texte variante="secondaire">{charge}</Texte>}
       </Question>
 
       <Question titre={Q.duree.titre}>
@@ -160,6 +194,26 @@ export default function CreerPlan() {
         placeholder={Q.contraintes.aide}
         multiligne
       />
+
+      {proposes.length > 0 && (
+        <View style={st.bloc}>
+          <Texte variante="surtitre">Ce que j’envoie aussi</Texte>
+          <Texte variante="secondaire">Ce que tu as fait avant, pour un plan qui en tient compte. Décoche ce que tu ne veux pas envoyer.</Texte>
+          {proposes.map((r) => {
+            const v = r.competences.filter((c) => c.validee).length;
+            return (
+              <CarteOption
+                key={r.id}
+                titre={r.objectif}
+                effet={`${v} compétence${v > 1 ? 's' : ''} validée${v > 1 ? 's' : ''} sur ${r.competences.length} · ${dixieme(r.rythmeTenu)} séance${r.rythmeTenu >= 2 ? 's' : ''} par semaine`}
+                compacte
+                selectionne={!decoches.has(r.id)}
+                onPress={() => basculer(r.id)}
+              />
+            );
+          })}
+        </View>
+      )}
 
       {codeDemande && (
         <ChampTexte libelle="Code d’invitation" valeur={code} onChange={setCode} autoCapitalize="none" autoCorrect={false} />

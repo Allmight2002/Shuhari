@@ -1,0 +1,207 @@
+{
+  "lectures": [
+    {
+      "id": "yt-rfscVS0vtbw",
+      "format": "video",
+      "titre": "Learn Python - Full Course for Beginners [Tutorial]",
+      "auteurs": [
+        "freeCodeCamp.org"
+      ],
+      "annee": null,
+      "niveau": "shu",
+      "competence": 0,
+      "pourquoi": "Un cours vidéo complet, en anglais, pour revoir les bases en voyant le code s'écrire.",
+      "reference": {
+        "type": "youtube",
+        "video": "rfscVS0vtbw"
+      },
+      "verifie": {
+        "par": "youtube",
+        "le": "2026-12-17"
+      }
+    },
+    {
+      "id": "yt-_uQrJ0TkZlc",
+      "format": "video",
+      "titre": "Python Full Course for Beginners",
+      "auteurs": [
+        "Programming with Mosh"
+      ],
+      "annee": null,
+      "niveau": "shu",
+      "competence": 1,
+      "pourquoi": "Conditions et boucles expliquées clairement, en anglais, avec des exercices à refaire.",
+      "reference": {
+        "type": "youtube",
+        "video": "_uQrJ0TkZlc"
+      },
+      "verifie": {
+        "par": "youtube",
+        "le": "2026-12-17"
+      }
+    },
+    {
+      "id": "ol-OL34778246W",
+      "format": "livre",
+      "titre": "Apprenez à programmer en Python",
+      "auteurs": [
+        "Vincent Le Goff"
+      ],
+      "annee": 2019,
+      "niveau": "shu",
+      "competence": null,
+      "pourquoi": "Un autre manuel en français, très progressif, si le premier ne te convient pas.",
+      "reference": {
+        "type": "openlibrary",
+        "oeuvre": "OL34778246W"
+      },
+      "verifie": {
+        "par": "openlibrary",
+        "le": "2026-12-17"
+      }
+    },
+    {
+      "id": "ol-OL17920482W",
+      "format": "livre",
+      "titre": "Python crash course",
+      "auteurs": [
+        "Eric Matthes"
+      ],
+      "annee": 2015,
+      "niveau": "ha",
+      "competence": 3,
+      "pourquoi": "Revoit tout le parcours plus vite, puis te fait construire de vrais petits projets.",
+      "reference": {
+        "type": "openlibrary",
+        "oeuvre": "OL17920482W"
+      },
+      "verifie": {
+        "par": "openlibrary",
+        "le": "2026-12-17"
+      }
+    },
+    {
+      "id": "ol-OL17192141W",
+      "format": "livre",
+      "titre": "Automate the Boring Stuff with Python",
+      "auteurs": [
+        "Al Sweigart"
+      ],
+      "annee": 2015,
+      "niveau": "ha",
+      "competence": 4,
+      "pourquoi": "Pour écrire des programmes utiles au quotidien : fichiers, tableaux, tâches répétitives.",
+      "reference": {
+        "type": "openlibrary",
+        "oeuvre": "OL17192141W"
+      },
+      "verifie": {
+        "par": "openlibrary",
+        "le": "2026-12-17"
+      }
+    },
+    {
+      "id": "ol-OL16976951W",
+      "format": "livre",
+      "titre": "Think Python",
+      "auteurs": [
+        "Allen B. Downey",
+        "Allen Downey"
+      ],
+      "annee": 2009,
+      "niveau": "ha",
+      "competence": 3,
+      "pourquoi": "Apprend à penser comme un programmeur : découper un problème en fonctions.",
+      "reference": {
+        "type": "openlibrary",
+        "oeuvre": "OL16976951W"
+      },
+      "verifie": {
+        "par": "openlibrary",
+        "le": "2026-12-17"
+      }
+    },
+    {
+      "id": "ol-OL19543092W",
+      "format": "livre",
+      "titre": "Python Tricks: A Buffet of Awesome Python Features",
+      "auteurs": [
+        "Dan Bader"
+      ],
+      "annee": 2017,
+      "niveau": "ha",
+      "competence": 2,
+      "pourquoi": "De courtes leçons pour écrire un code Python plus clair, une fois les bases acquises.",
+      "reference": {
+        "type": "openlibrary",
+        "oeuvre": "OL19543092W"
+      },
+      "verifie": {
+        "par": "openlibrary",
+        "le": "2026-12-17"
+      }
+    },
+    {
+      "id": "ol-OL19932156W",
+      "format": "livre",
+      "titre": "Fluent Python",
+      "auteurs": [
+        "Luciano Ramalho"
+      ],
+      "annee": 2015,
+      "niveau": "ri",
+      "competence": 2,
+      "pourquoi": "La référence pour comprendre en profondeur listes, dictionnaires et le reste du langage.",
+      "reference": {
+        "type": "openlibrary",
+        "oeuvre": "OL19932156W"
+      },
+      "verifie": {
+        "par": "openlibrary",
+        "le": "2026-12-17"
+      }
+    },
+    {
+      "id": "ol-OL17192267W",
+      "format": "livre",
+      "titre": "Effective Python",
+      "auteurs": [
+        "Brett Slatkin"
+      ],
+      "annee": 2015,
+      "niveau": "ri",
+      "competence": 3,
+      "pourquoi": "Des conseils précis et argumentés pour écrire un Python de professionnel.",
+      "reference": {
+        "type": "openlibrary",
+        "oeuvre": "OL17192267W"
+      },
+      "verifie": {
+        "par": "openlibrary",
+        "le": "2026-12-17"
+      }
+    },
+    {
+      "id": "ol-OL3267304W",
+      "format": "livre",
+      "titre": "Structure and Interpretation of Computer Programs (SICP)",
+      "auteurs": [
+        "Harold Abelson",
+        "Gerald Jay Sussman",
+        "Julie Sussman"
+      ],
+      "annee": 1985,
+      "niveau": "ri",
+      "competence": null,
+      "pourquoi": "Un grand classique sur l'art de programmer, au-delà d'un seul langage. Exigeant.",
+      "reference": {
+        "type": "openlibrary",
+        "oeuvre": "OL3267304W"
+      },
+      "verifie": {
+        "par": "openlibrary",
+        "le": "2026-12-17"
+      }
+    }
+  ]
+}

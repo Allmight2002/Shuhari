@@ -108,7 +108,7 @@ describe("PL8 · relecture et données des testeurs", () => {
   it("docs/relecture-plan.md reprend la liste de relecture de la fiche", () => {
     const doc = lire("docs/relecture-plan.md");
     for (const point of LISTE_RELECTURE) expect(doc).toContain(`- [ ] ${point}`);
-    expect(LISTE_RELECTURE).toHaveLength(7);
+    expect(LISTE_RELECTURE).toHaveLength(8);
   });
   it("plans-testeurs/ est ignoré par Git", () => {
     expect(lire(".gitignore").split("\n")).toContain("plans-testeurs/");

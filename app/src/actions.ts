@@ -1,8 +1,31 @@
 import * as Notifications from 'expo-notifications';
 import { jourDe } from '../../src/index.js';
 import { maintenant } from './horloge';
-import { confirmer, programmer, retirer } from './notifications';
-import { type Parcours, type Transformation, actualiser, appliquer, avancer } from './parcours';
+import { CATEGORIE_DEUX_SEANCES, confirmer, programmer, retirer, toutRetirer } from './notifications';
+import {
+  type Parcours,
+  REGLAGES_PAR_DEFAUT,
+  type SourcePlan,
+  type Transformation,
+  actualiser,
+  appliquer,
+  avancer,
+  nouveauParcours,
+} from './parcours';
+import { type ResumeParcours, noterResume, resumerParcours } from './logique/historique';
+import type { Lecture } from '../../ia/lectures.js';
+import {
+  type EntreeParcours,
+  type IndexParcours,
+  TEXTES_MES_PARCOURS,
+  afficher,
+  arreter,
+  entree,
+  estTermine,
+  peutCommencer,
+  retirer as retirerDeIndex,
+  terminer,
+} from './logique/mesParcours';
 import { type Humeur, type Moment, type ReponseHumeur, repondreHumeur, reponsesPossibles } from './logique/humeur';
 import {
   HEURE_SEANCE_PAR_DEFAUT,
@@ -16,7 +39,24 @@ import {
 import { ACTION_TOUCHER, confirmationQuestionInconnue } from './logique/revision';
 import { lireJourReporte } from './jourReporte';
 import { aiguiller, categorieDeReponse, categoriePourAction } from './reponses';
-import { ajouterVues, ecrire, ecrireHumeur, enSerie, lire, lireHumeur, lireVues, marquerRepondue } from './stockage';
+import {
+  ajouterParcours,
+  ajouterVues,
+  ecrire,
+  ecrireHistorique,
+  ecrireHumeur,
+  ecrireIndexStocke,
+  effacerParcours,
+  enSerie,
+  lire,
+  lireHistoriqueStocke,
+  lireHumeur,
+  lireIndexStocke,
+  lireVues,
+  marquerRepondue,
+  remplacerTout,
+} from './stockage';
+import type { SauvegardeComplete, TousLesParcours } from './logique/sauvegarde';
 import { erreursReglages } from './parcours';
 
 /** Opérations de l'application : lire, appliquer une action du moteur, enregistrer, reprogrammer. */
@@ -50,20 +90,178 @@ export async function ouvrir(): Promise<Parcours | null> {
   return enSerie(async () => {
     const l = await lire();
     if (l.etat !== 'ok') return null;
-    const p = actualiser(await migrerHeureSeance(l.parcours), maintenant());
-    await ecrire(p);
+    const p = await ecrire(actualiser(await migrerHeureSeance(l.parcours), maintenant()));
+    await noterFin(p);
     await programmer(p);
     return p;
   });
 }
 
-export async function enregistrer(p: Parcours): Promise<Parcours> {
+/**
+ * Lot R3 : un parcours en cours dont la dernière épreuve est validée passe à « terminé » ;
+ * son résumé est écrit dans l'historique (section 6.4). Il reste affiché tant qu'aucun autre
+ * parcours n'est en cours.
+ */
+async function noterFin(p: Parcours): Promise<void> {
+  if (!p.id) return;
+  const aujourdhui = jourDe(maintenant());
+  const index = await lireIndexStocke();
+  const e = entree(index, p.id);
+  if (!e || e.etat !== 'en_cours' || !estTermine(p, aujourdhui)) return;
+  const suite = terminer(index, p.id, aujourdhui);
+  await ecrireIndexStocke(suite);
+  await ecrireHistorique(noterResume(await lireHistoriqueStocke(), resumerParcours(p, entree(suite, p.id)!, aujourdhui)));
+}
+
+export async function enregistrer(p: Parcours, niveau?: string): Promise<Parcours> {
   return enSerie(async () => {
-    const q = actualiser(p, maintenant());
-    await ecrire(q);
+    const q = await ecrire(actualiser(p, maintenant()), niveau);
     await programmer(q);
     return q;
   });
+}
+
+// ---------------------------------------------------------------------------
+// Lot R3 : plusieurs parcours
+// ---------------------------------------------------------------------------
+
+export interface MesParcours {
+  index: IndexParcours;
+  /** Parcours en cours, lus, dans l'ordre de l'index. */
+  enCours: { entree: EntreeParcours; parcours: Parcours }[];
+  /** Terminés et arrêtés ; `parcours` à null si son journal n'est plus lisible. */
+  passes: { entree: EntreeParcours; parcours: Parcours | null }[];
+  historique: ResumeParcours[];
+}
+
+export async function lireMesParcours(): Promise<MesParcours> {
+  return enSerie(async () => {
+    const index = await lireIndexStocke();
+    const enCours: MesParcours['enCours'] = [];
+    const passes: MesParcours['passes'] = [];
+    for (const e of index.parcours) {
+      const l = await lire(e.id);
+      const parcours = l.etat === 'ok' ? l.parcours : null;
+      if (e.etat === 'en_cours') {
+        if (parcours) enCours.push({ entree: e, parcours });
+      } else passes.push({ entree: e, parcours });
+    }
+    return { index, enCours, passes, historique: await lireHistoriqueStocke() };
+  });
+}
+
+/**
+ * Le profil mesuré (section 6.4) : les résumés de l'historique, puis ceux des parcours en
+ * cours, calculés à la demande sans être stockés.
+ */
+export async function lireResumes(): Promise<ResumeParcours[]> {
+  const m = await lireMesParcours();
+  const aujourdhui = jourDe(maintenant());
+  const enCours = m.enCours.map((x) => resumerParcours(x.parcours, x.entree, aujourdhui));
+  return [...m.historique.filter((h) => !enCours.some((e) => e.id === h.id)), ...enCours];
+}
+
+/** Lot R2 : range les lectures vérifiées trouvées pour un parcours (rien d'autre ne change). */
+export async function rangerLectures(id: string, lectures: Lecture[]): Promise<Parcours | null> {
+  return enSerie(async () => {
+    const l = await lire(id);
+    if (l.etat !== 'ok' || lectures.length === 0) return null;
+    return ecrire({ ...l.parcours, lectures });
+  });
+}
+
+/** Un parcours lu sans rien écrire (bilan d'un parcours terminé ou arrêté). */
+export async function lireUnParcours(id: string): Promise<Parcours | null> {
+  const l = await lire(id);
+  return l.etat === 'ok' ? l.parcours : null;
+}
+
+/**
+ * Commence un parcours à côté de celui en cours (deux au plus) et l'affiche sur la carte.
+ * Réglages et compagnon : ceux du parcours affiché, s'il y en a un.
+ */
+export async function commencerParcours(source: SourcePlan, niveau?: string): Promise<Modification> {
+  return enSerie(async () => {
+    const index = await lireIndexStocke();
+    if (!peutCommencer(index)) return { parcours: null, erreur: TEXTES_MES_PARCOURS.complet };
+    const l = await lire();
+    const base = l.etat === 'ok' ? l.parcours : null;
+    const quand = maintenant();
+    const r = nouveauParcours(base?.reglages ?? REGLAGES_PAR_DEFAUT, jourDe(quand), source);
+    if (!r.ok) return { parcours: null, erreur: r.erreur };
+    const nouveau = actualiser(
+      { ...r.valeur, ...(base?.compagnon ? { compagnon: base.compagnon } : {}), ...(base?.profil ? { profil: base.profil } : {}) },
+      quand,
+    );
+    const p = await ajouterParcours(nouveau, niveau);
+    if (!p) return { parcours: null, erreur: TEXTES_MES_PARCOURS.complet };
+    await programmer(p);
+    return { parcours: p };
+  });
+}
+
+/** Arrête un parcours en cours : son résumé va dans l'historique, ses notifications partent. */
+export async function arreterParcours(id: string): Promise<void> {
+  await enSerie(async () => {
+    const aujourdhui = jourDe(maintenant());
+    const index = await lireIndexStocke();
+    const e = entree(index, id);
+    if (!e || e.etat !== 'en_cours') return;
+    const suite = arreter(index, id, aujourdhui);
+    await ecrireIndexStocke(suite);
+    const l = await lire(id);
+    if (l.etat === 'ok') {
+      await ecrireHistorique(noterResume(await lireHistoriqueStocke(), resumerParcours(l.parcours, entree(suite, id)!, aujourdhui)));
+    }
+    await reprogrammer();
+  });
+}
+
+/** Montre un autre parcours en cours sur la carte. */
+export async function afficherParcours(id: string): Promise<void> {
+  await enSerie(async () => {
+    await ecrireIndexStocke(afficher(await lireIndexStocke(), id));
+    await reprogrammer();
+  });
+}
+
+/** « Retirer ce parcours du profil » : son résumé, son bilan et son journal sont effacés. */
+export async function retirerDuProfil(id: string): Promise<void> {
+  await enSerie(async () => {
+    const index = await lireIndexStocke();
+    const e = entree(index, id);
+    if (e?.etat === 'en_cours') return;
+    await ecrireIndexStocke(retirerDeIndex(index, id));
+    await ecrireHistorique((await lireHistoriqueStocke()).filter((h) => h.id !== id));
+    await effacerParcours(id);
+  });
+}
+
+/** Lot R : ce qu'une sauvegarde de version 2 ajoute au parcours affiché. */
+export async function lireTousLesParcours(principal: Parcours): Promise<TousLesParcours> {
+  const m = await lireMesParcours();
+  const autres = [...m.enCours, ...m.passes].filter(
+    (x): x is { entree: EntreeParcours; parcours: Parcours } => x.parcours !== null && x.entree.id !== principal.id,
+  );
+  return { index: m.index, autres, historique: m.historique };
+}
+
+/** Lot R : restaure une sauvegarde de version 2, qui remplace tous les parcours et l'historique. */
+export async function restaurerTout(c: SauvegardeComplete): Promise<Parcours | null> {
+  return enSerie(async () => {
+    await remplacerTout(c.liste, c.affiche, c.historique);
+    await toutRetirer();
+    await reprogrammer();
+    const l = await lire();
+    return l.etat === 'ok' ? l.parcours : null;
+  });
+}
+
+/** Reprogramme les notifications de tous les parcours en cours, ou les retire s'il n'y en a plus. */
+async function reprogrammer(): Promise<void> {
+  const l = await lire();
+  if (l.etat === 'ok') await programmer(l.parcours);
+  else await toutRetirer();
 }
 
 export interface Modification {
@@ -85,9 +283,10 @@ export async function modifier(f: Transformation): Promise<Modification> {
     if (l.etat !== 'ok') return { parcours: null, erreur: 'Parcours introuvable.' };
     const r = appliquer(l.parcours, f, maintenant());
     if (!r.ok) return { parcours: l.parcours, erreur: r.erreur };
-    await ecrire(r.valeur);
-    await programmer(r.valeur);
-    return { parcours: r.valeur };
+    const p = await ecrire(r.valeur);
+    await noterFin(p);
+    await programmer(p);
+    return { parcours: p };
   });
 }
 
@@ -139,6 +338,8 @@ export async function traiterReponse(r: Notifications.NotificationResponse): Pro
   const categorie = categorieDeReponse(donnees, contenu.categoryIdentifier ?? null);
   // Toucher la notification elle-même ouvre l'application : aucune réponse à noter.
   if (r.actionIdentifier === ACTION_TOUCHER) return;
+  // Lot R3 : deux séances le même jour, ses boutons ouvrent l'application, rien n'est noté ici.
+  if (categorie === CATEGORIE_DEUX_SEANCES || contenu.categoryIdentifier === CATEGORIE_DEUX_SEANCES) return;
   // Lot N : petites questions du matin et de l'après-midi.
   const moment = momentDeCategorie(categorie);
   if (moment) {
@@ -155,8 +356,10 @@ export async function traiterReponse(r: Notifications.NotificationResponse): Pro
     });
     return;
   }
+  // Lot R3 : la notification dit de quel parcours elle vient ; sans indication, le parcours affiché.
+  const id = typeof donnees.parcours === 'string' ? donnees.parcours : undefined;
   await enSerie(async () => {
-    const l = await lire();
+    const l = await lire(id);
     const identifiant = r.notification.request.identifier;
     if (l.etat !== 'ok') return;
     // Les catégories des questions viennent du plan du parcours enregistré (lot P1).
@@ -177,9 +380,10 @@ export async function traiterReponse(r: Notifications.NotificationResponse): Pro
       donnees,
     });
     if (!reponse) return;
-    await ecrire(reponse.parcours);
+    const p = await ecrire(reponse.parcours);
+    await noterFin(p);
     await confirmer(identifiant, reponse.confirmation);
-    await programmer(reponse.parcours);
+    await programmer(p);
   });
 }
 

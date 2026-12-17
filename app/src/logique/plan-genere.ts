@@ -2,12 +2,13 @@ import { type DateJour, ajouterJours } from '../../../src/index.js';
 import {
   type CodeErreur,
   type DemandePlan,
+  type ParcoursPasse,
   ENTETE_CODE,
   LIMITES_DEMANDE,
   lireReponse,
   validerDemande,
 } from '../../../ia/contrat.js';
-import type { SourcePlan } from '../parcours';
+import type { SourcePlan, SourceComplete } from '../parcours';
 import { lireDonneesPlan } from './plan-importe';
 
 /**
@@ -89,7 +90,7 @@ export const PHRASE_CONSENTEMENT =
   'Tes réponses partent chez DeepSeek, un service d’IA, pour écrire ton plan. N’y mets ni ton nom, ni d’information sur ta santé ou sur une autre personne.';
 
 /** Le plan est écrit pour commencer demain ; l'application le ramène au jour où il est choisi. */
-export function demandeDepuisDiagnostic(d: Diagnostic, aujourdhui: DateJour, remarque?: string): DemandePlan {
+export function demandeDepuisDiagnostic(d: Diagnostic, aujourdhui: DateJour, remarque?: string, historique?: ParcoursPasse[]): DemandePlan {
   const depart = ajouterJours(aujourdhui, 1);
   const demande: DemandePlan = {
     objectif: d.objectif.trim(),
@@ -102,6 +103,7 @@ export function demandeDepuisDiagnostic(d: Diagnostic, aujourdhui: DateJour, rem
   if (d.niveau.trim() !== '') demande.niveau = d.niveau.trim();
   if (d.contraintes.trim() !== '') demande.contraintes = d.contraintes.trim();
   if (remarque !== undefined && remarque.trim() !== '') demande.remarque = remarque.trim();
+  if (historique && historique.length > 0) demande.historique = historique;
   return demande;
 }
 
@@ -120,7 +122,7 @@ export function erreurDiagnostic(d: Diagnostic): string | null {
 
 /** Ce que l'application montre après un appel. */
 export type ResultatCreation =
-  | { ok: true; source: Required<SourcePlan>; avertissements: string[] }
+  | { ok: true; source: SourceComplete; avertissements: string[] }
   | { ok: false; motif: MotifEchec; message: string };
 
 export type MotifEchec = CodeErreur | 'hors_ligne' | 'pas_de_service' | 'plan_illisible';
@@ -193,10 +195,6 @@ export async function creerPlan(adresse: string | null, demande: DemandePlan, o:
 // ---------------------------------------------------------------------------
 // Relecture (F4)
 // ---------------------------------------------------------------------------
-
-/** Dit sous l'aperçu d'un plan écrit par l'IA. */
-export const NOTE_LIENS_IA =
-  'Les liens des séances ont été choisis par l’IA et personne ne les a encore ouverts. Si l’un ne marche pas, « Je bloque » te propose une autre ressource.';
 
 export const TEXTES_RELECTURE = {
   surtitre: 'Écrit par l’IA pour toi',

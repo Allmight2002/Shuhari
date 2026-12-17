@@ -1,3 +1,4 @@
+import { lireLectures } from '../../../ia/lectures.js';
 import {
   type DateJour,
   type EntreeCatalogue,
@@ -11,7 +12,7 @@ import {
   validerCatalogue,
   validerPlanAvecCatalogue,
 } from '../../../src/index.js';
-import { type SourcePlan, type Transformation, nouveauParcours } from '../parcours';
+import { type SourcePlan, type SourceComplete, type Transformation, nouveauParcours } from '../parcours';
 import { dureeMoyenne, nombreSeances } from './reglages';
 
 /**
@@ -32,7 +33,7 @@ export const ERREURS_MONTREES = 3;
 
 const PIED = 'Redemande le fichier à la personne qui te l’a envoyé. Rien n’a été changé.';
 
-export type LecturePlan = { ok: true; source: Required<SourcePlan> } | { ok: false; raison: string };
+export type LecturePlan = { ok: true; source: SourceComplete } | { ok: false; raison: string };
 
 // ---------------------------------------------------------------------------
 // Erreurs en clair
@@ -175,7 +176,12 @@ export function lireDonneesPlan(donnees: unknown, o: OptionsLecture): LecturePla
       return non(`Certains liens de ce plan n’ont pas été vérifiés :\n${listeErreurs(lignes)}`);
     }
   }
-  return { ok: true, source: { plan: plan.valeur, depart: donnees.depart, catalogue: catalogue.valeur } };
+  // Lot R : des lectures vérifiées peuvent accompagner le plan ; une entrée abîmée est écartée.
+  const lectures = lireLectures(donnees.lectures, plan.valeur.competences.length);
+  return {
+    ok: true,
+    source: { plan: plan.valeur, depart: donnees.depart, catalogue: catalogue.valeur, ...(lectures.length > 0 ? { lectures } : {}) },
+  };
 }
 
 // ---------------------------------------------------------------------------

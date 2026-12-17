@@ -12,7 +12,10 @@ import {
   validerCatalogue,
   type EntreeCatalogue,
 } from '../../../src/index.js';
+import { lireLectures } from '../../../ia/lectures.js';
 import { CATALOGUE_EXEMPLE } from '../moteur';
+import { lireHistorique, type ResumeParcours } from './historique';
+import { type EntreeParcours, type IndexParcours, lireIndex } from './mesParcours';
 import { type Parcours, type Transformation, catalogueDe } from '../parcours';
 import { type Profil, profilDe, profilValide } from '../profil';
 
@@ -39,13 +42,121 @@ export interface FichierExport {
  * principal, à côté de ceux du moteur (que importerJournal ignore). Le journal lui-même
  * reste au format du moteur.
  */
-export function fichierExport(p: Parcours, quand: Instant): FichierExport {
+export function fichierExport(p: Parcours, quand: Instant, tous?: TousLesParcours): FichierExport {
   const journal = JSON.parse(exporterJournal(p.suivi, p.reglages, quand)) as Record<string, unknown>;
+  // Lot R : version 2, avec les lectures, les autres parcours, l'index et l'historique. Le
+  // parcours affiché reste au niveau principal : une version plus ancienne le relit seul.
+  const v2 = tous
+    ? {
+        version_shuhari: VERSION_SAUVEGARDE,
+        lectures: p.lectures ?? [],
+        parcours_affiche: p.id ?? null,
+        index: tous.index,
+        autres: tous.autres.map((x) => ({
+          id: x.entree.id,
+          journal: JSON.parse(exporterJournal(x.parcours.suivi, x.parcours.reglages, quand)) as unknown,
+          catalogue: x.parcours.catalogue ?? null,
+          lectures: x.parcours.lectures ?? [],
+        })),
+        historique: tous.historique,
+      }
+    : {};
   return {
     nom: `${FORMAT_SAUVEGARDE}-${jourDe(quand)}.json`,
     // Lot U2 (section 6.7) : le compagnon choisi, à côté du catalogue.
     // Lot N : le prénom et les interrupteurs des rappels (champ « profil »).
-    texte: JSON.stringify({ ...journal, catalogue: catalogueDe(p), compagnon: compagnonDe(p), profil: profilDe(p) }, null, 2),
+    texte: JSON.stringify({ ...journal, catalogue: catalogueDe(p), compagnon: compagnonDe(p), profil: profilDe(p), ...v2 }, null, 2),
+  };
+}
+
+/** Lot R : version du fichier de sauvegarde qui contient tous les parcours. */
+export const VERSION_SAUVEGARDE = 2;
+
+/** Ce qu'une sauvegarde de version 2 ajoute au parcours affiché. */
+export interface TousLesParcours {
+  index: IndexParcours;
+  /** Les parcours de l'index autres que le parcours affiché. */
+  autres: { entree: EntreeParcours; parcours: Parcours }[];
+  historique: ResumeParcours[];
+}
+
+/** Une sauvegarde de version 2, prête à remplacer tout ce qui est sur le téléphone. */
+export interface SauvegardeComplete {
+  liste: { entree: EntreeParcours; parcours: Parcours }[];
+  affiche: string | null;
+  historique: ResumeParcours[];
+}
+
+const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Lot R : la partie « tous les parcours » d'une sauvegarde de version 2. `null` pour une
+ * sauvegarde plus ancienne (un seul parcours) ; `false` si cette partie est abîmée.
+ */
+export function lireTousLesParcours(texte: string, principal: Parcours, quand: Instant): SauvegardeComplete | null | false {
+  let d: unknown;
+  try {
+    d = JSON.parse(texte);
+  } catch {
+    return false;
+  }
+  if (!estObjet(d) || d.version_shuhari === undefined) return null;
+  if (d.version_shuhari !== VERSION_SAUVEGARDE) return false;
+  const index = lireIndex(JSON.stringify(d.index ?? null));
+  const idPrincipal = d.parcours_affiche;
+  if (!index || typeof idPrincipal !== 'string') return false;
+  const ePrincipal = index.parcours.find((e) => e.id === idPrincipal);
+  if (!ePrincipal || !Array.isArray(d.autres)) return false;
+  const liste: SauvegardeComplete['liste'] = [{ entree: ePrincipal, parcours: { ...principal, id: idPrincipal } }];
+  for (const a of d.autres) {
+    if (!estObjet(a) || typeof a.id !== 'string') return false;
+    const e = index.parcours.find((x) => x.id === a.id);
+    if (!e || liste.some((x) => x.entree.id === a.id)) return false;
+    const c = a.catalogue === null || a.catalogue === undefined ? null : validerCatalogue(a.catalogue);
+    if (c && !c.ok) return false;
+    const r = importerJournal(JSON.stringify(a.journal), c ? c.valeur : CATALOGUE_EXEMPLE);
+    if (!r.ok) return false;
+    const dernier = r.valeur.suivi.journal[r.valeur.suivi.journal.length - 1];
+    if (r.valeur.suivi.dateDebut > jourDe(quand) || (dernier && dernier.quand > quand)) return false;
+    liste.push({
+      entree: e,
+      parcours: {
+        id: a.id,
+        ...r.valeur,
+        file: [],
+        ...(c ? { catalogue: c.valeur } : {}),
+        lectures: lireLectures(a.lectures, r.valeur.suivi.plan.competences.length),
+        compagnon: principal.compagnon ?? compagnonParDefaut(),
+        profil: principal.profil ?? profilValide(undefined),
+      },
+    });
+  }
+  // Un parcours de l'index sans son journal dans le fichier n'est pas restauré.
+  const ids = new Set(liste.map((x) => x.entree.id));
+  return {
+    liste: index.parcours.filter((e) => ids.has(e.id)).map((e) => liste.find((x) => x.entree.id === e.id)!),
+    affiche: idPrincipal,
+    historique: lireHistorique(d.historique),
+  };
+}
+
+/** La confirmation avant de restaurer une sauvegarde de version 2 : tout est remplacé. */
+export function confirmationRestaurationComplete(
+  complete: SauvegardeComplete,
+  aSurLeTelephone: number,
+): { titre: string; message: string; bouton: string } {
+  const n = complete.liste.length;
+  const enCours = complete.liste.filter((x) => x.entree.etat === 'en_cours').map((x) => x.entree.objectif);
+  const lignes = [
+    `Sauvegarde : ${n} parcours${enCours.length > 0 ? `, dont en cours : ${enCours.join(' ; ')}` : ''}.`,
+    aSurLeTelephone > 0
+      ? `Les ${aSurLeTelephone} parcours de ce téléphone et ton profil seront remplacés par ceux de la sauvegarde.`
+      : 'Tes parcours et ton profil reprennent là où ils en étaient.',
+  ];
+  return {
+    titre: aSurLeTelephone > 0 ? 'Remplacer tous tes parcours ?' : 'Reprendre tes parcours ?',
+    message: lignes.join('\n\n'),
+    bouton: aSurLeTelephone > 0 ? 'Remplacer' : 'Reprendre',
   };
 }
 
@@ -64,6 +175,19 @@ export function catalogueDuFichier(texte: string): { catalogue: EntreeCatalogue[
   if (champ === undefined) return { catalogue: CATALOGUE_EXEMPLE, propre: false };
   const r = validerCatalogue(champ);
   return r.ok ? { catalogue: r.valeur, propre: true } : null;
+}
+
+/** Lot R : les lectures d'une sauvegarde de version 2 ; rien pour une plus ancienne. */
+function lecturesDuFichier(texte: string, competences: number): { lectures?: NonNullable<Parcours['lectures']> } {
+  try {
+    const d = JSON.parse(texte) as unknown;
+    const champ = estObjet(d) ? d.lectures : undefined;
+    if (champ === undefined) return {};
+    const l = lireLectures(champ, competences);
+    return l.length > 0 ? { lectures: l } : {};
+  } catch {
+    return {};
+  }
 }
 
 /** Profil d'une sauvegarde (lot N) : son champ « profil » ; absent ou illisible, le profil par défaut. */
@@ -175,6 +299,7 @@ export function lireFichier(texte: string, quand: Instant): LectureFichier {
     ...(c.propre ? { catalogue: c.catalogue } : {}),
     compagnon: compagnonDuFichier(texte),
     profil: profilDuFichier(texte),
+    ...lecturesDuFichier(texte, suivi.plan.competences.length),
   };
   return { ok: true, parcours, resume: resumer(parcours, jourDe(quand), dateExport(texte)) };
 }

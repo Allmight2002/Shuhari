@@ -1,9 +1,10 @@
 import * as Notifications from 'expo-notifications';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { type DateJour, heureDe, jourDe } from '../../../src/index.js';
-import { ouvrir, repondreQuestion, traiterReponse } from '../actions';
+import { afficherParcours, lireMesParcours, type MesParcours, ouvrir, repondreQuestion, traiterReponse } from '../actions';
+import { pastilles } from '../logique/mesParcours';
 import { IndicateurEnergie } from '../composants/Rappels';
 import { type Humeur, humeurVide, indicateur, scoreDuJour } from '../logique/humeur';
 import { VUES_UNE_FOIS, lignesRappels, questionOuverte } from '../logique/rappels';
@@ -50,11 +51,14 @@ export default function Accueil() {
   /** Lot N : réponses du jour et lignes « une fois » déjà montrées. */
   const [humeur, setHumeur] = useState<Humeur>(humeurVide());
   const [vues, setVues] = useState<string[]>([]);
+  /** Lot R3 : les parcours en cours, pour les pastilles et la redirection. */
+  const [mes, setMes] = useState<MesParcours | null>(null);
 
   const charger = useCallback(async () => {
     // ouvrir() note d'abord les questions parties : l'humeur se lit après.
     const p = await ouvrir();
-    const [r, h, v] = await Promise.all([lireJourReporte(), lireHumeur(), lireVues()]);
+    const [r, h, v, m] = await Promise.all([lireJourReporte(), lireHumeur(), lireVues(), lireMesParcours()]);
+    setMes(m);
     setReporte(r);
     setHumeur(h);
     setVues(v);
@@ -83,7 +87,8 @@ export default function Accueil() {
   useOuvertureDepuisNotification();
 
   if (parcours === undefined) return <Chargement />;
-  if (parcours === null) return <Redirect href="/installation" />;
+  // Lot R3 : sans parcours en cours mais avec des parcours passés, on va à « Mes parcours ».
+  if (parcours === null) return <Redirect href={mes && mes.index.parcours.length > 0 ? '/mes-parcours' : '/installation'} />;
 
   const aujourdhui = jourDe(maintenant());
   const vue = vueDuJour(parcours, aujourdhui);
@@ -94,6 +99,12 @@ export default function Accueil() {
   const aSavoir = lignesASavoir(parcours, aujourdhui);
   const c = compteur(vue);
   const duJour = ouverte !== null && memeZone(ouverte, zone);
+  const lesPastilles = mes ? pastilles(mes.enCours.map((x) => ({ id: x.entree.id, parcours: x.parcours })), mes.index.affiche, aujourdhui) : [];
+  const changerDeCarte = async (id: string) => {
+    setOuverte(null);
+    await afficherParcours(id);
+    await charger();
+  };
 
   // Lot N (docs/spec-notifications.md, sections 4.7 et 7).
   const instant = maintenant();
@@ -137,6 +148,26 @@ export default function Accueil() {
               {energie && <IndicateurEnergie indicateur={energie} />}
             </View>
             <Progression valeur={c.valeur} max={c.max} legende={c.legende} legendeDessus />
+            {lesPastilles.length > 0 && (
+              <View style={st.pastilles} accessibilityRole="tablist">
+                {lesPastilles.map((x) => (
+                  <Pressable
+                    key={x.id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: x.affichee }}
+                    accessibilityLabel={`${x.libelle}, ${x.progression}${x.attend ? ', une séance t’attend aujourd’hui' : ''}`}
+                    onPress={() => !x.affichee && void changerDeCarte(x.id)}
+                    hitSlop={{ top: 6, bottom: 6 }}
+                    style={[st.pastille, x.affichee && st.pastilleChoisie]}
+                  >
+                    {x.attend && <View style={st.attend} />}
+                    <Texte variante="secondaire" couleur={x.affichee ? 'texte' : 'texteDoux'}>
+                      {x.libelle}
+                    </Texte>
+                  </Pressable>
+                ))}
+              </View>
+            )}
           </View>
           <BoutonRond icone="menu" libelle="Menu" onPress={() => router.push('/menu')} />
         </View>
@@ -183,8 +214,21 @@ export default function Accueil() {
   );
 }
 
-const styles = (_t: Theme) =>
+const styles = (t: Theme) =>
   StyleSheet.create({
+    pastilles: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACE.xs },
+    pastille: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: ESPACE.xxs,
+      paddingHorizontal: ESPACE.s,
+      minHeight: 32,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: t.couleurs.bord,
+    },
+    pastilleChoisie: { borderColor: t.couleurs.accent },
+    attend: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.couleurs.lueur },
     entete: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.m, minHeight: MESURES.entete, paddingLeft: ESPACE.s },
     compteur: { flex: 1, gap: ESPACE.xxs },
     salut: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.s, flexWrap: 'wrap' },

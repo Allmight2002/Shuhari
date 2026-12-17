@@ -2,7 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { jourDe } from '../../../src/index.js';
-import { ouvrir } from '../actions';
+import { lireUnParcours, ouvrir } from '../actions';
 import { FigureCompagnon } from '../composants/Compagnon';
 import {
   BoutonPrincipal,
@@ -17,7 +17,7 @@ import {
 import { compagnonDe } from '../compagnon-choisi';
 import { maintenant } from '../horloge';
 import { enTeteParcours } from '../logique/accueil';
-import { bilanCompetence, bilanFinal, lireCible, raisonBilanFinalIndisponible, routeBilan } from '../logique/bilan';
+import { bilanCompetence, bilanFinal, lireCible, raisonBilanFinalIndisponible, routeBilan as routeDuBilan } from '../logique/bilan';
 import {
   type LigneCompetence,
   type ResumeFinal,
@@ -46,15 +46,21 @@ const FIGURE_CHANGEMENT = 132;
  */
 export default function EcranBilans() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ competence?: string; final?: string }>();
+  const params = useLocalSearchParams<{ competence?: string; final?: string; id?: string }>();
   const cible = lireCible(params);
+  // Lot R3 : « Voir le bilan » d'un parcours terminé ou arrêté, depuis « Mes parcours ».
+  const id = typeof params.id === 'string' && /^p\d{8}[a-z]+$/.test(params.id) ? params.id : null;
+  const routeBilan = (c: Parameters<typeof routeDuBilan>[0]) => {
+    const r = routeDuBilan(c);
+    return id ? `${r}${r.includes('?') ? '&' : '?'}id=${id}` : r;
+  };
   const st = useStyles(styles);
   const [parcours, setParcours] = useState<Parcours | null | undefined>(undefined);
 
   useFocusEffect(
     useCallback(() => {
-      void ouvrir().then(setParcours);
-    }, []),
+      void (id ? lireUnParcours(id) : ouvrir()).then(setParcours);
+    }, [id]),
   );
 
   if (parcours === undefined) return <Chargement />;
@@ -112,7 +118,7 @@ export default function EcranBilans() {
     const finale = evaluationAPasser(parcours, 'finale', aujourdhui) !== null;
     return (
       <Page entete={<Entete titre="Bilan final" onRetour={retour} />}>
-        {finale && <EvaluationFinale ouvrir={() => router.push(routeEvaluation('finale'))} />}
+        {finale && !id && <EvaluationFinale ouvrir={() => router.push(routeEvaluation('finale'))} />}
         {b ? (
           <>
             <Tete titre={b.objectif} />
@@ -130,7 +136,7 @@ export default function EcranBilans() {
   const tete = enTeteParcours(vueDuJour(parcours, aujourdhui), aujourdhui);
   return (
     <Page entete={<Entete titre="Mon parcours" onRetour={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}>
-      {v.evaluationFinale && <EvaluationFinale ouvrir={() => router.push(routeEvaluation('finale'))} />}
+      {v.evaluationFinale && !id && <EvaluationFinale ouvrir={() => router.push(routeEvaluation('finale'))} />}
       {v.final && <CarteFinal resume={v.final} ouvrir={() => router.push(routeBilan({ type: 'final' }))} />}
       {v.ouEnEs && (
         <CarteOuEnEs

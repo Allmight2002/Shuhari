@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { ALTERNATIVES_MAX, alternatives, recours } from "../app/src/logique/bloque";
+import { recours } from "../app/src/logique/bloque";
 import { apercu, optionsProposees, preselection } from "../app/src/logique/replanification";
 import { MENU } from "../app/src/menu";
-import { CATALOGUE } from "../app/src/moteur";
 import { REGLAGES_PAR_DEFAUT, nouveauParcours, type Parcours } from "../app/src/parcours";
-import { type EntreeCatalogue, type Suivi, ajouterJours, calculerEtat } from "../src/index.js";
+import { type Suivi, ajouterJours, calculerEtat } from "../src/index.js";
 import { avancer, ok, suivreLePlan } from "./outils.js";
 
 /**
- * « Je suis bloqué » (lot A9) : ressource à revoir, alternatives du catalogue
- * sur la même notion, renvoi vers l'écran de replanification (lot A4) avec
- * l'option présélectionnée. Plan Python fictif, aucun testeur réel.
+ * « Je suis bloqué » (lots A9 et R) : la séance ou l'épreuve en cours, et le
+ * renvoi vers l'écran de replanification (lot A4) avec l'option présélectionnée.
+ * Depuis le lot R, aucune ressource n'est proposée. Plan Python fictif, aucun testeur réel.
  */
 
 const JOUR = "2026-12-17";
@@ -18,41 +17,26 @@ const QUAND = `${JOUR}T19:00`;
 
 const depart = (): Parcours => ok(nouveauParcours(REGLAGES_PAR_DEFAUT, JOUR));
 const avecPlan = (s: Suivi, plan: Partial<Suivi["plan"]>): Suivi => ({ ...s, plan: { ...s.plan, ...plan } });
-const parId = (id: string) => CATALOGUE.find((c) => c.id === id)!;
-
-/** Fausse entrée de catalogue, pour tester le tri et les prérequis. */
-const entree = (id: string, notions: string[], prerequis: string[] = []): EntreeCatalogue => ({
-  id,
-  source: "Source fictive",
-  titre: `Ressource ${id}`,
-  url: `https://exemple.invalid/${id}`,
-  type: "cours",
-  duree_min: 10,
-  notions,
-  prerequis,
-  licence: "fictive",
-  verifie_le: null,
-});
-
-describe("BQ1 · revoir la ressource", () => {
-  it("pendant une séance : la ressource de la séance en cours", () => {
+describe("BQ1 · où en est la personne, sans ressource à ouvrir (lot R)", () => {
+  it("pendant une séance : la séance en cours et sa compétence", () => {
     const p = depart();
     const r = recours(p.suivi, QUAND);
     const premiere = p.suivi.plan.competences[0]!.etapes[0]!.seances[0]!;
     expect(r.moment).toBe("seance");
     expect(r.contexte).toContain(premiere.titre);
-    expect(r.aRevoir.map((x) => x.id)).toEqual([premiere.ressource]);
-    expect(r.aRevoir[0]!.url).toBe(parId(premiere.ressource).url);
+    expect(r.competence).toBe(0);
+    expect(r).not.toHaveProperty("aRevoir");
+    expect(r).not.toHaveProperty("alternatives");
   });
 
-  it("suit l'avancement : après une séance, la ressource de la séance suivante", () => {
+  it("suit l'avancement : après une séance, la séance suivante", () => {
     const p = depart();
     const s = avancer(p.suivi, QUAND);
     const seconde = p.suivi.plan.competences[0]!.etapes[0]!.seances[1]!;
-    expect(recours(s, `${JOUR}T19:30`).aRevoir.map((x) => x.id)).toEqual([seconde.ressource]);
+    expect(recours(s, `${JOUR}T19:30`).contexte).toContain(seconde.titre);
   });
 
-  it("épreuve due : les ressources de toute l'étape, sans doublon", () => {
+  it("épreuve due : l'étape et sa compétence", () => {
     const p = depart();
     const etape = p.suivi.plan.competences[0]!.etapes[0]!;
     const quands = etape.seances.map((_, i) => `${JOUR}T19:0${i}`);
@@ -61,49 +45,16 @@ describe("BQ1 · revoir la ressource", () => {
     const r = recours(s, `${JOUR}T20:00`);
     expect(r.moment).toBe("epreuve");
     expect(r.contexte).toContain(etape.titre);
-    expect(r.aRevoir.map((x) => x.id)).toEqual([...new Set(etape.seances.map((x) => x.ressource))]);
+    expect(r.competence).toBe(0);
   });
 
-  it("parcours terminé : rien à revoir ni à replanifier", () => {
+  it("parcours terminé : rien à replanifier, pas de compétence", () => {
     const p = depart();
     const fin = ajouterJours(p.suivi.plan.date_cible, 30);
     const s = suivreLePlan(p.suivi, JOUR, fin);
     expect(calculerEtat(s, fin).termine).toBe(true);
     const r = recours(s, `${fin}T21:00`);
-    expect(r).toMatchObject({ moment: "termine", aRevoir: [], alternatives: [], replanifier: [], revoirLePlan: null });
-  });
-});
-
-describe("BQ2 · autres ressources sur la même notion", () => {
-  it("partagent une notion, excluent la ressource revue, ont leurs prérequis déjà vus", () => {
-    const p = depart();
-    const r = recours(p.suivi, QUAND);
-    const revue = parId(r.aRevoir[0]!.id);
-    expect(r.alternatives.length).toBeGreaterThan(0);
-    expect(r.alternatives.length).toBeLessThanOrEqual(ALTERNATIVES_MAX);
-    for (const a of r.alternatives) {
-      expect(a.id).not.toBe(revue.id);
-      expect(a.notions.some((n) => revue.notions.includes(n))).toBe(true);
-      // Au début du parcours, seule la ressource en cours est « vue ».
-      expect(parId(a.id).prerequis.every((x) => x === revue.id)).toBe(true);
-    }
-  });
-
-  it("le plus de notions en commun d'abord, puis l'ordre du catalogue ; au plus trois", () => {
-    const revue = entree("a", ["x", "y"]);
-    const catalogue = [revue, entree("b", ["x"]), entree("c", ["z"]), entree("d", ["x", "y"]), entree("e", ["y"]), entree("f", ["x"])];
-    expect(alternatives([revue], new Set(["a"]), catalogue).map((x) => x.id)).toEqual(["d", "b", "e"]);
-  });
-
-  it("écarte une ressource dont un prérequis n'est pas encore vu", () => {
-    const revue = entree("a", ["x"]);
-    const catalogue = [revue, entree("b", ["x"], ["plus-tard"]), entree("c", ["x"], ["a"])];
-    expect(alternatives([revue], new Set(["a"]), catalogue).map((x) => x.id)).toEqual(["c"]);
-  });
-
-  it("aucune alternative quand le catalogue n'a rien d'autre sur la notion", () => {
-    const revue = entree("a", ["x"]);
-    expect(alternatives([revue], new Set(["a"]), [revue, entree("b", ["y"])])).toEqual([]);
+    expect(r).toMatchObject({ moment: "termine", competence: null, replanifier: [], revoirLePlan: null });
   });
 });
 

@@ -309,7 +309,7 @@ describe("PL5 · fiche", () => {
     const texte = fiche(fichierVente());
     const lignes = texte.split("\n");
     expect(lignes[0]).toBe("# Fiche de relecture : Mener un entretien de découverte client (exemple fictif)");
-    expect(lignes.filter((l) => l.startsWith("- [ ] "))).toHaveLength(7);
+    expect(lignes.filter((l) => l.startsWith("- [ ] "))).toHaveLength(8);
     expect(texte).toContain("[Ressource v-1](https://exemple.org/v-1)");
     expect(texte).toContain("Date visée : 2027-02-01, échéance souple, soit 4 semaines");
     expect(texte).toContain("**Épreuve, mesure (jugée par le testeur)** : Mène trois entretiens");
