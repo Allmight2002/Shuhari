@@ -54,7 +54,9 @@ jobs:
 
       - name: APK de release
         working-directory: app/android
-        run: ./gradlew assembleRelease --no-daemon
+        # app.json (gelé) limite les bibliothèques natives à arm64-v8a. Beaucoup de téléphones
+        # d'entrée de gamme (Android Go) n'acceptent que armeabi-v7a : l'APK de test porte les deux.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
 
       - name: Nom de l'APK
         id: apk
