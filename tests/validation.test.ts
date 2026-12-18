@@ -90,6 +90,17 @@ describe("V4 · séances", () => {
       "identifiant inconnu",
     );
   });
+  it("lot J8 : une séance sans ressource est acceptée, même avec un catalogue vide", () => {
+    expect(erreurs((p) => delete p.competences[0].etapes[0].seances[0].ressource)).toEqual([]);
+    const sans = copie(planTest()) as unknown as Record<string, any>;
+    for (const c of sans.competences) for (const e of c.etapes) for (const x of e.seances) delete x.ressource;
+    expect(validerPlanAvecCatalogue(sans, [])).toEqual({ ok: true, valeur: sans });
+  });
+  it("lot J8 : une ressource présente mais vide ou d'un autre type reste refusée", () => {
+    attendreErreur((p) => (p.competences[0].etapes[0].seances[0].ressource = ""), "competences[0].etapes[0].seances[0].ressource", "identifiant du catalogue attendu");
+    attendreErreur((p) => (p.competences[0].etapes[0].seances[0].ressource = 3), "competences[0].etapes[0].seances[0].ressource", "identifiant du catalogue attendu");
+    attendreErreur((p) => (p.competences[0].etapes[0].seances[0].ressource = null), "competences[0].etapes[0].seances[0].ressource", "identifiant du catalogue attendu");
+  });
   it("exige un titre de séance", () => {
     attendreErreur((p) => (p.competences[0].etapes[0].seances[0].titre = ""), "competences[0].etapes[0].seances[0].titre");
   });
@@ -196,8 +207,10 @@ describe("V10 · catalogue", () => {
     const r = validerCatalogue(c);
     return r.ok ? [] : r.erreur;
   }
-  it("refuse un catalogue vide", () => {
-    expect(validerCatalogue([])).toEqual({ ok: false, erreur: ["catalogue : liste non vide attendue"] });
+  it("lot J8 : accepte un catalogue vide, refuse ce qui n'est pas une liste", () => {
+    expect(validerCatalogue([])).toEqual({ ok: true, valeur: [] });
+    expect(validerCatalogue(null)).toEqual({ ok: false, erreur: ["catalogue : liste attendue"] });
+    expect(validerCatalogue({})).toEqual({ ok: false, erreur: ["catalogue : liste attendue"] });
   });
   it("identifiants en minuscules, chiffres et tirets, sans doublon", () => {
     expect(erreursCatalogue((c) => (c[0]!.id = "R 1"))).toContainEqual(expect.stringContaining("catalogue[0].id"));

@@ -38,8 +38,11 @@ export interface Epreuve {
 export interface Seance {
   titre: string;
   duree_min: number;
-  /** Identifiant d'une entrée du catalogue de ressources. */
-  ressource: string;
+  /**
+   * Identifiant d'une entrée du catalogue de ressources. Facultatif depuis le lot J8 : une séance
+   * peut n'avoir aucune ressource (la personne travaille avec les siennes, « Mes ressources »).
+   */
+  ressource?: string;
 }
 
 export interface Jalon {

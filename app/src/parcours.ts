@@ -27,6 +27,7 @@ import { type CompagnonChoisi, compagnonDe } from './compagnon-choisi';
 import type { Profil } from './profil';
 import type { Lecture as LectureConseillee } from '../../ia/lectures.js';
 import type { NoteMemoire } from './logique/memoire';
+import type { RessourcePerso } from './logique/ressources';
 import { CATALOGUE_EXEMPLE, DEPART_EXEMPLE, PLAN_EXEMPLE, TEXTES } from './moteur';
 
 /**
@@ -66,6 +67,11 @@ export interface Parcours {
    * aucune note (parcours d'avant le lot J4). Jamais envoyé à l'IA.
    */
   memoire?: NoteMemoire[];
+  /**
+   * Mes ressources (lot J8) : les ressources choisies par la personne, par compétence, rangées
+   * sous « shuhari.p.<id>.ressources ». Absent : aucune. Jamais envoyé à l'IA.
+   */
+  ressources?: RessourcePerso[];
 }
 
 /** Catalogue actif du parcours : le sien, sinon celui du parcours d'exemple. */
