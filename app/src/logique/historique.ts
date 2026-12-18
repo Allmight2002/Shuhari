@@ -9,8 +9,8 @@ import { dureeMoyenne } from './reglages';
  * sections 6.4 et 6.5) : un résumé par parcours, écrit dans « shuhari.historique » quand le
  * parcours se termine ou s'arrête, calculé à la demande pour un parcours en cours.
  *
- * N'y entrent jamais : les notes de Ma mémoire (lot J4) et « Ce que je retiens », l'humeur, le prénom, les heures de
- * rappel. Seul ce que l'application a mesuré, et l'objectif que la personne a écrit.
+ * N'y entrent jamais : les notes de Ma mémoire (lot J4) et « Ce que je retiens », Mes ressources
+ * (lot J8), l'humeur, le prénom, les heures de rappel. Seul ce que l'application a mesuré, et l'objectif que la personne a écrit.
  */
 
 export type IssueParcours = 'en_cours' | 'termine' | 'arrete';
@@ -145,7 +145,7 @@ export const TEXTES_PROFIL = {
   aucunAcquis: 'Pas encore de compétence validée.',
   aucunParcours: 'Pas encore de parcours terminé ou arrêté.',
   retirer: 'Retirer ce parcours du profil',
-  jamais: 'Jamais gardé ni envoyé : tes notes de Ma mémoire et « Ce que je retiens », ton humeur, ton prénom, tes heures de rappel.',
+  jamais: 'Jamais gardé ni envoyé : tes notes de Ma mémoire et « Ce que je retiens », tes ressources, ton humeur, ton prénom, tes heures de rappel.',
 } as const;
 
 const ISSUES: Record<IssueParcours, string> = { en_cours: 'en cours', termine: 'terminé', arrete: 'arrêté' };

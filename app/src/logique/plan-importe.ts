@@ -120,9 +120,9 @@ const refus = (raison: string): LecturePlan => ({ ok: false, raison: `${raison}\
 
 const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Identifiants des ressources citées par les séances du plan. */
+/** Identifiants des ressources citées par les séances du plan (lot J8 : une séance peut n'en citer aucune). */
 export function ressourcesCitees(plan: Plan): string[] {
-  return [...new Set(indexerEtapes(plan).flatMap(({ etape }) => etape.seances.map((s) => s.ressource)))];
+  return [...new Set(indexerEtapes(plan).flatMap(({ etape }) => etape.seances.flatMap((s) => (s.ressource ? [s.ressource] : []))))];
 }
 
 /**
