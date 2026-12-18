@@ -156,7 +156,30 @@ export type Evenement =
   | { type: "message"; quand: Instant; cle: CleMessage; variante: number }
   /** L'utilisateur accepte une replanification ; le plan du suivi est remplacé par le plan replanifié. */
   | { type: "replanification"; quand: Instant; option: OptionReplanification; valeur: number }
-  | { type: "replanification_refusee"; quand: Instant };
+  | { type: "replanification_refusee"; quand: Instant }
+  /**
+   * Lot J9 : l'utilisateur modifie son plan après l'adoption (renommer, retirer ou ajouter une
+   * étape ou une capacité) ; le plan du suivi est remplacé par le plan modifié. `competence`,
+   * `etape` (place dans la compétence) et `capacite` désignent l'élément dans le plan d'avant
+   * la modification ; `texte` est le titre concerné (nouveau, ou celui retiré).
+   */
+  | {
+      type: "modification";
+      quand: Instant;
+      action: ActionModification;
+      competence: number;
+      etape?: number;
+      capacite?: number;
+      texte: string;
+    };
+
+export type ActionModification =
+  | "renommer_etape"
+  | "retirer_etape"
+  | "ajouter_etape"
+  | "renommer_capacite"
+  | "retirer_capacite"
+  | "ajouter_capacite";
 
 /**
  * « decaler » : valeur = jours de décalage ; « alleger » et « intensifier » :

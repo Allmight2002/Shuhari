@@ -1,7 +1,7 @@
 import { type Instant, estDateValide, estHeureValide, estInstantValide, jourDe } from "./dates.js";
 import type { NotificationProgrammee } from "./notifications.js";
 import { type EtapeIndexee, indexerEtapes } from "./plan.js";
-import type { CleMessage, EntreeCatalogue, Evenement, Reglages, Resultat, Suivi } from "./types.js";
+import type { ActionModification, CleMessage, EntreeCatalogue, Evenement, Reglages, Resultat, Suivi } from "./types.js";
 import { validerPlanAvecCatalogue } from "./validation.js";
 
 /**
@@ -34,6 +34,15 @@ const CLES_MESSAGE: readonly CleMessage[] = [
   "seance_difficile",
   "replanification",
   "replanification_date_fixe",
+];
+
+const ACTIONS_MODIFICATION: readonly ActionModification[] = [
+  "renommer_etape",
+  "retirer_etape",
+  "ajouter_etape",
+  "renommer_capacite",
+  "retirer_capacite",
+  "ajouter_capacite",
 ];
 
 type Objet = Record<string, unknown>;
@@ -99,6 +108,14 @@ function erreurEvenement(e: unknown, nbEtapes: number, notions: ReadonlySet<stri
       return estEntier(e["valeur"], 1) ? null : "valeur : entier positif attendu";
     case "replanification_refusee":
       return null;
+    case "modification":
+      // Lot J9. Les places désignent le plan d'avant la modification : elles ne se vérifient
+      // pas contre le plan du fichier, qui est celui d'après.
+      if (!ACTIONS_MODIFICATION.includes(e["action"] as ActionModification)) return "action de modification inconnue";
+      if (!estEntier(e["competence"], 0)) return "competence : entier attendu";
+      if (e["etape"] !== undefined && !estEntier(e["etape"], 0)) return "etape : entier attendu";
+      if (e["capacite"] !== undefined && !estEntier(e["capacite"], 0)) return "capacite : entier attendu";
+      return typeof e["texte"] === "string" ? null : "texte : texte attendu";
     default:
       return "type d'événement inconnu";
   }
@@ -110,6 +127,8 @@ function erreurEvenement(e: unknown, nbEtapes: number, notions: ReadonlySet<stri
  * que l'épreuve de l'étape attend ou une fois le parcours terminé. Un fichier modifié à la
  * main ne peut donc pas valider plusieurs fois la même étape ni sauter des séances.
  * Les replanifications ne changent que des dates : les bornes des étapes restent celles du plan.
+ * Les modifications du lot J9 ne touchent que des étapes encore sans séance ni épreuve : les
+ * événements écrits avant elles se relisent donc aussi contre le plan du fichier.
  */
 function erreursSequence(journal: readonly Evenement[], etapes: readonly EtapeIndexee[]): string[] {
   const erreurs: string[] = [];

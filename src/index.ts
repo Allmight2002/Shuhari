@@ -5,6 +5,7 @@ export * from "./etat.js";
 export * from "./evaluations.js";
 export * from "./journal.js";
 export * from "./messages.js";
+export * from "./modification.js";
 export * from "./notifications.js";
 export * from "./personnage.js";
 export * from "./plan.js";
