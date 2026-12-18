@@ -169,6 +169,11 @@ export function habillageCarte(c: Couleurs) {
     },
     /** Anneau plein autour de la planète en cours : la place de l'utilisateur. */
     utilisateur: { couleur: c.texte, ecart: 7, trait: MESURES.traitFort },
+    /**
+     * Anneau de la planète en cours : un segment par séance de l'étape, qui se remplit à chaque
+     * « C'est fait » (retour du 18 décembre 2026 : la carte ne changeait pas).
+     */
+    progression: { faite: c.accent, aFaire: c.bord, trait: MESURES.traitFort + 1 },
     /** Anneau en pointillés autour d'un autre astre sélectionné. */
     selection: { couleur: c.texte, ecart: 5, trait: 1.5, pointilles: '3 3' },
     route: { parcourue: c.accent, aVenir: c.bord, epaisseur: MESURES.traitFort, pointilles: '4 6' },
