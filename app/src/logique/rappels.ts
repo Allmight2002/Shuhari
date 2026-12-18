@@ -291,7 +291,8 @@ export function niveauDuJour(c: Omit<ContexteRappels, 'maintenant'>, jour: DateJ
   return scoreDuJour(c.humeur, c.parcours.suivi, jour, c.reporte, profilDe(c.parcours).questions).niveau;
 }
 
-function pourquoi(p: Parcours): string {
+/** Le « pourquoi » de la personne : sa motivation, sinon son objectif (rappels allégés, lot J5). */
+export function pourquoi(p: Parcours): string {
   const m = p.reglages.motivation?.trim();
   if (m) return `Tu fais ça pour ${m.replace(/[.!]+$/, '')}.`;
   const o = p.suivi.plan.objectif.trim().replace(/[.!]+$/, '');

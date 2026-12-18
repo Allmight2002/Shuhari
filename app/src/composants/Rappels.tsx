@@ -105,8 +105,14 @@ export function InterrupteursRappels({ profil, onChange, plage }: { profil: Prof
         valeur={profil.saviezVous}
         onChange={(v) => onChange({ ...profil, saviezVous: v })}
       />
+      <Interrupteur
+        titre="Rappels de ton parcours"
+        effet="Deux fois par semaine au plus, un mot sur ton chemin, tiré de Ma mémoire, sans jamais citer tes notes."
+        valeur={profil.souvenirs !== false}
+        onChange={(v) => onChange({ ...profil, souvenirs: v })}
+      />
       <Texte variante="secondaire">
-        {`Trois rappels par jour au plus, entre ${plage.debut} et ${plage.fin}, et parfois un « Le saviez-vous ? ». Tout arrive sans son ni vibration, sauf le rappel de séance.`}
+        {`Trois rappels par jour au plus, entre ${plage.debut} et ${plage.fin}, et parfois un « Le saviez-vous ? » ou un rappel de ton parcours, à sa place. Tout arrive sans son ni vibration, sauf le rappel de séance.`}
       </Texte>
     </View>
   );

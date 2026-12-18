@@ -61,7 +61,7 @@ Toutes dans `app/src/logique/memoire.ts`, pures, sans React Native :
 | `difficultesSurmontees(p)` | chaque difficulté dont le jalon de l'étape a été validé après elle, avec l'instant du jalon |
 | `chronologie(p, filtre)` | les entrées de l'écran, la plus récente en premier |
 
-Pour J5, deux points à garder en tête : un texte de note peut être personnel (citer ou faire
+Le lot J5 s'en sert dans `app/src/logique/souvenirs.ts` (voir `docs/spec-notifications.md`, section 6.5). Deux points à garder en tête : un texte de note peut être personnel (citer ou faire
 allusion, décision J5-a) ; un plan modifié (J9) peut déplacer les index d'étape, `etape` est
 l'index au moment de l'écriture.
 
