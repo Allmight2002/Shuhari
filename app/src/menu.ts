@@ -22,6 +22,8 @@ export const MENU: readonly EntreeMenu[] = [
   { libelle: 'Je bloque', route: '/bloque' },
   { libelle: 'Réglages', route: '/reglages' },
   { libelle: 'Sauvegarde', route: '/sauvegarde' },
+  // Lot J9 : renommer, retirer ou ajouter une étape ou une capacité.
+  { libelle: 'Modifier mon plan', route: '/modifier-plan' },
   // Lot R3 : remplace « Changer de parcours » ; commencer un parcours n'efface plus l'autre.
   { libelle: 'Mes parcours', route: '/mes-parcours' },
 ];
@@ -33,5 +35,6 @@ export const DETAILS_MENU: Readonly<Record<string, string>> = {
   '/lectures': 'Livres et vidéos, par niveau',
   '/bloque': 'Alléger, revoir le plan, une lecture',
   '/reglages': 'Couleurs, compagnon, messages',
+  '/modifier-plan': 'Renommer, retirer, ajouter une étape',
   '/mes-parcours': 'En cours, terminés, en commencer un',
 };

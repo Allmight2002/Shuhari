@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { adaptationDe, jourDe, totalSeances } from '../../../src/index.js';
 import { ApercuPlan } from '../composants/ApercuPlan';
+import { ModifierAvantAdoption } from '../composants/EditeurPlan';
 import { ChampsMotif } from '../composants/ChampsMotif';
 import { BoutonPrincipal, BoutonSecondaire, CarteContexte, CarteOption, ChampTexte, Entete, LienAction, Page, Texte } from '../composants/ui';
 import { lireMesParcours, lireResumes, rangerLectures, remplacerParcours } from '../actions';
@@ -197,6 +198,8 @@ export default function CreerPlan() {
             </Texte>
           ))}
         </View>
+        {/* Lot J9 : modifier le plan à la main, en plus de demander une autre version. */}
+        <ModifierAvantAdoption source={source} onChange={(s) => setPhase({ nom: 'apercu', source: s })} />
         {remarqueOuverte ? (
           <View style={st.bloc}>
             <ChampTexte libelle={T.remarque} valeur={remarque} onChange={setRemarque} placeholder={T.aideRemarque} multiligne autoFocus />

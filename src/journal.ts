@@ -35,6 +35,7 @@ const REACTIONS = new Set<Evenement["type"]>([
   "evaluation",
   "replanification",
   "replanification_refusee",
+  "modification",
 ]);
 
 /** Activité d'apprentissage : séance, épreuve ou révision. Sert à mesurer l'absence. */
@@ -42,7 +43,7 @@ export function estActivite(e: Evenement): boolean {
   return ACTIVITES.has(e.type);
 }
 
-/** Réaction de l'utilisateur : une activité, une évaluation, ou une réponse à une proposition de replanification. */
+/** Réaction de l'utilisateur : une activité, une évaluation, une réponse à une proposition de replanification, ou une modification du plan (lot J9). */
 export function estReaction(e: Evenement): boolean {
   return REACTIONS.has(e.type);
 }
