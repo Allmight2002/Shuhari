@@ -98,6 +98,7 @@ spécification, pour mémoire ; celui de I a laissé place à son compte rendu.
 
 | Date | Décision |
 |---|---|
+| 17 décembre 2026 | Cahier des charges affiné (orienter, rappeler, mémoriser) : les jalons restent validés par une épreuve réussie et bloquante ; seule la déclaration plus légère est retenue (lot J2 : jusqu'à 3 séances d'un coup, messages d'absence sans reproche). |
 | 17 décembre 2026 | Fournisseur d'IA : **DeepSeek, modèle `deepseek-flash`**, choisi par le propriétaire (P-D4 close). La clé reste sur un serveur, jamais dans l'application ([`spec-plan-ia.md`](spec-plan-ia.md)). |
 | 17 décembre 2026 | La bêta s'ouvre à des objectifs autres que Python, par un plan généré hors de l'application et relu par l'animateur (lot P). Écart assumé avec « Python seul en V1 » du cahier, pour la bêta seulement. |
 | 17 décembre 2026 | « Univers » pour la galaxie et les suivants, « jeu de couleurs » pour Aube, Nuit calme et Papier et encre. |

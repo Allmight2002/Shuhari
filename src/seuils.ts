@@ -21,6 +21,8 @@ export const SEUILS = {
   messagesSansReaction: 3,
   /** Intervalle (jours) entre deux messages une fois ralenti. */
   intervalleApresSilenceJours: 3,
+  /** Séances qu'on peut déclarer d'un coup (« J'en ai fait plusieurs », lot J2). */
+  seancesParDeclarationMax: 3,
   /** Part de bonnes réponses exigée à un quiz quand le plan ne la précise pas. */
   seuilQuizParDefaut: 0.8,
   /** Intervalles de révision (jours), du niveau 0 au niveau le plus haut. */
