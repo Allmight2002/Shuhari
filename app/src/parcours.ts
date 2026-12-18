@@ -24,7 +24,8 @@ import {
   pluriel,
 } from '../../src/index.js';
 import { type CompagnonChoisi, compagnonDe } from './compagnon-choisi';
-import type { Profil } from './profil';
+import { type Profil, profilDe } from './profil';
+import { filtreMoteur } from './logique/categoriesRappels';
 import type { Lecture as LectureConseillee } from '../../ia/lectures.js';
 import type { NoteMemoire } from './logique/memoire';
 import { CATALOGUE_EXEMPLE, DEPART_EXEMPLE, PLAN_EXEMPLE, TEXTES } from './moteur';
@@ -151,11 +152,12 @@ export const JOURS_MESSAGES = 30;
 
 /**
  * À chaque ouverture, et après chaque action : note les notifications déjà
- * parties, puis recalcule celles des 30 prochains jours.
+ * parties, puis recalcule celles des 30 prochains jours. Lot J6 : les catégories coupées ou
+ * espacées dans le profil filtrent la file.
  */
 export function actualiser(p: Parcours, quand: Instant): Parcours {
   const suivi = noterNotificationsPassees(p.suivi, p.file, quand);
-  return { ...p, suivi, file: fileDeNotifications(suivi, p.reglages, quand, TEXTES, JOURS_MESSAGES) };
+  return { ...p, suivi, file: fileDeNotifications(suivi, p.reglages, quand, TEXTES, JOURS_MESSAGES, filtreMoteur(profilDe(p))) };
 }
 
 const MESSAGES_ERREUR: Partial<Record<ErreurAction, string>> = {

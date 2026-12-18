@@ -3,7 +3,7 @@ import { type Plan, jourDe } from '../../src/index.js';
 import { dateDe, maintenant } from './horloge';
 import { lireJourReporte } from './jourReporte';
 import { noterQuestionsPassees } from './logique/humeur';
-import { COULEUR_SAVOIR } from './theme/themes';
+import { CANAL_LEGER, CANAL_REPONSES, CANAL_SAVOIR, CANAUX, apparence, categorieDeCle, categorieLegere } from './logique/categoriesRappels';
 import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, PREFIXE_SAVOIR, fileLegere, fileSavoir, habillerMessage } from './logique/rappels';
 import { type Parcours, actualiser } from './parcours';
 import { enCours } from './logique/mesParcours';
@@ -17,11 +17,12 @@ import { ecrire, ecrireHumeur, lireAutresEnCours, lireHumeur, lireIndexStocke } 
  * Les catégories et leurs boutons viennent du registre reponses.ts.
  */
 
-export const CANAL = 'shuhari-messages';
-/** Lot N : canal des petites questions et du mot du jour, sans son ni vibration. */
-export const CANAL_LEGER = 'shuhari-legers';
-/** « Le saviez-vous ? » : canal à part, silencieux, que l'on peut couper seul (section 6.4). */
-export const CANAL_SAVOIR = 'shuhari-saviez-vous';
+/**
+ * Lot J7 : un canal Android par catégorie (logique/categoriesRappels.ts). L'ancien canal
+ * « shuhari-messages » ne garde que les « Noté ».
+ */
+export const CANAL = CANAL_REPONSES;
+export { CANAL_LEGER, CANAL_SAVOIR };
 
 const PREFIXE = 'msg-';
 
@@ -54,30 +55,17 @@ async function declarer(categories: readonly Pick<CategorieNotification, 'id' | 
   }
 }
 
-/** Déclare le canal et les catégories fixes du registre (libellés de 10 caractères au plus). */
+/** Déclare les canaux (lot J7) et les catégories fixes du registre (libellés de 10 caractères au plus). */
 export async function preparerNotifications(): Promise<void> {
-  await Notifications.setNotificationChannelAsync(CANAL, {
-    name: 'Messages du compagnon',
-    description: 'Un message par jour au plus',
-    importance: Notifications.AndroidImportance.HIGH,
-  });
-  await Notifications.setNotificationChannelAsync(CANAL_LEGER, {
-    name: 'Petites questions et mot du jour',
-    description: 'Deux par jour au plus, sans son ni vibration',
-    importance: Notifications.AndroidImportance.DEFAULT,
-    sound: null,
-    enableVibrate: false,
-    vibrationPattern: null,
-  });
-  await Notifications.setNotificationChannelAsync(CANAL_SAVOIR, {
-    name: 'Le saviez-vous ?',
-    description: 'Un fait sur ce que tu apprends, un jour sur deux, sans son ni vibration',
-    importance: Notifications.AndroidImportance.DEFAULT,
-    sound: null,
-    enableVibrate: false,
-    vibrationPattern: null,
-    lightColor: COULEUR_SAVOIR,
-  });
+  for (const c of CANAUX) {
+    await Notifications.setNotificationChannelAsync(c.id, {
+      name: c.nom,
+      description: c.description,
+      importance: c.haute ? Notifications.AndroidImportance.HIGH : Notifications.AndroidImportance.DEFAULT,
+      ...(c.sonore ? {} : { sound: null, enableVibrate: false, vibrationPattern: null }),
+      ...(c.couleur ? { lightColor: c.couleur } : {}),
+    });
+  }
   await declarer(REPONSES);
   await declarer(CATEGORIES_LEGERES);
   await declarer([DEUX_SEANCES]);
@@ -184,15 +172,17 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
   const fixes = new Set(REPONSES.map((c) => c.id));
   for (const m of fileCommune(liste, quand)) {
     if (m.type === 'deux') {
+      const a = apparence('seance', 'Deux séances aujourd’hui', p);
       await planifier({
         identifier: `${PREFIXE}deux-${m.quand}`,
         content: {
-          title: 'Deux séances aujourd’hui',
+          title: a.titre,
+          color: a.couleur,
           body: `${m.objectifs.join(' et ')}. Ouvre Shuhari pour noter ce que tu as fait.`,
           data: { cle: CATEGORIE_DEUX_SEANCES, quand: m.quand, categorie: CATEGORIE_DEUX_SEANCES },
           categoryIdentifier: CATEGORIE_DEUX_SEANCES,
         },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(m.quand), channelId: CANAL },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(m.quand), channelId: a.canal },
       });
       continue;
     }
@@ -202,11 +192,14 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
     // Les catégories des questions de révision sont déclarées pour le plan affiché seulement :
     // celles de l'autre parcours partent sans boutons (toucher ouvre l'application).
     const categorie = h.categorie && (q === p || fixes.has(h.categorie)) ? h.categorie : null;
+    // Lot J7 : canal, couleur et icône de la catégorie ; nom du compagnon pour les relationnelles.
+    const a = apparence(categorieDeCle(n.cle), texte.titre, q);
     await planifier({
       identifier: `${PREFIXE}${q.id ? `${q.id}-` : ''}${n.quand}`,
       content: {
-        title: texte.titre,
+        title: a.titre,
         body: texte.corps,
+        color: a.couleur,
         // La catégorie est aussi dans les données : actions.ts aiguille la réponse avec elle.
         data: {
           ...h.donnees,
@@ -217,27 +210,30 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
         },
         ...(categorie ? { categoryIdentifier: categorie } : {}),
       },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: CANAL },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: a.canal },
     });
   }
   for (const n of legers) {
+    const a = apparence(categorieLegere(n), n.titre, p);
     await planifier({
       identifier: n.identifiant,
       content: {
-        title: n.titre,
+        title: a.titre,
+        color: a.couleur,
         ...(n.corps ? { body: n.corps } : {}),
         data: { ...n.donnees, ...(n.categorie ? { categorie: n.categorie } : {}) },
         ...(n.categorie ? { categoryIdentifier: n.categorie } : {}),
       },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: CANAL_LEGER },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: a.canal },
     });
   }
   // « Le saviez-vous ? » : sans bouton, texte déplié par Android, hors du plafond de trois.
   for (const n of fileSavoir(p, quand)) {
+    const a = apparence('saviezVous', n.titre, p);
     await planifier({
       identifier: n.identifiant,
-      content: { title: n.titre, body: n.corps, color: COULEUR_SAVOIR, data: { savoir: true } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: CANAL_SAVOIR },
+      content: { title: a.titre, body: n.corps, color: a.couleur, data: { savoir: true } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: a.canal },
     });
   }
 }

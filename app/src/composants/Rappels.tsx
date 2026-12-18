@@ -1,9 +1,10 @@
-import { StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import type { Reglages } from '../../../src/index.js';
 import type { Indicateur } from '../logique/humeur';
 import { avisHeureSeance } from '../logique/rappels';
 import { avecHeureSeance } from '../logique/reglages';
-import { type Profil, PRENOM_MAX, erreurPrenom } from '../profil';
+import { type Profil, FREQUENCES, type Frequence, PRENOM_MAX, erreurPrenom } from '../profil';
+import { CATEGORIES, avecReglage, libelleFrequence, reglageDe } from '../logique/categoriesRappels';
 import { ESPACE, MESURES, type Theme, useStyles, useTheme } from '../theme';
 import { BoutonSecondaire, ChampTexte, Texte } from './ui';
 import type { QuestionOuverte } from '../logique/rappels';
@@ -82,32 +83,56 @@ function Interrupteur({ titre, effet, valeur, onChange }: { titre: string; effet
   );
 }
 
-/** Les interrupteurs de Réglages > Messages (sections 6.4 et 8). */
+/**
+ * Réglages > Messages (sections 6.4 et 8 ; lot J6) : pour chaque catégorie de rappels, un
+ * interrupteur et, quand elle est active, sa fréquence.
+ */
 export function InterrupteursRappels({ profil, onChange, plage }: { profil: Profil; onChange: (p: Profil) => void; plage: Reglages['plage'] }) {
   const st = useStyles(styles);
   return (
     <View style={st.bloc}>
-      <Interrupteur
-        titre="Mot du jour"
-        effet="Le matin, un mot de ton étape à placer dans ta journée."
-        valeur={profil.motDuJour}
-        onChange={(v) => onChange({ ...profil, motDuJour: v })}
-      />
-      <Interrupteur
-        titre="Petites questions"
-        effet="Oui ou non, d’une touche. Ta séance s’adapte à ta journée."
-        valeur={profil.questions}
-        onChange={(v) => onChange({ ...profil, questions: v })}
-      />
-      <Interrupteur
-        titre="Le saviez-vous ?"
-        effet="Un jour sur deux, un fait surprenant sur ton étape."
-        valeur={profil.saviezVous}
-        onChange={(v) => onChange({ ...profil, saviezVous: v })}
-      />
+      {CATEGORIES.map((c) => {
+        const r = reglageDe(profil, c.id);
+        return (
+          <View key={c.id} style={st.categorie}>
+            <Interrupteur titre={`${c.icone} ${c.titre}`} effet={c.effet} valeur={r.actif} onChange={(v) => onChange(avecReglage(profil, c.id, { actif: v }))} />
+            {r.actif && (
+              <ChoixFrequence
+                titre={c.titre}
+                libelle={(f) => libelleFrequence(c.id, f)}
+                valeur={r.frequence}
+                onChange={(f) => onChange(avecReglage(profil, c.id, { frequence: f }))}
+              />
+            )}
+          </View>
+        );
+      })}
       <Texte variante="secondaire">
-        {`Trois rappels par jour au plus, entre ${plage.debut} et ${plage.fin}, et parfois un « Le saviez-vous ? ». Tout arrive sans son ni vibration, sauf le rappel de séance.`}
+        {`Trois rappels par jour au plus, entre ${plage.debut} et ${plage.fin}, et parfois un « Le saviez-vous ? ». Le mot du jour, les petites questions et « Le saviez-vous ? » arrivent sans son ni vibration.`}
       </Texte>
+    </View>
+  );
+}
+
+/** Lot J6 : trois pastilles, une par fréquence ; celle choisie est entourée. */
+function ChoixFrequence({ titre, libelle, valeur, onChange }: { titre: string; libelle: (f: Frequence) => string; valeur: Frequence; onChange: (f: Frequence) => void }) {
+  const st = useStyles(styles);
+  return (
+    <View style={st.frequences} accessibilityRole="radiogroup" accessibilityLabel={`Fréquence : ${titre}`}>
+      {FREQUENCES.map((f) => (
+        <Pressable
+          key={f}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: f === valeur }}
+          onPress={() => onChange(f)}
+          hitSlop={{ top: 6, bottom: 6 }}
+          style={[st.frequence, f === valeur && st.frequenceChoisie]}
+        >
+          <Texte variante="secondaire" couleur={f === valeur ? 'texte' : 'texteDoux'}>
+            {libelle(f)}
+          </Texte>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -143,6 +168,16 @@ export function QuestionDuJour({ question, repondre }: { question: QuestionOuver
 const styles = (t: Theme) =>
   StyleSheet.create({
     bloc: { gap: ESPACE.xs },
+    categorie: { gap: ESPACE.xxs },
+    frequences: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACE.xs },
+    frequence: {
+      paddingHorizontal: ESPACE.s,
+      paddingVertical: ESPACE.xxs,
+      borderRadius: 999,
+      borderWidth: MESURES.trait,
+      borderColor: t.couleurs.bord,
+    },
+    frequenceChoisie: { borderColor: t.couleurs.accent, backgroundColor: t.couleurs.surfaceAlt },
     flexible: { flex: 1 },
     interrupteur: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.s, paddingVertical: ESPACE.xxs },
     indicateur: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.xxs },

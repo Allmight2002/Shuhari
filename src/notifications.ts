@@ -1,6 +1,6 @@
 import { type DateJour, type Instant, ajouterJours, estHeureValide, jourDe } from "./dates.js";
 import { ajouter } from "./journal.js";
-import { type MessageChoisi, type TextesMessages, choisirMessageDuJour, estDansPlage } from "./messages.js";
+import { type FiltreMessage, type MessageChoisi, type TextesMessages, choisirMessageDuJour, estDansPlage } from "./messages.js";
 import type { Reglages, Suivi } from "./types.js";
 
 /**
@@ -32,6 +32,7 @@ export function heureEnvoi(reglages: Reglages): string {
  * Aujourd'hui compte seulement si l'heure d'envoi n'est pas passée. Chaque
  * message programmé est compté comme envoyé pour les suivants : rotation des
  * formulations et ralentissement après 3 messages sans réaction s'appliquent.
+ * `filtre` (lot J6) : les messages refusés par les réglages de l'utilisateur sont passés.
  */
 export function fileDeNotifications(
   suivi: Suivi,
@@ -39,6 +40,7 @@ export function fileDeNotifications(
   maintenant: Instant,
   textes: TextesMessages,
   jours: number = JOURS_FILE,
+  filtre?: FiltreMessage,
 ): NotificationProgrammee[] {
   const heure = heureEnvoi(reglages);
   const aujourdhui: DateJour = jourDe(maintenant);
@@ -47,7 +49,7 @@ export function fileDeNotifications(
   for (let i = 0; i < jours; i += 1) {
     const quand: Instant = `${ajouterJours(aujourdhui, i)}T${heure}`;
     if (quand <= maintenant) continue;
-    const message = choisirMessageDuJour(simule, reglages, quand, textes);
+    const message = choisirMessageDuJour(simule, reglages, quand, textes, filtre);
     if (!message) continue;
     file.push({ ...message, quand });
     simule = ajouter(simule, { type: "message", quand, cle: message.cle, variante: message.variante });
