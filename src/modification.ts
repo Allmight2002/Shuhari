@@ -133,15 +133,14 @@ export function dureeMoyenneSeances(plan: Plan): number {
 }
 
 /**
- * Ressource des séances d'une étape ajoutée : celle de la séance qui la précède dans le plan,
- * sinon la toute première. Le champ est exigé par le format et l'application ne fait plus
- * ouvrir de ressource pendant la séance (lot R) ; reprendre une ressource déjà placée plus tôt
- * respecte l'ordre des prérequis du catalogue.
+ * Ressource des séances d'une étape ajoutée : celle de la séance qui la précède dans le plan
+ * (aucune si cette séance n'en a pas, lot J8), sinon celle de la toute première séance.
+ * Reprendre une ressource déjà placée plus tôt respecte l'ordre des prérequis du catalogue.
  */
-function ressourceVoisine(plan: Plan, global: number): string {
+function ressourceVoisine(plan: Plan, global: number): string | undefined {
   const etapes = indexerEtapes(plan);
-  const avant = etapes[global - 1]?.etape.seances.at(-1)?.ressource;
-  return avant ?? etapes[0]?.etape.seances[0]?.ressource ?? "";
+  const avant = etapes[global - 1]?.etape.seances.at(-1);
+  return avant ? avant.ressource : etapes[0]?.etape.seances[0]?.ressource;
 }
 
 /** Étape ajoutée : séances numérotées, épreuve de production évaluée par la personne. */
@@ -150,13 +149,13 @@ export function nouvelleEtape(
   notions: readonly string[],
   seances: number,
   duree_min: number,
-  ressource: string,
+  ressource: string | undefined,
   date: DateJour,
 ): Etape {
   const liste: Seance[] = Array.from({ length: seances }, (_, i) => ({
     titre: seances > 1 ? `${titre} (${i + 1}/${seances})` : titre,
     duree_min,
-    ressource,
+    ...(ressource === undefined ? {} : { ressource }),
   }));
   return {
     titre,
@@ -188,7 +187,7 @@ function elaguerEvaluation(plan: Plan): boolean {
 
 /** Vérifie le plan modifié avec les ressources qu'il cite déjà (le catalogue a été vérifié à l'adoption). */
 function verifier(plan: Plan): boolean {
-  const ids = new Set(indexerEtapes(plan).flatMap((x) => x.etape.seances.map((s) => s.ressource)));
+  const ids = new Set(indexerEtapes(plan).flatMap((x) => x.etape.seances.flatMap((s) => (s.ressource === undefined ? [] : [s.ressource]))));
   return validerPlan(plan, ids).ok;
 }
 

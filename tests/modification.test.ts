@@ -95,6 +95,14 @@ describe("J9-1 · avant l'adoption", () => {
     planValide(p);
   });
 
+  it("après une séance sans ressource (lot J8), l'étape ajoutée n'en a pas non plus", () => {
+    const plan = planTest();
+    for (const s of plan.competences[0]!.etapes[0]!.seances) delete s.ressource;
+    const p = ok(modifierPlanAvantAdoption(plan, DEPART, ajout(0, 1)));
+    expect(p.competences[0]!.etapes[1]!.seances.every((s) => s.ressource === undefined && !("ressource" in s))).toBe(true);
+    planValide(p);
+  });
+
   it("l'étape ajoutée dure ceil(séances × 7 ÷ rythme) jours ; les jalons suivants reculent d'autant", () => {
     const p = ok(modifierPlanAvantAdoption(planTest(), DEPART, ajout(0, 1)));
     // 2 séances à 4 par semaine : 4 jours après le jalon de l'étape 1.

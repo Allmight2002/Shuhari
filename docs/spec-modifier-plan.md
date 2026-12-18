@@ -17,7 +17,7 @@
   (réaction, comme une révision). Avant l'adoption, rien n'est noté : c'est encore un aperçu.
 - **Étape ajoutée :** la personne donne un titre, une à huit notions et un nombre de séances
   (1 à 20). Les séances prennent la durée moyenne du plan et la ressource de la séance qui
-  précède (la première du plan au début). L'épreuve est une production auto-évaluée (« Montre ce
+  précède, ou aucune si elle n'en a pas (lot J8) ; en tête du plan, celle de la première séance. L'épreuve est une production auto-évaluée (« Montre ce
   que tu sais faire sur : … »), seul type qui ne demande pas de questions écrites à la main.
 - **Dates :** l'étape ajoutée dure `ceil(séances × 7 ÷ rythme)` jours depuis le jalon précédent
   (le départ en tête du plan ; après l'adoption, pas avant aujourd'hui). Les jalons suivants
