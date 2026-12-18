@@ -411,3 +411,58 @@ export function libelleAstre(g: Galaxie, sel: Selection): string {
   if (!s) return '';
   return `${s.objectif ? `${mots.Competence()} de l’objectif` : mots.Competence()}, compétence ${s.index + 1} : ${s.titre}, ${etatEnClair(s.etat)}`;
 }
+
+// ---------------------------------------------------------------------------
+// Anneau de progression de la planète en cours (correctif du 18 décembre 2026)
+// ---------------------------------------------------------------------------
+
+/** Un arc de l'anneau : son tracé SVG et s'il compte une séance faite. */
+export interface ArcProgression {
+  d: string;
+  faite: boolean;
+}
+
+/** Au-delà de ce nombre de séances, l'anneau n'a plus qu'un arc fait et un arc à faire. */
+export const SEGMENTS_MAX = 12;
+
+/** Tracé SVG d'un arc de cercle de l'angle a0 à a1 (radians, sens des aiguilles d'une montre). */
+function tracerArc(cx: number, cy: number, r: number, a0: number, a1: number): string {
+  const pt = (a: number) => `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+  if (a1 - a0 >= 2 * Math.PI - 1e-6) {
+    // Un cercle entier ne tient pas dans une seule commande A : deux moitiés.
+    const m = a0 + Math.PI;
+    return `M ${pt(a0)} A ${r} ${r} 0 0 1 ${pt(m)} A ${r} ${r} 0 0 1 ${pt(a0)}`;
+  }
+  const grand = a1 - a0 > Math.PI ? 1 : 0;
+  return `M ${pt(a0)} A ${r} ${r} 0 ${grand} 1 ${pt(a1)}`;
+}
+
+/**
+ * L'anneau autour de la planète en cours, qui se remplit à chaque séance faite : un segment
+ * par séance de l'étape (12 au plus), en partant du haut, dans le sens des aiguilles d'une
+ * montre. Sans lui, la carte ne bougeait qu'à l'épreuve du jalon : marquer « C'est fait »
+ * ne changeait que le compteur (retour du 18 décembre 2026).
+ */
+export function anneauProgression(
+  p: Pick<Planete, 'x' | 'y' | 'seancesFaites' | 'seancesTotal'>,
+  rayon: number,
+): ArcProgression[] {
+  const total = Math.max(0, p.seancesTotal);
+  if (total === 0) return [];
+  const faites = Math.min(total, Math.max(0, p.seancesFaites));
+  const haut = -Math.PI / 2;
+  const tour = 2 * Math.PI;
+  if (total > SEGMENTS_MAX) {
+    const fin = haut + (tour * faites) / total;
+    const arcs: ArcProgression[] = [];
+    if (faites > 0) arcs.push({ d: tracerArc(p.x, p.y, rayon, haut, fin), faite: true });
+    if (faites < total) arcs.push({ d: tracerArc(p.x, p.y, rayon, fin, haut + tour), faite: false });
+    return arcs;
+  }
+  const part = tour / total;
+  const ecart = total === 1 ? 0 : Math.min(0.35, part * 0.3);
+  return Array.from({ length: total }, (_, k) => ({
+    d: tracerArc(p.x, p.y, rayon, haut + k * part + ecart / 2, haut + (k + 1) * part - ecart / 2),
+    faite: k < faites,
+  }));
+}
