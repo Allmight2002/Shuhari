@@ -25,6 +25,7 @@ import {
 import { type CompagnonChoisi, compagnonDe } from './compagnon-choisi';
 import type { Profil } from './profil';
 import type { Lecture as LectureConseillee } from '../../ia/lectures.js';
+import type { NoteMemoire } from './logique/memoire';
 import { CATALOGUE_EXEMPLE, DEPART_EXEMPLE, PLAN_EXEMPLE, TEXTES } from './moteur';
 
 /**
@@ -59,6 +60,11 @@ export interface Parcours {
   profil?: Profil;
   /** Lectures conseillées vérifiées (lot R2), rangées sous « shuhari.p.<id>.lectures ». */
   lectures?: LectureConseillee[];
+  /**
+   * Ma mémoire (lot J4) : les notes libres, rangées sous « shuhari.p.<id>.memoire ». Absent :
+   * aucune note (parcours d'avant le lot J4). Jamais envoyé à l'IA.
+   */
+  memoire?: NoteMemoire[];
 }
 
 /** Catalogue actif du parcours : le sien, sinon celui du parcours d'exemple. */

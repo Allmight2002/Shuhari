@@ -15,6 +15,7 @@ import {
 import { lireLectures } from '../../../ia/lectures.js';
 import { CATALOGUE_EXEMPLE } from '../moteur';
 import { lireHistorique, type ResumeParcours } from './historique';
+import { lireMemoire } from './memoire';
 import { type EntreeParcours, type IndexParcours, lireIndex } from './mesParcours';
 import { type Parcours, type Transformation, catalogueDe } from '../parcours';
 import { type Profil, profilDe, profilValide } from '../profil';
@@ -57,6 +58,7 @@ export function fichierExport(p: Parcours, quand: Instant, tous?: TousLesParcour
           journal: JSON.parse(exporterJournal(x.parcours.suivi, x.parcours.reglages, quand)) as unknown,
           catalogue: x.parcours.catalogue ?? null,
           lectures: x.parcours.lectures ?? [],
+          memoire: x.parcours.memoire ?? [],
         })),
         historique: tous.historique,
       }
@@ -65,7 +67,12 @@ export function fichierExport(p: Parcours, quand: Instant, tous?: TousLesParcour
     nom: `${FORMAT_SAUVEGARDE}-${jourDe(quand)}.json`,
     // Lot U2 (section 6.7) : le compagnon choisi, à côté du catalogue.
     // Lot N : le prénom et les interrupteurs des rappels (champ « profil »).
-    texte: JSON.stringify({ ...journal, catalogue: catalogueDe(p), compagnon: compagnonDe(p), profil: profilDe(p), ...v2 }, null, 2),
+    // Lot J4 : les notes de Ma mémoire (champ « memoire »), qu'une version plus ancienne ignore.
+    texte: JSON.stringify(
+      { ...journal, catalogue: catalogueDe(p), compagnon: compagnonDe(p), profil: profilDe(p), memoire: p.memoire ?? [], ...v2 },
+      null,
+      2,
+    ),
   };
 }
 
@@ -126,6 +133,7 @@ export function lireTousLesParcours(texte: string, principal: Parcours, quand: I
         file: [],
         ...(c ? { catalogue: c.valeur } : {}),
         lectures: lireLectures(a.lectures, r.valeur.suivi.plan.competences.length),
+        ...memoireDe(a.memoire),
         compagnon: principal.compagnon ?? compagnonParDefaut(),
         profil: principal.profil ?? profilValide(undefined),
       },
@@ -185,6 +193,22 @@ function lecturesDuFichier(texte: string, competences: number): { lectures?: Non
     if (champ === undefined) return {};
     const l = lireLectures(champ, competences);
     return l.length > 0 ? { lectures: l } : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Lot J4 : les notes d'un champ « memoire » ; rien quand il est absent, vide ou illisible. */
+function memoireDe(champ: unknown): { memoire?: NonNullable<Parcours['memoire']> } {
+  const notes = lireMemoire(champ);
+  return notes.length > 0 ? { memoire: notes } : {};
+}
+
+/** Lot J4 : les notes de Ma mémoire du parcours principal d'une sauvegarde. */
+function memoireDuFichier(texte: string): { memoire?: NonNullable<Parcours['memoire']> } {
+  try {
+    const d = JSON.parse(texte) as unknown;
+    return memoireDe(estObjet(d) ? d.memoire : undefined);
   } catch {
     return {};
   }
@@ -300,6 +324,7 @@ export function lireFichier(texte: string, quand: Instant): LectureFichier {
     compagnon: compagnonDuFichier(texte),
     profil: profilDuFichier(texte),
     ...lecturesDuFichier(texte, suivi.plan.competences.length),
+    ...memoireDuFichier(texte),
   };
   return { ok: true, parcours, resume: resumer(parcours, jourDe(quand), dateExport(texte)) };
 }

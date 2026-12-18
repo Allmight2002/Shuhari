@@ -16,6 +16,8 @@ export interface EntreeMenu {
 
 export const MENU: readonly EntreeMenu[] = [
   { libelle: 'Mon parcours', route: '/bilan' },
+  // Lot J4 : notes et chronologie du parcours.
+  { libelle: 'Ma mémoire', route: '/memoire' },
   { libelle: 'Lectures conseillées', route: '/lectures' },
   { libelle: 'Je bloque', route: '/bloque' },
   { libelle: 'Réglages', route: '/reglages' },
@@ -27,6 +29,7 @@ export const MENU: readonly EntreeMenu[] = [
 /** Une ligne d'explication sous certaines entrées, par route. */
 export const DETAILS_MENU: Readonly<Record<string, string>> = {
   '/bilan': 'Compétences, bilans, date d’arrivée',
+  '/memoire': 'Tes notes et l’histoire du parcours',
   '/lectures': 'Livres et vidéos, par niveau',
   '/bloque': 'Alléger, revoir le plan, une lecture',
   '/reglages': 'Couleurs, compagnon, messages',

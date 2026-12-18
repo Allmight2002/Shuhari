@@ -16,6 +16,7 @@ import { ESPACE, type Theme, useStyles } from '../theme';
  * ouvert avec l'option présélectionnée, puis une lecture conseillée sur la compétence en
  * cours quand il y en a une. Shuhari ne fait plus ouvrir de ressource pendant la séance.
  * Pas de bouton principal : chaque option est une action. Cet écran n'écrit rien.
+ * Lot J4 : « Noter cette difficulté » ouvre Ma mémoire avec le genre « difficulté » choisi.
  */
 export default function Bloque() {
   const router = useRouter();
@@ -78,6 +79,15 @@ export default function Bloque() {
         <Texte variante="secondaire" style={st.note}>
           Rien ne change tant que tu ne valides pas ton choix.
         </Texte>
+      </Section>
+
+      <Section titre="Garder une trace">
+        <CarteOption
+          titre="Noter cette difficulté"
+          effet="Dans Ma mémoire, pour voir plus tard le chemin parcouru"
+          accessibilityHint="Ouvre Ma mémoire avec une note de difficulté"
+          onPress={() => router.push('/memoire?ajout=difficulte')}
+        />
       </Section>
 
       {lectureSurCompetence(lecturesDe(parcours), r.competence) && (
