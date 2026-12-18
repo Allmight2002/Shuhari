@@ -48,6 +48,8 @@ export interface DefinitionCanal {
 export const CANAL_REPONSES = 'shuhari-messages';
 export const CANAL_LEGER = 'shuhari-legers';
 export const CANAL_SAVOIR = 'shuhari-saviez-vous';
+/** Lot J5 : rappels qui se souviennent, canal silencieux à part. */
+export const CANAL_SOUVENIRS = 'shuhari-souvenirs';
 
 // ---------------------------------------------------------------------------
 // Catégories (J6 et J7)
@@ -71,6 +73,8 @@ export interface DefinitionCategorie {
   ecarts: Readonly<Record<Frequence, number>>;
   /** Libellé de la fréquence normale (les autres se disent par leur écart). */
   normale: string;
+  /** Libellés des fréquences espacées, quand l'écart ne suffit pas à les dire. */
+  libelles?: Partial<Record<Frequence, string>>;
 }
 
 const ECARTS_MOTEUR = { normale: 1, espacee: 2, rare: 7 } as const;
@@ -172,6 +176,20 @@ export const CATEGORIES: readonly DefinitionCategorie[] = [
     ecarts: { normale: 2, espacee: 4, rare: 7 },
     normale: 'Un jour sur deux',
   },
+  {
+    // Lot J5 : écarts en jours entre deux jours possibles (logique/souvenirs.ts).
+    id: 'souvenirs',
+    titre: 'Rappels de ton parcours',
+    effet: 'Un mot sur ton chemin, tiré de Ma mémoire, sans jamais citer tes notes.',
+    nom: 'Les rappels de ton parcours',
+    cles: [],
+    canal: CANAL_SOUVENIRS,
+    couleur: COULEURS_RAPPELS.souvenirs,
+    icone: '🌱',
+    ecarts: { normale: 4, espacee: 8, rare: 16 },
+    normale: 'Deux fois par semaine au plus',
+    libelles: { espacee: 'Une fois par semaine au plus', rare: 'Deux fois par mois au plus' },
+  },
 ];
 
 /** Les canaux Android, dans l'ordre de création. */
@@ -189,6 +207,14 @@ export const CANAUX: readonly DefinitionCanal[] = [
     haute: false,
     sonore: false,
     couleur: COULEURS_RAPPELS.saviezVous,
+  },
+  {
+    id: CANAL_SOUVENIRS,
+    nom: 'Rappels de ton parcours',
+    description: 'Deux par semaine au plus, à la place du « Le saviez-vous ? », sans son ni vibration',
+    haute: false,
+    sonore: false,
+    couleur: COULEURS_RAPPELS.souvenirs,
   },
   { id: CANAL_REPONSES, nom: 'Réponses notées', description: 'Le « Noté » qui remplace un rappel auquel tu as répondu', haute: false, sonore: false },
 ];
@@ -219,6 +245,7 @@ export interface ReglageRappel {
 export function reglageDe(p: Profil, id: CategorieRappel): ReglageRappel {
   const frequence = p.frequences?.[id] ?? 'normale';
   if (id === 'motDuJour' || id === 'questions' || id === 'saviezVous') return { actif: p[id], frequence };
+  if (id === 'souvenirs') return { actif: p.souvenirs !== false, frequence };
   return { actif: !(p.coupees ?? []).includes(id), frequence };
 }
 
@@ -231,7 +258,11 @@ export function avecReglage(p: Profil, id: CategorieRappel, changement: Partial<
   const r = { ...actuel, ...changement };
   const suite: Profil = { ...p };
   if (id === 'motDuJour' || id === 'questions' || id === 'saviezVous') suite[id] = r.actif;
-  else {
+  else if (id === 'souvenirs') {
+    // Absent : activés (lot J5) ; seul `false` les coupe.
+    if (r.actif) delete suite.souvenirs;
+    else suite.souvenirs = false;
+  } else {
     const coupees = CATEGORIES_MOTEUR.filter((c) => (c === id ? !r.actif : (p.coupees ?? []).includes(c)));
     if (coupees.length > 0) suite.coupees = coupees;
     else delete suite.coupees;
@@ -255,6 +286,8 @@ export function ecartDe(p: Profil, id: CategorieRappel): number {
 export function libelleFrequence(id: CategorieRappel, f: Frequence): string {
   const d = definition(id);
   if (f === 'normale') return d.normale;
+  const libelle = d.libelles?.[f];
+  if (libelle) return libelle;
   const ecart = d.ecarts[f];
   if (ecart === 7) return 'Chaque semaine';
   if (ecart === 2) return 'Un jour sur deux';
@@ -309,7 +342,7 @@ export const IGNORES_MIN = 4;
  * s'il est resté sans réponse. Un message du moteur est ignoré quand aucune réaction (séance,
  * épreuve, révision, réponse au plan) ne suit, le jour même ou le lendemain ; une petite
  * question, quand elle n'a pas eu de réponse. Null : la catégorie n'a pas de réponse mesurable
- * (mot du jour, « Le saviez-vous ? », sans bouton).
+ * (mot du jour, « Le saviez-vous ? », rappels de ton parcours : sans bouton).
  */
 export function rappelsIgnores(
   id: CategorieRappel,
@@ -318,7 +351,7 @@ export function rappelsIgnores(
   aujourdhui: DateJour,
   depuis: DateJour | undefined,
 ): boolean[] | null {
-  if (id === 'motDuJour' || id === 'saviezVous') return null;
+  if (id === 'motDuJour' || id === 'saviezVous' || id === 'souvenirs') return null;
   if (id === 'questions') {
     return humeur.posees
       .filter((q) => q.jour < aujourdhui && (!depuis || q.jour > depuis))
@@ -401,7 +434,11 @@ export function confirmationEspacer(id: CategorieRappel, choix: ChoixEspacer): s
 // Habillage d'une notification (J7)
 // ---------------------------------------------------------------------------
 
-/** Les messages qui parlent au nom du compagnon : son nom en titre (lot J5 : ses rappels tirés de la mémoire s'y ajoutent). */
+/**
+ * Les messages qui parlent au nom du compagnon : son nom en titre. Les rappels de ton parcours
+ * (lot J5) n'en sont pas : ils gardent leur titre (« Le chemin parcouru »…) et le compagnon les
+ * signe déjà en fin de texte.
+ */
 export const CATEGORIES_RELATIONNELLES: readonly CategorieRappel[] = ['compagnon'];
 
 export interface Apparence {

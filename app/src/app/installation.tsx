@@ -8,6 +8,7 @@ import type { ContexteParcours } from '../logique/plan-genere';
 import { ajouterVues } from '../stockage';
 import { Autorisations } from '../composants/Autorisations';
 import { ApercuPlan } from '../composants/ApercuPlan';
+import { ModifierAvantAdoption } from '../composants/EditeurPlan';
 import { FigureCompagnon } from '../composants/Compagnon';
 import { ChampMotivation, ChampsPlage, ChoixCompagnon, ChoixTon } from '../composants/FormulaireReglages';
 import { ChampHeureSeance, ChampPrenom } from '../composants/Rappels';
@@ -185,6 +186,8 @@ export default function Installation() {
           {planImporte && choix ? (
             <>
               <ApercuPlan source={choix.source} aujourdhui={aujourdhui} />
+              {/* Lot J9 : modifier le plan avant de le commencer. */}
+              <ModifierAvantAdoption source={choix.source} onChange={(source) => setChoix({ ...choix, source })} />
               {choix.ia ? (
                 <LienAction titre={CHOIX_PARCOURS.autrePlanIA} onPress={() => router.push('/creer-plan')} centre />
               ) : (

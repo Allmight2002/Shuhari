@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { jourDe } from '../../../src/index.js';
 import { commencerParcours, lireMesParcours, lireResumes, rangerLectures } from '../actions';
 import { ApercuPlan } from '../composants/ApercuPlan';
+import { ModifierAvantAdoption } from '../composants/EditeurPlan';
 import { BoutonPrincipal, CarteContexte, CarteOption, Chargement, Entete, LienAction, Page, Texte } from '../composants/ui';
 import { ouvrirFichierPlan } from '../fichierPlan';
 import { chercherLecturesEnLigne, creationDisponible, reprendreContexte, reprendrePlanCree } from '../planIA';
@@ -116,6 +117,8 @@ export default function CommencerParcours() {
             {charge && <CarteContexte surtitre="Ta semaine" phrase={charge} />}
             {deja && <CarteContexte surtitre="Déjà vu" phrase={deja} />}
             <ApercuPlan source={choix.source} aujourdhui={aujourdhui} />
+            {/* Lot J9 : modifier le plan avant de le commencer. */}
+            <ModifierAvantAdoption source={choix.source} onChange={(source) => setChoix({ ...choix, source })} />
             <LienAction titre={CHOIX_PARCOURS.autreFichier} onPress={() => void choisirFichier()} centre />
           </>
         ) : (

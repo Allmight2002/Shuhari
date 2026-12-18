@@ -32,6 +32,8 @@ import {
   zoneDuJour,
 } from '../logique/accueil';
 import { galaxie, type Selection } from '../logique/galaxie';
+import { clePause, repriseAMontrer } from '../logique/reprise';
+import { lireReprisesVues, noterRepriseVue } from '../reprise';
 import { type Parcours, vueDuJour } from '../parcours';
 import { ESPACE, MESURES, type Theme, useStyles } from '../theme';
 
@@ -63,7 +65,12 @@ export default function Accueil() {
     setHumeur(h);
     setVues(v);
     setParcours(p);
-  }, []);
+    // Lot J3 : après une pause, l'écran « On reprend », une fois par pause.
+    if (p && repriseAMontrer(p, jourDe(maintenant()), await lireReprisesVues())) {
+      await noterRepriseVue(clePause(p));
+      router.push('/reprise');
+    }
+  }, [router]);
 
   useFocusEffect(
     useCallback(() => {

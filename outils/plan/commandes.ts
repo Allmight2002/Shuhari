@@ -216,7 +216,7 @@ function cheminPlan(erreur: string): string {
 /** Identifiants des ressources citées par le plan, dans l'ordre de première apparition. */
 export function ressourcesCitees(plan: Plan): string[] {
   const vus = new Set<string>();
-  for (const { etape } of indexerEtapes(plan)) for (const s of etape.seances) vus.add(s.ressource);
+  for (const { etape } of indexerEtapes(plan)) for (const s of etape.seances) if (s.ressource) vus.add(s.ressource);
   return [...vus];
 }
 
@@ -442,6 +442,11 @@ export function fiche(f: FichierPlan): string {
       l.push(`### Étape ${x.index + 1} : ${x.etape.titre} (jalon le ${x.etape.jalon.date})`, "", `Notions : ${x.etape.notions.join(", ")}`, "");
       for (const s of x.etape.seances) {
         numeroSeance += 1;
+        if (!s.ressource) {
+          // Lot J8 : séance sans ressource.
+          l.push(`${numeroSeance}. ${s.titre} · ${s.duree_min} min · sans ressource`);
+          continue;
+        }
         const r = parId.get(s.ressource);
         const statut = r?.verifie_le ? `vérifiée le ${r.verifie_le}` : "**à ouvrir**";
         l.push(`${numeroSeance}. ${s.titre} · ${s.duree_min} min · [${r?.titre ?? s.ressource}](${r?.url ?? ""}) (${r?.source ?? "?"}, ${statut})`);

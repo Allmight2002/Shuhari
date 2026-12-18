@@ -261,7 +261,7 @@ describe("J7 · canal, couleur et icône par catégorie", () => {
 
   it("seul le canal des rappels de séance est en importance haute ; légers et faits sans son", () => {
     expect(CANAUX.filter((c) => c.haute).map((c) => c.id)).toEqual(["shuhari-seance"]);
-    expect(CANAUX.filter((c) => !c.sonore).map((c) => c.id)).toEqual([CANAL_LEGER, CANAL_SAVOIR, "shuhari-messages"]);
+    expect(CANAUX.filter((c) => !c.sonore).map((c) => c.id)).toEqual([CANAL_LEGER, CANAL_SAVOIR, "shuhari-souvenirs", "shuhari-messages"]);
   });
 
   it("l'icône va devant le titre, une seule fois", () => {
@@ -285,3 +285,29 @@ describe("J7 · canal, couleur et icône par catégorie", () => {
     expect(profilDe(depart())).toEqual(profilParDefaut());
   });
 });
+
+describe("J6 et J7 avec le lot J5 · rappels de ton parcours", () => {
+  it("une neuvième catégorie, coupée seulement par `souvenirs: false`", () => {
+    expect(CATEGORIES_RAPPEL).toContain("souvenirs");
+    expect(CATEGORIES).toHaveLength(9);
+    const p = profilParDefaut();
+    expect(reglageDe(p, "souvenirs")).toEqual({ actif: true, frequence: "normale" });
+    const coupe = avecReglage(p, "souvenirs", { actif: false });
+    expect(coupe.souvenirs).toBe(false);
+    expect(reglageDe(coupe, "souvenirs").actif).toBe(false);
+    expect(avecReglage(coupe, "souvenirs", { actif: true })).toEqual(profilParDefaut());
+  });
+
+  it("trois fréquences dites en mots, sans réponse mesurée, sur leur canal silencieux", () => {
+    expect(["normale", "espacee", "rare"].map((f) => libelleFrequence("souvenirs", f as "normale"))).toEqual([
+      "Deux fois par semaine au plus",
+      "Une fois par semaine au plus",
+      "Deux fois par mois au plus",
+    ]);
+    expect(ecartDe(avecReglage(profilParDefaut(), "souvenirs", { frequence: "rare" }), "souvenirs")).toBe(16);
+    expect(rappelsIgnores("souvenirs", depart().suivi, humeurVide(), JOUR, undefined)).toBeNull();
+    const a = apparence("souvenirs", "Le chemin parcouru", depart());
+    expect(a).toEqual({ titre: "🌱 Le chemin parcouru", canal: "shuhari-souvenirs", couleur: expect.stringMatching(/^#/) });
+  });
+});
+

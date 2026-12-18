@@ -18,10 +18,14 @@ export const MENU: readonly EntreeMenu[] = [
   { libelle: 'Mon parcours', route: '/bilan' },
   // Lot J4 : notes et chronologie du parcours.
   { libelle: 'Ma mémoire', route: '/memoire' },
+  // Lot J8 : les ressources choisies par la personne, par compétence.
+  { libelle: 'Mes ressources', route: '/ressources' },
   { libelle: 'Lectures conseillées', route: '/lectures' },
   { libelle: 'Je bloque', route: '/bloque' },
   { libelle: 'Réglages', route: '/reglages' },
   { libelle: 'Sauvegarde', route: '/sauvegarde' },
+  // Lot J9 : renommer, retirer ou ajouter une étape ou une capacité.
+  { libelle: 'Modifier mon plan', route: '/modifier-plan' },
   // Lot R3 : remplace « Changer de parcours » ; commencer un parcours n'efface plus l'autre.
   { libelle: 'Mes parcours', route: '/mes-parcours' },
 ];
@@ -30,8 +34,10 @@ export const MENU: readonly EntreeMenu[] = [
 export const DETAILS_MENU: Readonly<Record<string, string>> = {
   '/bilan': 'Compétences, bilans, date d’arrivée',
   '/memoire': 'Tes notes et l’histoire du parcours',
+  '/ressources': 'Tes cours, vidéos et livres, par compétence',
   '/lectures': 'Livres et vidéos, par niveau',
   '/bloque': 'Alléger, revoir le plan, une lecture',
   '/reglages': 'Couleurs, compagnon, messages',
+  '/modifier-plan': 'Renommer, retirer, ajouter une étape',
   '/mes-parcours': 'En cours, terminés, en commencer un',
 };

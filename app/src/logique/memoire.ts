@@ -10,6 +10,7 @@ import {
 } from '../../../src/index.js';
 import type { Parcours } from '../parcours';
 import { jourCourt } from './carteEtBilans';
+import { texteModification } from './modifierPlan';
 
 /**
  * Ma mémoire (lot J4, docs/spec-memoire.md) : les notes de la personne sur son parcours et la
@@ -324,6 +325,9 @@ export function chronologie(p: Parcours, filtre: FiltreChronologie = 'tout'): En
       }
     } else if (e.type === 'replanification') {
       entrees.push({ ...vide, cle: `plan-${i}`, type: 'plan', quand: e.quand, surtitre: 'Plan revu', texte: texteReplanification(e.option, e.valeur), detail: null });
+    } else if (e.type === 'modification') {
+      // Lot J9 : une modification du plan après l'adoption.
+      entrees.push({ ...vide, cle: `plan-${i}`, type: 'plan', quand: e.quand, surtitre: 'Plan modifié', texte: texteModification(e), detail: null });
     } else if (e.type === 'evaluation') {
       const justes = e.resultats.filter(Boolean).length;
       entrees.push({

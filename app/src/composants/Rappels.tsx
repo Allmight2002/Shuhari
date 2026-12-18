@@ -108,7 +108,7 @@ export function InterrupteursRappels({ profil, onChange, plage }: { profil: Prof
         );
       })}
       <Texte variante="secondaire">
-        {`Trois rappels par jour au plus, entre ${plage.debut} et ${plage.fin}, et parfois un « Le saviez-vous ? ». Le mot du jour, les petites questions et « Le saviez-vous ? » arrivent sans son ni vibration.`}
+        {`Trois rappels par jour au plus, entre ${plage.debut} et ${plage.fin}, et parfois un « Le saviez-vous ? » ou un rappel de ton parcours, à sa place. Seul le rappel de séance arrive avec un son.`}
       </Texte>
     </View>
   );

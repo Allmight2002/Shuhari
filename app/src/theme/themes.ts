@@ -171,6 +171,7 @@ export const COULEURS_RAPPELS = {
   compagnon: '#E86A92',
   legers: '#4FA3D9',
   saviezVous: COULEUR_SAVOIR,
+  souvenirs: '#6BAF5B',
 } as const;
 
 function typo(f: Familles): Record<StyleTexte, Typo> {

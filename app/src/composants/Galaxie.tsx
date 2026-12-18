@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Circle, G, Line } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path } from 'react-native-svg';
 import { type HabillageCarte, habillageCarte } from '../logique/carteEtBilans';
-import { type Galaxie as Carte, type Selection, libelleAstre, libellesSoleils } from '../logique/galaxie';
+import { type Galaxie as Carte, type Selection, anneauProgression, libelleAstre, libellesSoleils } from '../logique/galaxie';
 import { useTheme } from '../theme';
 import { FigureCompagnon } from './Compagnon';
 import { Texte } from './ui';
@@ -16,7 +16,8 @@ import { Texte } from './ui';
  * habillageCarte (logique/carteEtBilans.ts, testé sans React Native) à partir du thème courant :
  * HABILLAGE ci-dessous. Pour rhabiller la carte après le test Magicien d'Oz, on change cette
  * fonction ; la logique et la disposition (logique/galaxie.ts) ne bougent pas.
- * Pas d'animation : la progression se voit aux changements d'état.
+ * Pas d'animation : la progression se voit aux changements d'état, et séance par séance sur
+ * l'anneau de la planète en cours (anneauProgression).
  */
 
 /** L'habillage, fonction des jetons du thème (section 10.2) : `HABILLAGE(theme.couleurs)`. */
@@ -127,16 +128,18 @@ export function Galaxie({
 
         {carte.planetes.map((p) => (
           <G key={`p${p.index}`}>
-            {p.etat === 'en_cours' && (
-              <Circle
-                cx={p.x}
-                cy={p.y}
-                r={H.planete.rayon + H.utilisateur.ecart}
-                fill="none"
-                stroke={H.utilisateur.couleur}
-                strokeWidth={H.utilisateur.trait}
-              />
-            )}
+            {/* La planète en cours : un segment par séance de l'étape, rempli à chaque séance faite. */}
+            {p.etat === 'en_cours' &&
+              anneauProgression(p, H.planete.rayon + H.utilisateur.ecart).map((a, k) => (
+                <Path
+                  key={`a${k}`}
+                  d={a.d}
+                  fill="none"
+                  stroke={a.faite ? H.progression.faite : H.progression.aFaire}
+                  strokeWidth={H.progression.trait}
+                  strokeLinecap="round"
+                />
+              ))}
             <Circle
               cx={p.x}
               cy={p.y}

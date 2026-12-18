@@ -3,8 +3,9 @@ import { type Plan, jourDe } from '../../src/index.js';
 import { dateDe, maintenant } from './horloge';
 import { lireJourReporte } from './jourReporte';
 import { noterQuestionsPassees } from './logique/humeur';
-import { CANAL_LEGER, CANAL_REPONSES, CANAL_SAVOIR, CANAUX, apparence, categorieDeCle, categorieLegere } from './logique/categoriesRappels';
-import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, PREFIXE_SAVOIR, fileLegere, fileSavoir, habillerMessage } from './logique/rappels';
+import { CANAL_LEGER, CANAL_REPONSES, CANAL_SAVOIR, CANAL_SOUVENIRS, CANAUX, apparence, categorieDeCle, categorieLegere } from './logique/categoriesRappels';
+import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, PREFIXE_SAVOIR, fileLegere, habillerMessage } from './logique/rappels';
+import { PREFIXE_SOUVENIR, fileCreux } from './logique/souvenirs';
 import { type Parcours, actualiser } from './parcours';
 import { enCours } from './logique/mesParcours';
 import { fileCommune } from './logique/deuxParcours';
@@ -22,7 +23,7 @@ import { ecrire, ecrireHumeur, lireAutresEnCours, lireHumeur, lireIndexStocke } 
  * « shuhari-messages » ne garde que les « Noté ».
  */
 export const CANAL = CANAL_REPONSES;
-export { CANAL_LEGER, CANAL_SAVOIR };
+export { CANAL_LEGER, CANAL_SAVOIR, CANAL_SOUVENIRS };
 
 const PREFIXE = 'msg-';
 
@@ -39,7 +40,7 @@ const DEUX_SEANCES = {
     { id: 'deux_demain', titre: 'Demain', ouvreApplication: true },
   ],
 } as const;
-const PREFIXES = [PREFIXE, ...Object.values(PREFIXES_LEGERS), PREFIXE_SAVOIR];
+const PREFIXES = [PREFIXE, ...Object.values(PREFIXES_LEGERS), PREFIXE_SAVOIR, PREFIXE_SOUVENIR];
 
 async function declarer(categories: readonly Pick<CategorieNotification, 'id' | 'boutons'>[]): Promise<void> {
   for (const c of categories) {
@@ -100,7 +101,7 @@ export async function toutRetirer(): Promise<void> {
 /**
  * Remplace toutes les notifications programmées : la file du moteur (rappel du soir et autres
  * messages) de chaque parcours en cours, puis les rappels légers du matin et de l'après-midi
- * (lot N) et les « Le saviez-vous ? », calculés pour le parcours affiché. Les questions dont l'heure est passée sont
+ * (lot N), les « Le saviez-vous ? » et les rappels qui se souviennent (lot J5), calculés pour le parcours affiché. Les questions dont l'heure est passée sont
  * notées posées avant le calcul.
  *
  * Lot R3 : `p` est le parcours qui vient de changer ; l'autre parcours en cours, s'il y en a
@@ -227,8 +228,18 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: a.canal },
     });
   }
-  // « Le saviez-vous ? » : sans bouton, texte déplié par Android, hors du plafond de trois.
-  for (const n of fileSavoir(p, quand)) {
+  // Le creux de la journée, hors du plafond de trois : un rappel qui se souvient (lot J5) ou,
+  // les autres jours, un « Le saviez-vous ? ». Sans bouton, texte déplié par Android.
+  const creux = fileCreux(p, quand);
+  for (const n of creux.souvenirs) {
+    const a = apparence('souvenirs', n.titre, p);
+    await planifier({
+      identifier: n.identifiant,
+      content: { title: a.titre, body: n.corps, color: a.couleur, data: { souvenir: n.genre, ...(n.route ? { route: n.route } : {}) } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: a.canal },
+    });
+  }
+  for (const n of creux.savoirs) {
     const a = apparence('saviezVous', n.titre, p);
     await planifier({
       identifier: n.identifiant,

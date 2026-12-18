@@ -318,7 +318,7 @@ export function planEnTexte(t: Testeur): string {
     lignes.push(`## Étape ${x.index + 1} : ${x.etape.titre} (jalon le ${x.etape.jalon.date})`, "");
     for (const s of x.etape.seances) {
       numero += 1;
-      lignes.push(`${numero}. ${s.titre} · ${s.duree_min} min · ressource ${s.ressource}`);
+      lignes.push(`${numero}. ${s.titre} · ${s.duree_min} min${s.ressource ? ` · ressource ${s.ressource}` : ""}`);
     }
     lignes.push("", `Épreuve : ${x.etape.jalon.epreuve.consigne}`, "");
   }

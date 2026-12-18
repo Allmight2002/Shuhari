@@ -15,7 +15,7 @@ export const CLE_PROFIL = 'shuhari.profil';
  */
 export const CATEGORIES_MOTEUR = ['seance', 'epreuve', 'revision', 'plan', 'compagnon'] as const;
 export type CategorieMoteur = (typeof CATEGORIES_MOTEUR)[number];
-export const CATEGORIES_RAPPEL = [...CATEGORIES_MOTEUR, 'motDuJour', 'questions', 'saviezVous'] as const;
+export const CATEGORIES_RAPPEL = [...CATEGORIES_MOTEUR, 'motDuJour', 'questions', 'saviezVous', 'souvenirs'] as const;
 export type CategorieRappel = (typeof CATEGORIES_RAPPEL)[number];
 /** « normale » : comme avant le lot J6 ; « espacee » et « rare » laissent plus de jours entre deux. */
 export const FREQUENCES = ['normale', 'espacee', 'rare'] as const;
@@ -32,6 +32,11 @@ export interface Profil {
   questions: boolean;
   /** « Le saviez-vous ? » un jour sur deux (activé par défaut, section 6.4). */
   saviezVous: boolean;
+  /**
+   * Rappels qui se souviennent (lot J5, section 6.5) : absent ou vrai, activés ; seul `false` les
+   * coupe. Facultatif pour que les profils et sauvegardes d'avant le lot restent identiques.
+   */
+  souvenirs?: boolean;
   /** Lot J6 : fréquence par catégorie ; absente, « normale ». */
   frequences?: Partial<Record<CategorieRappel, Frequence>>;
   /** Lot J6 : catégories du moteur coupées (les rappels légers ont leur booléen ci-dessus). */
@@ -80,6 +85,7 @@ export function profilValide(donnees: unknown): Profil {
     motDuJour: o.motDuJour !== false,
     questions: o.questions !== false,
     saviezVous: o.saviezVous !== false,
+    ...(o.souvenirs === false ? { souvenirs: false } : {}),
     ...(frequences ? { frequences } : {}),
     ...(coupees.length > 0 ? { coupees } : {}),
     ...(espacerRepondu ? { espacerRepondu } : {}),

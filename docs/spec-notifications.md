@@ -278,6 +278,44 @@ l'étape en cours, à lire sans rien toucher.
   - Autres plans (exemples, plan importé, plan IA déjà généré) : rien n'est inventé à partir
     des notions ; sans champ `faits`, pas de « Le saviez-vous ? ».
 
+### 6.5 Rappels qui se souviennent (lot J5, 18 décembre 2026)
+
+Des notifications relationnelles tirées de Ma mémoire (`docs/spec-memoire.md`) et du journal,
+dans `app/src/logique/souvenirs.ts`.
+
+- **Quatre sortes** :
+  - **difficulté surmontée** : une difficulté notée sur une étape dont le jalon a été validé
+    ensuite (« Ce qui résistait est passé » : « Tu avais noté une difficulté pendant « Les
+    boucles ». Le jalon est validé depuis le 22 décembre. Tu as tenu bon. »). Une seule par étape ;
+  - **astuce** : une astuce notée sur une étape qui a une suivante dans la même compétence,
+    rappelée 3 jours après le jalon de cette étape (« Une astuce à toi … elle t'attend dans Ma
+    mémoire ») ;
+  - **chemin parcouru** : séances déclarées et jalons validés depuis le départ, à partir de
+    3 séances ;
+  - **pourquoi** : la motivation, sinon l'objectif, avec la phrase des rappels allégés.
+- **Allusion, pas citation (choix J5-a)** : aucun texte de note n'apparaît dans une notification,
+  qui se lit sur l'écran verrouillé. Seuls le titre de l'étape (contenu du plan), une date et des
+  nombres y figurent. La motivation du « pourquoi » n'est pas une note de Ma mémoire ; elle
+  apparaissait déjà dans les rappels allégés.
+- **Rythme (choix J5-b)** : deux par semaine au plus. Les jours possibles sont les jours 1, 5, 9,
+  13… depuis le départ (4 jours d'écart, donc jamais plus de deux sur sept jours glissants), tous
+  des jours de « Le saviez-vous ? ». Ce jour-là, le rappel prend la place du « Le saviez-vous ? »,
+  à la même heure (§ 6.4) : il n'ajoute rien au plafond de trois rappels.
+  - Une difficulté surmontée ou une astuce prend le premier jour possible libre après son
+    événement, dans l'ordre des événements, et n'est rappelée qu'une fois ; sans jour libre dans
+    les 21 jours, elle n'est plus rappelée. Le calcul repart toujours du début du parcours : une
+    reprogrammation donne les mêmes jours.
+  - Un jour possible sur deux sans événement porte un rappel général, à partir du 7e jour :
+    chemin parcouru, puis pourquoi, en alternance (un tous les 8 jours environ).
+- **Silence** : rien pendant une absence, en fin de parcours, sans creux dans la plage, ni quand
+  l'interrupteur « Rappels de ton parcours » est coupé (Réglages > Messages, champ facultatif
+  `souvenirs` du profil, seul `false` le coupe). Après 3 messages sans réaction, plus de rappel
+  général ; les difficultés surmontées et les astuces restent.
+- **Forme** : titre propre à chaque sorte, texte puis signature du compagnon (« — Mira »), aucun
+  bouton, canal `shuhari-souvenirs` (« Rappels de ton parcours »), sans son ni vibration.
+  Toucher une difficulté, une astuce ou le chemin ouvre Ma mémoire ; le pourquoi ouvre l'accueil.
+- **IA** : rien n'est envoyé ; le module ne produit que des notifications locales.
+
 ## 7. Le prénom
 
 - **Installation, étape « Bienvenue »** (maquette 3) : champ « Comment t'appelles-tu ? »,
@@ -378,13 +416,15 @@ section 3, § 7.3 et 7.4). Logique dans `app/src/logique/categoriesRappels.ts`, 
 | Épreuves | `epreuve_disponible`, `attend` | `shuhari-epreuve` | ☀️ |
 | Révisions | `revision` | `shuhari-revision` | 🔁 |
 | Ton plan | `replanification`, `replanification_date_fixe` | `shuhari-plan` | 🧭 |
-| Messages du compagnon | `absence` (lot J5 : ses rappels tirés de la mémoire) | `shuhari-compagnon` | nom du compagnon en titre |
+| Messages du compagnon | `absence` | `shuhari-compagnon` | nom du compagnon en titre |
 | Mot du jour | matin sans bouton | `shuhari-legers` (sans son) | ✏️ |
 | Petites questions | matin et après-midi avec boutons | `shuhari-legers` (sans son) | 💬 |
 | Le saviez-vous ? | fait un jour sur deux | `shuhari-saviez-vous` (sans son) | 💡 |
+| Rappels de ton parcours | rappels qui se souviennent (lot J5, section 6.5) | `shuhari-souvenirs` (sans son) | 🌱 |
 
 Mot du jour et petites questions partagent un canal parce qu'ils partagent la notification du
-matin. L'ancien canal `shuhari-messages` ne garde que les « Noté ». Les couleurs sont dans
+matin. Les rappels de ton parcours gardent leur titre (« Le chemin parcouru »…) plutôt que le
+nom du compagnon : il les signe déjà en fin de texte. L'ancien canal `shuhari-messages` ne garde que les « Noté ». Les couleurs sont dans
 `COULEURS_RAPPELS` (`theme/themes.ts`) : couleur d'accent de la notification et lumière du canal.
 
 ### 13.2 Interrupteur et fréquence (J6)
@@ -394,7 +434,10 @@ fréquences. Messages du moteur : « Quand il faut », « Un jour sur deux », �
 (écart minimal depuis le dernier message de la catégorie, parti ou programmé ; le moteur passe
 alors au message suivant de ses priorités). Mot du jour et questions : chaque jour, un jour sur
 deux, une fois par semaine, comptés depuis le début du parcours. « Le saviez-vous ? » : un jour
-sur deux, sur quatre, sur sept. Réglages par défaut : la file est identique à celle d'avant.
+sur deux, sur quatre, sur sept. Rappels de ton parcours : deux fois par semaine au plus, une
+fois par semaine au plus, deux fois par mois au plus (un jour possible sur un, deux ou quatre,
+au sens de la section 6.5 ; les rappels généraux restent sur un jour gardé sur deux).
+Réglages par défaut : la file est identique à celle d'avant.
 
 ### 13.3 « On espace ? » (J6)
 
@@ -403,7 +446,7 @@ moteur sans séance, épreuve, révision ni réponse au plan le jour même ou le
 question sans réponse), une ligne « à savoir » propose : « Les rappels de révision restent
 souvent sans réponse. On les espace ? ». L'écran « On espace ? » offre le cran suivant, le plus
 espacé, « Ne plus les recevoir » ou « Garder comme ça ». Toute réponse est notée : seuls les
-rappels suivants comptent. Mot du jour et « Le saviez-vous ? » n'ont pas de bouton : leur
+rappels suivants comptent. Mot du jour, « Le saviez-vous ? » et rappels de ton parcours n'ont pas de bouton : leur
 silence ne se mesure pas, ils ne sont jamais proposés.
 
 ### 13.4 Ce qui n'est pas fait (J7-a)
