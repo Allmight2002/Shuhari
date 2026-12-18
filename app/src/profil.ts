@@ -20,6 +20,11 @@ export interface Profil {
   questions: boolean;
   /** « Le saviez-vous ? » un jour sur deux (activé par défaut, section 6.4). */
   saviezVous: boolean;
+  /**
+   * Rappels qui se souviennent (lot J5, section 6.5) : absent ou vrai, activés ; seul `false` les
+   * coupe. Facultatif pour que les profils et sauvegardes d'avant le lot restent identiques.
+   */
+  souvenirs?: boolean;
 }
 
 export function profilParDefaut(): Profil {
@@ -57,6 +62,7 @@ export function profilValide(donnees: unknown): Profil {
     motDuJour: o.motDuJour !== false,
     questions: o.questions !== false,
     saviezVous: o.saviezVous !== false,
+    ...(o.souvenirs === false ? { souvenirs: false } : {}),
   };
 }
 
