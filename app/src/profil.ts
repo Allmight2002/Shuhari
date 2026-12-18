@@ -8,6 +8,18 @@
  */
 
 export const CLE_PROFIL = 'shuhari.profil';
+
+/**
+ * Lot J6 : les catégories de rappels réglables une à une. Les cinq premières sont des messages
+ * du moteur ; les trois dernières sont les rappels légers du lot N, qui gardent leur booléen.
+ */
+export const CATEGORIES_MOTEUR = ['seance', 'epreuve', 'revision', 'plan', 'compagnon'] as const;
+export type CategorieMoteur = (typeof CATEGORIES_MOTEUR)[number];
+export const CATEGORIES_RAPPEL = [...CATEGORIES_MOTEUR, 'motDuJour', 'questions', 'saviezVous', 'souvenirs'] as const;
+export type CategorieRappel = (typeof CATEGORIES_RAPPEL)[number];
+/** « normale » : comme avant le lot J6 ; « espacee » et « rare » laissent plus de jours entre deux. */
+export const FREQUENCES = ['normale', 'espacee', 'rare'] as const;
+export type Frequence = (typeof FREQUENCES)[number];
 /** Longueur du prénom après suppression des espaces autour (section 7). */
 export const PRENOM_MAX = 24;
 
@@ -25,6 +37,12 @@ export interface Profil {
    * coupe. Facultatif pour que les profils et sauvegardes d'avant le lot restent identiques.
    */
   souvenirs?: boolean;
+  /** Lot J6 : fréquence par catégorie ; absente, « normale ». */
+  frequences?: Partial<Record<CategorieRappel, Frequence>>;
+  /** Lot J6 : catégories du moteur coupées (les rappels légers ont leur booléen ci-dessus). */
+  coupees?: CategorieMoteur[];
+  /** Lot J6 : jour de la dernière réponse à « On espace ? », par catégorie. */
+  espacerRepondu?: Partial<Record<CategorieRappel, string>>;
 }
 
 export function profilParDefaut(): Profil {
@@ -57,13 +75,33 @@ export function profilValide(donnees: unknown): Profil {
   if (typeof donnees !== 'object' || donnees === null || Array.isArray(donnees)) return profilParDefaut();
   const o = donnees as Record<string, unknown>;
   const prenom = prenomRetenu(o.prenom);
+  const frequences = dictionnaire(o.frequences, (v): v is Frequence => (FREQUENCES as readonly unknown[]).includes(v));
+  const espacerRepondu = dictionnaire(o.espacerRepondu, (v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));
+  const coupees = Array.isArray(o.coupees)
+    ? CATEGORIES_MOTEUR.filter((c) => (o.coupees as unknown[]).includes(c))
+    : [];
   return {
     ...(prenom ? { prenom } : {}),
     motDuJour: o.motDuJour !== false,
     questions: o.questions !== false,
     saviezVous: o.saviezVous !== false,
     ...(o.souvenirs === false ? { souvenirs: false } : {}),
+    ...(frequences ? { frequences } : {}),
+    ...(coupees.length > 0 ? { coupees } : {}),
+    ...(espacerRepondu ? { espacerRepondu } : {}),
   };
+}
+
+/** Lot J6 : les entrées valides d'un objet indexé par catégorie ; aucune, undefined. */
+function dictionnaire<T>(brut: unknown, valide: (v: unknown) => v is T): Partial<Record<CategorieRappel, T>> | undefined {
+  if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return undefined;
+  const o = brut as Record<string, unknown>;
+  const r: Partial<Record<CategorieRappel, T>> = {};
+  for (const c of CATEGORIES_RAPPEL) {
+    const v = o[c];
+    if (valide(v)) r[c] = v;
+  }
+  return Object.keys(r).length > 0 ? r : undefined;
 }
 
 /** Valeur brute de la clé « shuhari.profil ». */

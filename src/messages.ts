@@ -25,6 +25,13 @@ export interface MessageChoisi {
 
 type Variables = Record<string, string>;
 
+/**
+ * Lot J6 : filtre des messages permis, fourni par l'application (réglages par catégorie).
+ * Un message refusé est passé : le candidat suivant est essayé ce jour-là. `suivi` est le
+ * suivi simulé au moment du choix (les messages déjà programmés y sont notés).
+ */
+export type FiltreMessage = (cle: CleMessage, quand: Instant, suivi: Suivi) => boolean;
+
 export function pluriel(n: number, mot: string): string {
   if (mot === "mois") return `${n} mois`;
   return `${n} ${mot}${Math.abs(n) > 1 ? "s" : ""}`;
@@ -109,12 +116,14 @@ function seanceDifficilePossible(suivi: Suivi, etat: Etat): boolean {
  * Règles : un message par jour au plus, dans la plage horaire ; après 3
  * messages sans réaction, un message tous les 3 jours ; priorité à l'épreuve
  * disponible, puis à l'absence et au retard, puis aux révisions dues.
+ * `filtre` (lot J6) : les messages qu'il refuse sont passés.
  */
 export function choisirMessageDuJour(
   suivi: Suivi,
   reglages: Reglages,
   maintenant: Instant,
   textes: TextesMessages,
+  filtre?: FiltreMessage,
 ): MessageChoisi | null {
   const aujourdhui: DateJour = jourDe(maintenant);
   if (!estDansPlage(maintenant, reglages.plage)) return null;
@@ -139,7 +148,7 @@ export function choisirMessageDuJour(
   const registre = reglages.registre ?? "personnage";
   const v = variablesDeBase(etat, reglages);
   const essayer = (cle: CleMessage, extra: Variables = {}) =>
-    formuler(suivi, cle, ton, registre, { ...v, ...extra }, textes);
+    filtre && !filtre(cle, maintenant, suivi) ? null : formuler(suivi, cle, ton, registre, { ...v, ...extra }, textes);
   const proposerReplanification = () => {
     if (suivi.plan.echeance !== "fixe") return essayer("replanification");
     const rythme = rythmeNecessaire(suivi, aujourdhui);

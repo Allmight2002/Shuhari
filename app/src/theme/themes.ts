@@ -162,6 +162,17 @@ export const AGRANDISSEMENT_MAX = 1.3;
 export const VOILE = '#000000';
 /** Couleur d'accent des notifications « Le saviez-vous ? » (lot N, section 6.4). */
 export const COULEUR_SAVOIR = '#E0A526';
+/** Lot J7 : couleur d'accent des notifications et des canaux Android, par catégorie de rappels. */
+export const COULEURS_RAPPELS = {
+  seance: '#5B7CFA',
+  epreuve: '#F2994A',
+  revision: '#27AE8F',
+  plan: '#9B6BDF',
+  compagnon: '#E86A92',
+  legers: '#4FA3D9',
+  saviezVous: COULEUR_SAVOIR,
+  souvenirs: '#6BAF5B',
+} as const;
 
 function typo(f: Familles): Record<StyleTexte, Typo> {
   return {

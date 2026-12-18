@@ -11,6 +11,7 @@ import {
 import { compagnonDe } from '../compagnon-choisi';
 import type { Parcours } from '../parcours';
 import { profilDe } from '../profil';
+import { definition, ecartDe, reglageDe } from './categoriesRappels';
 import { jourCourt } from './carteEtBilans';
 import { moteurRalenti } from './humeur';
 import { jalonPasse, difficultesSurmontees, memoireDe } from './memoire';
@@ -120,11 +121,11 @@ function evenementiels(p: Parcours): Evenementiel[] {
  * toujours les mêmes jours, d'une programmation à l'autre, et un souvenir dont le jour est passé
  * ne revient pas.
  */
-function attribuer(p: Parcours): Map<number, Evenementiel> {
+function attribuer(p: Parcours, pas: number): Map<number, Evenementiel> {
   const pris = new Map<number, Evenementiel>();
   for (const e of evenementiels(p)) {
     let rang = premierRangDes(p.suivi.dateDebut, e.des);
-    while (pris.has(rang)) rang += 1;
+    while (rang % pas !== 0 || pris.has(rang)) rang += 1;
     if (ecartJours(e.des, jourDuRang(p.suivi.dateDebut, rang)) > DELAI_MAX) continue;
     pris.set(rang, e);
   }
@@ -167,9 +168,9 @@ function texteEvenementiel(p: Parcours, e: Evenementiel, aujourdhui: DateJour): 
   };
 }
 
-function texteGeneral(p: Parcours, rang: number, aujourdhui: DateJour): { genre: GenreSouvenir; titre: string; texte: string } {
+function texteGeneral(p: Parcours, general: number, aujourdhui: DateJour): { genre: GenreSouvenir; titre: string; texte: string } {
   const { seances, jalons } = cheminJusquA(p, aujourdhui);
-  const chemin = (rang / 2) % 2 === 1;
+  const chemin = general % 2 === 1;
   if (chemin && seances >= SEANCES_CHEMIN) {
     const valides = jalons > 0 ? ` et ${pluriel(jalons, 'jalon')} validé${jalons > 1 ? 's' : ''}` : '';
     return {
@@ -188,19 +189,22 @@ function texteGeneral(p: Parcours, rang: number, aujourdhui: DateJour): { genre:
  * parcouru, puis pourquoi, en alternance), sauf quand les messages restent sans réaction.
  */
 export function fileSouvenirs(p: Parcours, maintenant: Instant, jours = 7): NotificationSouvenir[] {
-  if (profilDe(p).souvenirs === false) return [];
+  const profil = profilDe(p);
+  if (!reglageDe(profil, 'souvenirs').actif) return [];
+  // Lot J6 : espacés, ils ne prennent qu'un jour possible sur 2 ou sur 4.
+  const pas = Math.max(1, Math.round(ecartDe(profil, 'souvenirs') / definition('souvenirs').ecarts.normale));
   const heure = heureSavoir(p.reglages);
   if (!heure) return [];
   const aujourdhui = jourDe(maintenant);
   const debut = p.suivi.dateDebut;
   const nom = compagnonDe(p).nom;
-  const attribues = attribuer(p);
+  const attribues = attribuer(p, pas);
   const ralenti = moteurRalenti(p.suivi);
   const file: NotificationSouvenir[] = [];
   for (let i = 0; i < jours; i += 1) {
     const jour = ajouterJours(aujourdhui, i);
     const rang = rangSouvenir(debut, jour);
-    if (rang === null) continue;
+    if (rang === null || rang % pas !== 0) continue;
     const quand: Instant = `${jour}T${heure}`;
     if (quand <= maintenant) continue;
     const etat = calculerEtat(p.suivi, jour);
@@ -208,7 +212,10 @@ export function fileSouvenirs(p: Parcours, maintenant: Instant, jours = 7): Noti
     const evenement = attribues.get(rang);
     let contenu: { genre: GenreSouvenir; titre: string; texte: string } | null = null;
     if (evenement) contenu = texteEvenementiel(p, evenement, aujourdhui);
-    else if (rang % 2 === 0 && !ralenti && ecartJours(debut, jour) >= DEPART_GENERAUX) contenu = texteGeneral(p, rang, aujourdhui);
+    else if ((rang / pas) % 2 === 0 && !ralenti && ecartJours(debut, jour) >= DEPART_GENERAUX) {
+      // Un rappel général un jour gardé sur deux (lot J6 : espacés, les jours gardés le sont aussi).
+      contenu = texteGeneral(p, rang / (2 * pas), aujourdhui);
+    }
     if (!contenu) continue;
     file.push({
       identifiant: `${PREFIXE_SOUVENIR}${jour}`,

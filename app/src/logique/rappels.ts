@@ -19,6 +19,7 @@ import { compagnonDe } from '../compagnon-choisi';
 import { type Parcours, vueDuJour } from '../parcours';
 import type { LigneASavoir } from './accueil';
 import { routeReplanifier } from './replanification';
+import { ROUTE_ESPACER, ecartDe, jourPermis, phraseEspacer, propositionEspacer } from './categoriesRappels';
 import { type Profil, profilDe } from '../profil';
 import {
   type Humeur,
@@ -231,16 +232,22 @@ export function fileLegere(c: ContexteRappels, jours = 7): NotificationLegere[] 
     const jour = ajouterJours(aujourdhui, i);
     if (jour < p.suivi.dateDebut) continue;
 
-    if (m.matin && (profil.motDuJour || profil.questions) && calculerEtat(p.suivi, jour).situation !== 'absence') {
+    // Lot J6 : mot du jour et petites questions espacés partent un jour sur deux ou sur sept.
+    const duJour: Profil = {
+      ...profil,
+      motDuJour: jourPermis(profil, 'motDuJour', p.suivi.dateDebut, jour),
+      questions: jourPermis(profil, 'questions', p.suivi.dateDebut, jour),
+    };
+    if (m.matin && (duJour.motDuJour || duJour.questions) && calculerEtat(p.suivi, jour).situation !== 'absence') {
       const quand: Instant = `${jour}T${m.matin}`;
       if (quand > c.maintenant && reponseDu(c.humeur, jour, 'matin') === null) {
-        const mot = profil.motDuJour ? motDuJour(p, jour, aujourdhui) : null;
-        file.push(notificationMatin(jour, quand, profil, mot));
+        const mot = duJour.motDuJour ? motDuJour(p, jour, aujourdhui) : null;
+        file.push(notificationMatin(jour, quand, duJour, mot));
       }
     }
 
     const rappel = p.file.some((n) => jourDe(n.quand) === jour && CLES_RAPPEL_SEANCE.includes(n.cle));
-    if (m.apresmidi && profil.questions && !silence && !ralenti && rappel) {
+    if (m.apresmidi && duJour.questions && !silence && !ralenti && rappel) {
       const quand: Instant = `${jour}T${m.apresmidi}`;
       if (quand > c.maintenant && reponseDu(c.humeur, jour, 'apresmidi') === null) {
         file.push({
@@ -460,6 +467,7 @@ export const VUES_UNE_FOIS = { heure: 'heure-seance', prenom: 'prenom' } as cons
  * plan après 3 journées difficiles en 7 jours ; puis, une fois chacune, l'heure de séance
  * passée à 18 h (N-D6) et le prénom d'un parcours déjà installé (section 7). `vues` : les
  * lignes déjà montrées ; `heureAnnoncee` : la séance d'un ancien parcours vient de passer à 18 h.
+ * Lot J6 : après « Alléger », la proposition d'espacer une catégorie souvent sans réponse.
  */
 export function lignesRappels(c: Omit<ContexteRappels, 'maintenant'>, aujourdhui: DateJour, vues: readonly string[], heureAnnoncee: boolean): LigneASavoir[] {
   const p = c.parcours;
@@ -467,6 +475,11 @@ export function lignesRappels(c: Omit<ContexteRappels, 'maintenant'>, aujourdhui
   const lignes: LigneASavoir[] = [];
   if (profil.questions && joursDifficiles(c.humeur, p.suivi, aujourdhui, c.reporte) >= JOURS_DIFFICILES_MAX) {
     lignes.push({ id: 'alleger', phrase: 'Tes journées sont chargées. Alléger le plan ?', lien: 'Revoir le plan', route: routeReplanifier({ option: 'alleger' }), puce: 'alerte' });
+  }
+  // Lot J6 : une catégorie de rappels souvent laissée sans réponse, proposée à l'espacement.
+  const espacer = propositionEspacer(p, c.humeur, aujourdhui);
+  if (espacer) {
+    lignes.push({ id: 'espacer', phrase: phraseEspacer(espacer), lien: 'Régler', route: `${ROUTE_ESPACER}?categorie=${espacer.categorie}`, puce: 'lueur' });
   }
   if (heureAnnoncee && !vues.includes(VUES_UNE_FOIS.heure)) {
     lignes.push({
@@ -521,15 +534,16 @@ export function heureSavoir(r: Reglages): string | null {
 /**
  * Le fait du jour : un jour sur deux, un fait de l'étape en cours, qui tourne. Null les autres
  * jours, en fin de parcours, ou quand l'étape n'a pas de fait (plans sans champ « faits »).
+ * Lot J6 : `ecart` (2 par défaut) espace les faits, un jour sur quatre ou sur sept.
  */
-export function faitDuJour(p: Parcours, jour: DateJour, aujourdhui: DateJour = jour): string | null {
+export function faitDuJour(p: Parcours, jour: DateJour, aujourdhui: DateJour = jour, ecart = 2): string | null {
   const n = ecartJours(p.suivi.dateDebut, jour);
-  if (n < 0 || n % 2 === 0) return null;
+  if (n < 0 || n % ecart !== 1 % ecart) return null;
   const etat = calculerEtat(p.suivi, aujourdhui);
   if (etat.termine || !etat.etapeCourante) return null;
   const faits = faitsDeLEtape(indexerEtapes(p.suivi.plan)[etat.etapeCourante.index]!.etape);
   if (faits.length === 0) return null;
-  return faits[Math.floor(n / 2) % faits.length]!;
+  return faits[Math.floor(n / ecart) % faits.length]!;
 }
 
 export interface NotificationSavoir {
@@ -545,7 +559,9 @@ export interface NotificationSavoir {
  * du plafond de trois rappels. Rien pendant une absence, ni quand l'interrupteur est coupé.
  */
 export function fileSavoir(p: Parcours, maintenant: Instant, jours = 7): NotificationSavoir[] {
-  if (!profilDe(p).saviezVous) return [];
+  const profil = profilDe(p);
+  if (!profil.saviezVous) return [];
+  const ecart = ecartDe(profil, 'saviezVous');
   const heure = heureSavoir(p.reglages);
   if (!heure) return [];
   const aujourdhui = jourDe(maintenant);
@@ -556,7 +572,7 @@ export function fileSavoir(p: Parcours, maintenant: Instant, jours = 7): Notific
     const quand: Instant = `${jour}T${heure}`;
     if (quand <= maintenant || jour < p.suivi.dateDebut) continue;
     if (calculerEtat(p.suivi, jour).situation === 'absence') continue;
-    const fait = faitDuJour(p, jour, aujourdhui);
+    const fait = faitDuJour(p, jour, aujourdhui, ecart);
     if (!fait) continue;
     file.push({ identifiant: `${PREFIXE_SAVOIR}${jour}`, quand, titre: TITRE_SAVOIR, corps: `${fait}\n— ${nom}` });
   }

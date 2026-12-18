@@ -4,7 +4,8 @@ import { ajouterNote, type NoteMemoire } from "../app/src/logique/memoire";
 import { fileSavoir, pourquoi } from "../app/src/logique/rappels";
 import { ACTION_TOUCHER } from "../app/src/logique/revision";
 import { ECART_SOUVENIRS, PREFIXE_SOUVENIR, fileCreux, fileSouvenirs, rangSouvenir, routeSouvenir } from "../app/src/logique/souvenirs";
-import { lireProfilStocke, profilParDefaut, profilValide } from "../app/src/profil";
+import { avecReglage } from "../app/src/logique/categoriesRappels";
+import { type Frequence, lireProfilStocke, profilDe, profilParDefaut, profilValide } from "../app/src/profil";
 import { type DateJour, type Instant, ajouterJours, calculerEtat, ecartJours, jourDe } from "../src/index.js";
 import { ok, reussir } from "./outils.js";
 
@@ -299,3 +300,26 @@ describe("J5-7 · rien de privé sur l'écran verrouillé", () => {
     for (const s of toutes) for (const x of [...secrets, "SECRET-SEANCE"]) expect(`${s.titre} ${s.corps}`).not.toContain(x);
   });
 });
+
+describe("J5 avec le lot J6 · rappels de ton parcours réglables", () => {
+  const regle = (p: Parcours, frequence: Frequence): Parcours => ({ ...p, profil: avecReglage(profilDe(p), "souvenirs", { frequence }) });
+
+  it("espacés, ils ne gardent qu'un jour possible sur deux (sur quatre en « rare »)", () => {
+    const h = horloge();
+    const p = continuer(ok(avancer(p0(), h.suivant())), h, 30);
+    const normale = fileSouvenirs(p, `${jour(0)}T08:00`, 31).map(n);
+    const espacee = fileSouvenirs(regle(p, "espacee"), `${jour(0)}T08:00`, 31).map(n);
+    const rare = fileSouvenirs(regle(p, "rare"), `${jour(0)}T08:00`, 31).map(n);
+    expect(normale).toEqual([9, 17, 25]);
+    expect(espacee).toEqual([17]);
+    for (const d of espacee) expect((d - 1) % 8).toBe(0);
+    for (const d of rare) expect((d - 1) % 16).toBe(0);
+  });
+
+  it("une difficulté surmontée attend le prochain jour gardé", () => {
+    const p = difficulteSurmontee(8);
+    expect(fileSouvenirs(p, `${jour(8)}T20:00`, 20).filter((s) => s.genre === "difficulte").map(n)).toEqual([9]);
+    expect(fileSouvenirs(regle(p, "rare"), `${jour(8)}T20:00`, 20).filter((s) => s.genre === "difficulte").map(n)).toEqual([17]);
+  });
+});
+

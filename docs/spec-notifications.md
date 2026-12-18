@@ -401,3 +401,57 @@ propriétaire.
 | N-D7 | Le mot du jour | Dans la notification du matin, sans bouton à lui ; 2 jours sur 3 l'étape en cours, 1 sur 3 une étape validée |
 | N-D8 | Mots à placer de l'IA | 2 à 3 par étape, écrits avec le plan ; un mot mal formé est retiré sans refuser le plan |
 | N-D9 | Son | Questions et mot du jour sans son ni vibration ; le rappel de séance garde son son |
+
+## 13. Lots J6 et J7 : réglages et habillage des rappels (18 décembre 2026)
+
+Issus de l'avis sur le cahier des charges affiné (`propositions/avis-cahier-des-charges.md`,
+section 3, § 7.3 et 7.4). Logique dans `app/src/logique/categoriesRappels.ts`, testée par
+`tests/app-j6-j7.test.ts`.
+
+### 13.1 Les catégories (J6-a)
+
+| Catégorie | Messages | Canal Android | Icône |
+|---|---|---|---|
+| Rappels de séance | `ensemble`, `en_avance`, `retard`, `seance_difficile` | `shuhari-seance` (importance haute) | 📘 |
+| Épreuves | `epreuve_disponible`, `attend` | `shuhari-epreuve` | ☀️ |
+| Révisions | `revision` | `shuhari-revision` | 🔁 |
+| Ton plan | `replanification`, `replanification_date_fixe` | `shuhari-plan` | 🧭 |
+| Messages du compagnon | `absence` | `shuhari-compagnon` | nom du compagnon en titre |
+| Mot du jour | matin sans bouton | `shuhari-legers` (sans son) | ✏️ |
+| Petites questions | matin et après-midi avec boutons | `shuhari-legers` (sans son) | 💬 |
+| Le saviez-vous ? | fait un jour sur deux | `shuhari-saviez-vous` (sans son) | 💡 |
+| Rappels de ton parcours | rappels qui se souviennent (lot J5, section 6.5) | `shuhari-souvenirs` (sans son) | 🌱 |
+
+Mot du jour et petites questions partagent un canal parce qu'ils partagent la notification du
+matin. Les rappels de ton parcours gardent leur titre (« Le chemin parcouru »…) plutôt que le
+nom du compagnon : il les signe déjà en fin de texte. L'ancien canal `shuhari-messages` ne garde que les « Noté ». Les couleurs sont dans
+`COULEURS_RAPPELS` (`theme/themes.ts`) : couleur d'accent de la notification et lumière du canal.
+
+### 13.2 Interrupteur et fréquence (J6)
+
+Réglages > Messages : un interrupteur par catégorie et, quand elle est active, trois
+fréquences. Messages du moteur : « Quand il faut », « Un jour sur deux », « Chaque semaine »
+(écart minimal depuis le dernier message de la catégorie, parti ou programmé ; le moteur passe
+alors au message suivant de ses priorités). Mot du jour et questions : chaque jour, un jour sur
+deux, une fois par semaine, comptés depuis le début du parcours. « Le saviez-vous ? » : un jour
+sur deux, sur quatre, sur sept. Rappels de ton parcours : deux fois par semaine au plus, une
+fois par semaine au plus, deux fois par mois au plus (un jour possible sur un, deux ou quatre,
+au sens de la section 6.5 ; les rappels généraux restent sur un jour gardé sur deux).
+Réglages par défaut : la file est identique à celle d'avant.
+
+### 13.3 « On espace ? » (J6)
+
+Quand 4 des 5 derniers rappels d'une catégorie active sont restés sans réponse (message du
+moteur sans séance, épreuve, révision ni réponse au plan le jour même ou le lendemain ; petite
+question sans réponse), une ligne « à savoir » propose : « Les rappels de révision restent
+souvent sans réponse. On les espace ? ». L'écran « On espace ? » offre le cran suivant, le plus
+espacé, « Ne plus les recevoir » ou « Garder comme ça ». Toute réponse est notée : seuls les
+rappels suivants comptent. Mot du jour, « Le saviez-vous ? » et rappels de ton parcours n'ont pas de bouton : leur
+silence ne se mesure pas, ils ne sont jamais proposés.
+
+### 13.4 Ce qui n'est pas fait (J7-a)
+
+Le style « conversation » d'Android (MessagingStyle, avatar du compagnon) n'est pas proposé par
+`expo-notifications` : il demande un module natif. Non tenté. L'icône de la barre d'état reste
+celle de l'application (une seule icône par application avec `expo-notifications`) ; l'icône
+de catégorie est un emoji en tête du titre, comme 💡 avant.
