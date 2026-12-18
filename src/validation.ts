@@ -112,11 +112,12 @@ export function validerPlan(
           e.texte(s, "titre", cs);
           if (!estEntier(s["duree_min"], 1, 240)) e.ajouter(`${cs}.duree_min`, "entier entre 1 et 240 attendu");
           const id = s["ressource"];
-          if (!estTexte(id)) {
+          // Lot J8 : la ressource est facultative ; quand elle est là, elle doit être au catalogue.
+          if (id !== undefined && !estTexte(id)) {
             e.ajouter(`${cs}.ressource`, "identifiant du catalogue attendu");
-          } else if (!ressourcesConnues.has(id)) {
+          } else if (estTexte(id) && !ressourcesConnues.has(id)) {
             e.ajouter(`${cs}.ressource`, `identifiant inconnu « ${id} »`);
-          } else {
+          } else if (estTexte(id)) {
             if (!ressourcesVues.has(id)) ressourcesVues.set(id, ordreSeance);
             placements.push({ id, ordre: ordreSeance, chemin: `${cs}.ressource` });
           }
@@ -193,11 +194,14 @@ function validerEpreuve(ep: unknown, chemin: string, notions: unknown[], e: Erre
   }
 }
 
-/** Vérifie le catalogue : identifiants uniques, prérequis existants, champs complets. */
+/**
+ * Vérifie le catalogue : identifiants uniques, prérequis existants, champs complets. Il peut être
+ * vide depuis le lot J8 (un plan dont aucune séance ne cite de ressource).
+ */
 export function validerCatalogue(donnees: unknown): Resultat<EntreeCatalogue[], string[]> {
   const e = new Erreurs();
-  if (!Array.isArray(donnees) || donnees.length === 0) {
-    return { ok: false, erreur: ["catalogue : liste non vide attendue"] };
+  if (!Array.isArray(donnees)) {
+    return { ok: false, erreur: ["catalogue : liste attendue"] };
   }
   const ids = new Set<string>();
   donnees.forEach((x, i) => {
