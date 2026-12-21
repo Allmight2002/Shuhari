@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
-import { adaptationDe, jourDe, totalSeances } from '../../../src/index.js';
+import { adaptationDe, jourDe, totalSeances, type TypeParcours } from '../../../src/index.js';
 import { ApercuPlan } from '../composants/ApercuPlan';
 import { ModifierAvantAdoption } from '../composants/EditeurPlan';
 import { ChampsMotif } from '../composants/ChampsMotif';
@@ -12,6 +12,11 @@ import { dixieme, historiqueAEnvoyer, parcoursProposes, phraseConsentement, type
 import { avertissementCharge, rythmeParDefaut } from '../logique/mesParcours';
 import {
   DIAGNOSTIC_PAR_DEFAUT,
+  LIBELLES_TYPE,
+  NOTE_APPRENTISSAGE_BORNE,
+  PHRASES_TYPE,
+  apprentissageBorne,
+  autresTypes,
   type Diagnostic,
   type MotifEchec,
   PHRASE_CONSENTEMENT,
@@ -54,6 +59,9 @@ export default function CreerPlan() {
   const [codeDemande, setCodeDemande] = useState(false);
   const [remarque, setRemarque] = useState('');
   const [remarqueOuverte, setRemarqueOuverte] = useState(false);
+  // Le type deviné ne convient pas : celui que la personne choisit est imposé aux essais suivants.
+  const [typeImpose, setTypeImpose] = useState<TypeParcours | null>(null);
+  const [typeOuvert, setTypeOuvert] = useState(false);
   // Lot R4 : les parcours passés proposés à l'envoi (cochés par défaut), le rythme prérempli.
   const [proposes, setProposes] = useState<ResumeParcours[]>([]);
   const [decoches, setDecoches] = useState<ReadonlySet<string>>(new Set());
@@ -63,7 +71,11 @@ export default function CreerPlan() {
   const [occupe, setOccupe] = useState(false);
   const aujourdhui = jourDe(maintenant());
   const erreur = erreurDiagnostic(d, aujourdhui);
-  const maj = (p: Partial<Diagnostic>) => setD((x) => ({ ...x, ...p }));
+  const maj = (p: Partial<Diagnostic>) => {
+    // Un autre objectif : le type est de nouveau à deviner.
+    if (p.objectif !== undefined) setTypeImpose(null);
+    setD((x) => ({ ...x, ...p }));
+  };
 
   useEffect(() => {
     void (async () => {
@@ -116,11 +128,16 @@ export default function CreerPlan() {
     });
   const charge = avertissementCharge(autre, d.seances);
 
-  const lancer = async (avecRemarque?: string) => {
+  /** `type` : absent, le type est celui imposé, ou deviné par l'IA. */
+  const lancer = async (avecRemarque?: string, type: TypeParcours | null = typeImpose) => {
+    setTypeOuvert(false);
     setPhase({ nom: 'attente' });
     // Un code déjà accepté une fois est repris du téléphone : pas besoin de le retaper.
     const codeAEnvoyer = code.trim() || (await lireCodeInvitation()) || '';
-    const r = await creerPlanEnLigne(demandeDepuisDiagnostic(d, aujourdhui, avecRemarque, historiqueAEnvoyer(coches)), codeAEnvoyer || undefined);
+    const r = await creerPlanEnLigne(
+      demandeDepuisDiagnostic(d, aujourdhui, avecRemarque, historiqueAEnvoyer(coches), type ?? 'auto'),
+      codeAEnvoyer || undefined,
+    );
     if (r.ok) {
       retenirCode(codeAEnvoyer);
       setRemarque('');
@@ -186,10 +203,31 @@ export default function CreerPlan() {
 
   if (phase.nom === 'apercu') {
     const source = phase.source;
+    const type = source.plan.type;
     return (
       <Page entete={entete} pied={<BoutonPrincipal titre={T.utiliser} occupe={occupe} onPress={() => utiliser(source)} />}>
         <Texte variante="surtitre">{T.surtitre}</Texte>
         <ApercuPlan source={source} aujourdhui={aujourdhui} />
+        {type && (
+          <View style={st.bloc}>
+            <CarteContexte surtitre={typeImpose ? T.typeChoisi : T.typeDevine} phrase={PHRASES_TYPE[type]} />
+            {apprentissageBorne(type, demandeDepuisDiagnostic(d, aujourdhui)) && <Texte variante="secondaire">{NOTE_APPRENTISSAGE_BORNE}</Texte>}
+            {typeOuvert ? (
+              autresTypes(type).map((t) => (
+                <BoutonSecondaire
+                  key={t}
+                  titre={`Refaire avec « ${LIBELLES_TYPE[t]} »`}
+                  onPress={() => {
+                    setTypeImpose(t);
+                    void lancer(undefined, t);
+                  }}
+                />
+              ))
+            ) : (
+              <LienAction titre={T.autreType} onPress={() => setTypeOuvert(true)} />
+            )}
+          </View>
+        )}
         {adaptationDe(source.plan) !== null && <CarteContexte surtitre={T.adaptation} phrase={adaptationDe(source.plan)!} />}
         <View style={st.detail}>
           {detailPlan(source).map((l, i) => (
@@ -203,7 +241,8 @@ export default function CreerPlan() {
         {remarqueOuverte ? (
           <View style={st.bloc}>
             <ChampTexte libelle={T.remarque} valeur={remarque} onChange={setRemarque} placeholder={T.aideRemarque} multiligne autoFocus />
-            <BoutonSecondaire titre={T.envoyerRemarque} onPress={() => void lancer(remarque)} />
+            {/* Une autre version garde le type affiché. */}
+            <BoutonSecondaire titre={T.envoyerRemarque} onPress={() => void lancer(remarque, type ?? null)} />
           </View>
         ) : (
           <LienAction titre={T.autreVersion} onPress={() => setRemarqueOuverte(true)} centre />

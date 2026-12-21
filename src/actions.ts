@@ -9,12 +9,15 @@ import {
 import { calculerEtat } from "./etat.js";
 import { type ErreurAction, ajouter, verifierInstant } from "./journal.js";
 import { fileDeRevision } from "./revisions.js";
+import { dernieresMesures, mesuresCompletes } from "./entrainement.js";
 import { SEUILS } from "./seuils.js";
-import type { CleMessage, Etape, Evenement, Plan, Resultat, Suivi } from "./types.js";
+import type { CleMessage, Etape, Evenement, Plan, Resultat, ResultatsMesures, Suivi } from "./types.js";
 
 /** La réponse a le type de l'épreuve et, pour un quiz, une réponse par question posée. */
 function reponseConforme(etape: Etape, reponse: ReponseEpreuve, tentative: number): boolean {
   const type = etape.jalon.epreuve.type;
+  const mesures = etape.jalon.epreuve.mesures;
+  if (mesures) return reponse.type === "mesures" && mesuresCompletes(mesures, reponse.valeurs);
   if (type === "quiz") {
     return reponse.type === "quiz" && reponse.reponses.length === questionsDeTentative(etape, tentative).length;
   }
@@ -34,14 +37,25 @@ export function demarrerSuivi(plan: Plan, dateDebut: DateJour): Resultat<Suivi, 
   return { ok: true, valeur: { plan, dateDebut, journal: [] } };
 }
 
-/** « J'ai avancé » : déclare la séance suivante. Refusé tant que l'épreuve de l'étape n'est pas réussie. */
-export function declarerSeance(suivi: Suivi, quand: Instant, note?: string): Resultat<Suivi, ErreurAction> {
+/**
+ * « J'ai avancé » : déclare la séance suivante. Refusé tant que l'épreuve de l'étape n'est pas
+ * réussie. `mesures` : les résultats du test de départ d'un entraînement.
+ */
+export function declarerSeance(suivi: Suivi, quand: Instant, note?: string, mesures?: ResultatsMesures): Resultat<Suivi, ErreurAction> {
   const erreur = verifierInstant(suivi, quand);
   if (erreur) return { ok: false, erreur };
   const etat = calculerEtat(suivi, jourDe(quand));
   if (etat.termine) return { ok: false, erreur: "parcours_termine" };
   if (etat.epreuveDisponible) return { ok: false, erreur: "epreuve_requise" };
-  const evenement: Evenement = note === undefined ? { type: "seance", quand } : { type: "seance", quand, note };
+  if (mesures !== undefined && !Object.values(mesures).every((v) => Number.isFinite(v) && v >= 0)) {
+    return { ok: false, erreur: "valeur_invalide" };
+  }
+  const evenement: Evenement = {
+    type: "seance",
+    quand,
+    ...(note === undefined ? {} : { note }),
+    ...(mesures === undefined || Object.keys(mesures).length === 0 ? {} : { mesures }),
+  };
   return { ok: true, valeur: ajouter(suivi, evenement) };
 }
 
@@ -67,13 +81,15 @@ export function declarerSeances(
   quand: Instant,
   nombre: number,
   note?: string,
+  mesures?: ResultatsMesures,
 ): Resultat<Suivi, ErreurAction> {
   if (!Number.isInteger(nombre) || nombre < 1 || nombre > SEUILS.seancesParDeclarationMax) {
     return { ok: false, erreur: "valeur_invalide" };
   }
   let courant = suivi;
   for (let i = 1; i <= nombre; i += 1) {
-    const r = declarerSeance(courant, quand, i === nombre ? note : undefined);
+    // Le test de départ est la première des séances déclarées : ses mesures vont avec elle.
+    const r = declarerSeance(courant, quand, i === nombre ? note : undefined, i === 1 ? mesures : undefined);
     if (!r.ok) return r;
     courant = r.valeur;
   }
@@ -95,12 +111,13 @@ export function passerEpreuve(
   if (!etat.epreuveDisponible || !etat.etapeCourante) return { ok: false, erreur: "epreuve_indisponible" };
   const tentative = numeroTentative(suivi, etat.etapeCourante.index);
   if (!reponseConforme(etat.etapeCourante.etape, reponse, tentative)) return { ok: false, erreur: "reponses_invalides" };
-  const evaluation = evaluerEpreuve(etat.etapeCourante.etape, reponse, tentative);
+  const evaluation = evaluerEpreuve(etat.etapeCourante.etape, reponse, tentative, dernieresMesures(suivi.journal));
   const nouveau = ajouter(suivi, {
     type: "epreuve",
     quand,
     etape: etat.etapeCourante.index,
     reussie: evaluation.reussie,
+    ...(reponse.type === "mesures" ? { mesures: reponse.valeurs } : {}),
   });
   return { ok: true, valeur: { suivi: nouveau, evaluation } };
 }

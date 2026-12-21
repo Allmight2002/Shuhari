@@ -1,5 +1,6 @@
+import { mesuresCompletes, testReussi } from "./entrainement.js";
 import { SEUILS } from "./seuils.js";
-import type { Etape, QuestionQuiz, Suivi } from "./types.js";
+import type { Etape, QuestionQuiz, ResultatsMesures, Suivi } from "./types.js";
 
 /**
  * Réponse de l'utilisateur à une épreuve :
@@ -11,7 +12,9 @@ import type { Etape, QuestionQuiz, Suivi } from "./types.js";
 export type ReponseEpreuve =
   | { type: "quiz"; reponses: number[] }
   | { type: "sortie"; sortie: string }
-  | { type: "auto"; reussie: boolean };
+  | { type: "auto"; reussie: boolean }
+  /** Test d'un entraînement : un résultat par mesure de l'épreuve. */
+  | { type: "mesures"; valeurs: ResultatsMesures };
 
 export interface Evaluation {
   reussie: boolean;
@@ -60,8 +63,20 @@ export function questionsDeTentative(etape: Etape, tentative: number): QuestionQ
  * un quiz, les réponses suivent l'ordre de `questionsDeTentative(etape, tentative)`.
  * Une erreur de programmation (réponse d'un autre type que l'épreuve) lève une exception.
  */
-export function evaluerEpreuve(etape: Etape, reponse: ReponseEpreuve, tentative = 0): Evaluation {
+export function evaluerEpreuve(
+  etape: Etape,
+  reponse: ReponseEpreuve,
+  tentative = 0,
+  precedentes: ResultatsMesures = {},
+): Evaluation {
   const epreuve = etape.jalon.epreuve;
+
+  if (epreuve.mesures) {
+    if (reponse.type !== "mesures" || !mesuresCompletes(epreuve.mesures, reponse.valeurs)) {
+      throw new Error("Un résultat par mesure attendu");
+    }
+    return { reussie: testReussi(epreuve.mesures, reponse.valeurs, precedentes), notionsARevoir: [] };
+  }
 
   if (epreuve.type === "quiz") {
     if (reponse.type !== "quiz") throw new Error("Réponse de quiz attendue");

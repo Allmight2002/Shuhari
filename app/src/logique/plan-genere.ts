@@ -1,8 +1,19 @@
-import { type DateJour, ajouterJours, ecartJours, estDateValide } from '../../../src/index.js';
+import {
+  type DateJour,
+  type Plan,
+  type TypeParcours,
+  TYPES_PARCOURS,
+  ajouterJours,
+  ecartJours,
+  estDateValide,
+  libelleQuantite,
+  pluriel,
+} from '../../../src/index.js';
 import {
   type CodeErreur,
   type DemandePlan,
   type ParcoursPasse,
+  type TypeDemande,
   ENTETE_CODE,
   LIMITES_DEMANDE,
   lireReponse,
@@ -46,8 +57,8 @@ export interface ChoixDiagnostic<T> {
 
 export const QUESTIONS_DIAGNOSTIC = {
   objectif: {
-    titre: 'Que veux-tu apprendre ?',
-    aide: 'En une phrase, avec tes mots. Par exemple : « Mener un entretien de découverte client ».',
+    titre: 'Quel est ton objectif ?',
+    aide: 'En une phrase, avec tes mots. Par exemple : « Comprendre la cardiologie » ou « Me renforcer avec des pompes et la corde ».',
   },
   pourquoi: {
     titre: 'Pourquoi ? (facultatif)',
@@ -77,6 +88,8 @@ export const QUESTIONS_DIAGNOSTIC = {
       { valeur: 6, libelle: '6 semaines' },
       { valeur: 8, libelle: '8 semaines' },
       { valeur: 12, libelle: '12 semaines' },
+      { valeur: 26, libelle: '6 mois' },
+      { valeur: 52, libelle: '1 an' },
     ] as ChoixDiagnostic<number>[],
     dateImposee: 'C’est une date imposée (examen, concours)',
   },
@@ -98,7 +111,7 @@ export const QUESTIONS_DIAGNOSTIC = {
   },
   contraintes: {
     titre: 'Une précision ? (facultatif)',
-    aide: 'Ce qui compte pour toi : pas d’anglais, seulement des vidéos, un matériel précis…',
+    aide: 'Ce qui compte pour toi : ton matériel (corde à sauter, barre de traction), pas d’anglais…',
   },
 } as const;
 
@@ -159,7 +172,13 @@ export const PHRASE_CONSENTEMENT =
   'Tes réponses partent chez DeepSeek, un service d’IA, pour écrire ton plan. N’y mets ni ton nom, ni d’information sur ta santé ou sur une autre personne.';
 
 /** Le plan est écrit pour commencer demain ; l'application le ramène au jour où il est choisi. */
-export function demandeDepuisDiagnostic(d: Diagnostic, aujourdhui: DateJour, remarque?: string, historique?: ParcoursPasse[]): DemandePlan {
+export function demandeDepuisDiagnostic(
+  d: Diagnostic,
+  aujourdhui: DateJour,
+  remarque?: string,
+  historique?: ParcoursPasse[],
+  type: TypeDemande = 'auto',
+): DemandePlan {
   const depart = ajouterJours(aujourdhui, 1);
   const datePrecise = d.dateVisee.trim() === '' ? null : lireDateSaisie(d.dateVisee);
   const demande: DemandePlan = {
@@ -169,6 +188,7 @@ export function demandeDepuisDiagnostic(d: Diagnostic, aujourdhui: DateJour, rem
     seances_par_semaine: d.seances,
     duree_seance: d.duree,
     depart,
+    type,
   };
   if (d.niveau.trim() !== '') demande.niveau = d.niveau.trim();
   if (d.contraintes.trim() !== '') demande.contraintes = d.contraintes.trim();
@@ -325,7 +345,34 @@ export const TEXTES_RELECTURE = {
   envoyerRemarque: 'Écrire une autre version',
   adaptation: 'Selon ton but',
   attente: 'J’écris ton plan. Cela prend en général une à deux minutes ; garde l’application ouverte.',
+  typeDevine: 'Type deviné d’après ton objectif',
+  typeChoisi: 'Type choisi par toi',
+  autreType: 'Ce n’est pas ça',
 } as const;
+
+export const LIBELLES_TYPE: Record<TypeParcours, string> = {
+  apprentissage: 'Apprendre',
+  entrainement: 'M’entraîner',
+  mixte: 'Les deux',
+};
+
+export const PHRASES_TYPE: Record<TypeParcours, string> = {
+  apprentissage: 'Apprendre : des étapes qui se suivent, avec des quiz et des réalisations.',
+  entrainement: 'M’entraîner : des exercices répétés, plus durs avec le temps, et des tests.',
+  mixte: 'Les deux : des exercices répétés et des séances d’étude.',
+};
+
+export const NOTE_APPRENTISSAGE_BORNE = 'Pour apprendre, le plan couvre 6 mois au plus.';
+
+/** Les deux types proposés quand celui du plan ne convient pas. */
+export function autresTypes(type: TypeParcours): TypeParcours[] {
+  return TYPES_PARCOURS.filter((t) => t !== type);
+}
+
+/** Vrai quand le plan d'apprentissage rendu couvre moins que la durée demandée (26 semaines au plus). */
+export function apprentissageBorne(type: TypeParcours, demande: Pick<DemandePlan, 'depart' | 'date_cible'>): boolean {
+  return type === 'apprentissage' && ecartJours(demande.depart, demande.date_cible) > LIMITES_DEMANDE.semainesApprentissage * 7;
+}
 
 export interface LigneDetail {
   /** 0 : compétence, 1 : étape, 2 : séance. */
@@ -335,6 +382,7 @@ export interface LigneDetail {
 
 /** Le plan entier, ligne par ligne, pour le relire avant de commencer (F4). */
 export function detailPlan(source: SourcePlan): LigneDetail[] {
+  if (source.plan.programme) return detailEntrainement(source.plan);
   const lignes: LigneDetail[] = [];
   source.plan.competences.forEach((c, ic) => {
     lignes.push({ niveau: 0, texte: `${ic + 1}. ${c.titre}` });
@@ -343,6 +391,31 @@ export function detailPlan(source: SourcePlan): LigneDetail[] {
       for (const s of e.seances) lignes.push({ niveau: 2, texte: `${s.titre} (${s.duree_min} min)` });
     }
   });
+  return lignes;
+}
+
+/**
+ * Un entraînement compte des dizaines de séances qui reviennent : on montre chaque phase une
+ * fois, avec ses séances types et leurs exercices tels qu'ils commencent.
+ */
+function detailEntrainement(plan: Plan): LigneDetail[] {
+  const programme = plan.programme!;
+  const lignes: LigneDetail[] = [];
+  plan.competences.forEach((c, ic) => {
+    const seances = c.etapes.flatMap((e) => e.seances);
+    const semaines = c.etapes.reduce((n, e) => n + Math.max(0, ...e.seances.map((s) => s.semaine ?? 0)), 0);
+    lignes.push({ niveau: 0, texte: `${ic + 1}. ${c.titre} : ${pluriel(semaines, 'semaine')}, ${pluriel(c.etapes.length, 'test')}` });
+    const modeles = [...new Set(seances.flatMap((s) => (s.modele === undefined ? [] : [s.modele])))].sort((a, b) => a - b);
+    for (const i of modeles) {
+      const m = programme.modeles[i];
+      if (!m || m.test) continue;
+      lignes.push({ niveau: 1, texte: `${m.titre} (${m.duree_min} min)` });
+      for (const x of m.exercices) lignes.push({ niveau: 2, texte: `${x.nom} : ${libelleQuantite(x.series, x.quantite, x.unite)}` });
+    }
+  });
+  if (programme.mesures.length > 0) {
+    lignes.push({ niveau: 0, texte: `Au test : ${programme.mesures.map((m) => m.nom).join(', ')}.` });
+  }
   return lignes;
 }
 

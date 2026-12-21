@@ -1,5 +1,6 @@
 export * from "./actions.js";
 export * from "./dates.js";
+export * from "./entrainement.js";
 export * from "./epreuves.js";
 export * from "./etat.js";
 export * from "./evaluations.js";

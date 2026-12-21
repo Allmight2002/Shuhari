@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { declarer } from '../actions';
+import { lireSaisies } from '../logique/epreuve';
 import type { FeuilleDuJour as Contenu, LigneASavoir } from '../logique/accueil';
 import type { Niveau, ReponseHumeur } from '../logique/humeur';
 import { type QuestionOuverte, seanceAdaptee } from '../logique/rappels';
@@ -10,6 +11,7 @@ import type { Parcours } from '../parcours';
 import { ESPACE, MESURES, type Theme, useStyles } from '../theme';
 import { BoutonPrincipal, BoutonSecondaire, ChampTexte, Compteur, FeuilleBas, LienAction, Texte } from './ui';
 import { libelleDeclaration } from '../logique/accueil';
+import { SaisieMesures } from './SaisieMesures';
 
 /**
  * La feuille du jour (lot S, docs/spec-simplification.md, section 4), ouverte en touchant la
@@ -61,6 +63,11 @@ export function FeuilleDuJour({
   /** Lot J2 : « J'en ai fait plusieurs » touché, et le nombre choisi. */
   const [plusieurs, setPlusieurs] = useState(false);
   const [nombre, setNombre] = useState(2);
+  /** Test de départ d'un entraînement : ce qui est tapé dans les champs. */
+  const [saisies, setSaisies] = useState<Record<string, string>>({});
+  const { height } = useWindowDimensions();
+  const exercices = contenu.type === 'seance' ? contenu.exercices : undefined;
+  const mesuresDepart = contenu.type === 'seance' ? contenu.mesuresDepart : undefined;
   const declarables = contenu.type === 'seance' ? contenu.declarables : 0;
   const combien = plusieurs && declarables >= 2 ? Math.min(nombre, declarables) : 1;
   const adaptee = contenu.type === 'seance' && duree !== null ? seanceAdaptee(duree, niveau, normale, revisionsDues) : null;
@@ -72,7 +79,8 @@ export function FeuilleDuJour({
 
   const declarerSeance = async () => {
     setOccupe(true);
-    const r = await declarer(note, adaptee?.version ?? 'normale', combien);
+    const mesures = mesuresDepart ? lireSaisies(saisies) : undefined;
+    const r = await declarer(note, adaptee?.version ?? 'normale', combien, mesures);
     setOccupe(false);
     if (r.erreur) {
       setErreur(r.erreur);
@@ -84,11 +92,12 @@ export function FeuilleDuJour({
     setNormale(false);
     setPlusieurs(false);
     setNombre(2);
+    setSaisies({});
     if (r.parcours) fait(r.parcours);
   };
 
   return (
-    <FeuilleBas ouverte={ouverte} onFermer={fermer}>
+    <FeuilleBas ouverte={ouverte} onFermer={fermer} poigneeSeule={exercices !== undefined || mesuresDepart !== undefined}>
       {question && repondre && <QuestionDuJour question={question} repondre={(r) => repondre(question, r)} />}
       <View style={st.tete}>
         <Texte variante="surtitre">{adaptee?.surtitre ?? contenu.surtitre}</Texte>
@@ -103,6 +112,36 @@ export function FeuilleDuJour({
           </View>
         )}
       </View>
+
+      {exercices && (
+        <ScrollView style={{ maxHeight: height * 0.4 }} contentContainerStyle={st.exercices}>
+          {exercices.map((x, i) => (
+            <View key={`${i}-${x.nom}`} style={st.exercice} accessible>
+              <View style={st.flexible}>
+                <Texte>{x.nom}</Texte>
+                {x.detail !== '' && <Texte variante="secondaire">{x.detail}</Texte>}
+                {x.avant !== null && <Texte variante="secondaire">La semaine dernière : {x.avant}</Texte>}
+              </View>
+              <Texte variante="titreCarte" couleur="accent">
+                {x.quantite}
+              </Texte>
+            </View>
+          ))}
+        </ScrollView>
+      )}
+
+      {mesuresDepart && (
+        <ScrollView style={{ maxHeight: height * 0.4 }} keyboardShouldPersistTaps="handled">
+          <View style={st.plusieurs}>
+            <Texte variante="secondaire">Fais le maximum à chaque mesure et note-le : tes séries partiront de là.</Texte>
+          </View>
+          <SaisieMesures
+            mesures={mesuresDepart}
+            saisies={saisies}
+            onChange={(nom, texte) => setSaisies((x) => ({ ...x, [nom]: texte }))}
+          />
+        </ScrollView>
+      )}
 
       {contenu.type === 'seance' ? (
         <>
@@ -174,6 +213,8 @@ const styles = (t: Theme) =>
     tete: { gap: ESPACE.xxs },
     gauche: { alignItems: 'flex-start' },
     plusieurs: { gap: ESPACE.xxs, alignItems: 'center' },
+    exercices: { gap: ESPACE.s },
+    exercice: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.s },
     liens: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
     aSavoir: { borderTopWidth: MESURES.trait, borderTopColor: t.couleurs.bord, paddingTop: ESPACE.xs },
     ligne: { flexDirection: 'row', alignItems: 'center', gap: ESPACE.xs },

@@ -44,7 +44,7 @@ describe("IA1 · contrat : la demande", () => {
     ["objectif trop court", { objectif: "abc" }],
     ["objectif trop long", { objectif: "x".repeat(201) }],
     ["date avant 2 semaines", { date_cible: "2027-01-10" }],
-    ["date après 26 semaines", { date_cible: "2027-12-01" }],
+    ["date après 52 semaines", { date_cible: "2028-03-01" }],
     ["échéance inconnue", { echeance: "bientot" }],
     ["rythme hors bornes", { seances_par_semaine: 8 }],
     ["rythme non entier", { seances_par_semaine: 2.5 }],

@@ -12,6 +12,12 @@ import type { EntreeCatalogue, Etape, MotAPlacer, Plan, Resultat } from "./types
 const TYPES_EPREUVE = ["quiz", "sortie", "mesure", "production"] as const;
 const TYPES_RESSOURCE = ["cours", "exercices", "interactif"] as const;
 const NIVEAUX = ["comprehension", "prediction", "application"] as const;
+export const TYPES_PARCOURS = ["apprentissage", "entrainement", "mixte"] as const;
+export const UNITES_EXERCICE = ["repetitions", "secondes", "minutes"] as const;
+/** Mesures d'un test, au plus : la personne les saisit toutes à la main. */
+export const MESURES_MAX = 6;
+export const EXERCICES_PAR_SEANCE_MAX = 15;
+export const MODELES_SEANCE_MAX = 40;
 /** Une question se répond depuis une notification : Android affiche 3 boutons au plus. */
 export const CHOIX_MAX = 3;
 /** Questions par notion dans la banque d'un quiz, pour qu'une nouvelle tentative pose d'autres questions. */
@@ -74,6 +80,11 @@ export function validerPlan(
     e.ajouter("plan.echeance", "« fixe » ou « souple » attendu");
   }
 
+  if (p["type"] !== undefined && !TYPES_PARCOURS.includes(p["type"] as (typeof TYPES_PARCOURS)[number])) {
+    e.ajouter("plan.type", `une valeur parmi ${TYPES_PARCOURS.join(", ")} attendue`);
+  }
+  const programme = validerProgramme(p["programme"], e);
+
   const competences = p["competences"];
   if (!Array.isArray(competences) || competences.length === 0) {
     e.ajouter("plan.competences", "liste non vide attendue");
@@ -111,6 +122,7 @@ export function validerPlan(
           if (!estObjet(s)) return e.ajouter(cs, "objet attendu");
           e.texte(s, "titre", cs);
           if (!estEntier(s["duree_min"], 1, 240)) e.ajouter(`${cs}.duree_min`, "entier entre 1 et 240 attendu");
+          validerPlace(s, cs, programme.modeles, e);
           const id = s["ressource"];
           // Lot J8 : la ressource est facultative ; quand elle est là, elle doit être au catalogue.
           if (id !== undefined && !estTexte(id)) {
@@ -140,6 +152,7 @@ export function validerPlan(
         dateJalonPrecedente = date;
       }
       validerEpreuve(jalon["epreuve"], `${ce}.jalon.epreuve`, notions, e);
+      validerMesuresDEpreuve(jalon["epreuve"], `${ce}.jalon.epreuve.mesures`, programme.mesures, e);
     });
   });
 
@@ -155,6 +168,95 @@ export function validerPlan(
   }
 
   return e.liste.length === 0 ? { ok: true, valeur: donnees as unknown as Plan } : { ok: false, erreur: e.liste };
+}
+
+const estNombre = (v: unknown, min: number, max: number): v is number =>
+  typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+
+/** Le programme d'entraînement, quand le plan en a un ; rend les mesures (nom et unité) et le nombre de séances types. */
+function validerProgramme(pr: unknown, e: Erreurs): { mesures: Map<string, unknown>; modeles: number } {
+  const mesures = new Map<string, unknown>();
+  if (pr === undefined) return { mesures, modeles: 0 };
+  const c = "plan.programme";
+  if (!estObjet(pr)) {
+    e.ajouter(c, "objet attendu");
+    return { mesures, modeles: 0 };
+  }
+  if (!estNombre(pr["allegement"], 0.3, 1)) e.ajouter(`${c}.allegement`, "nombre entre 0,3 et 1 attendu");
+
+  const liste = pr["mesures"];
+  if (!Array.isArray(liste) || liste.length > MESURES_MAX) {
+    e.ajouter(`${c}.mesures`, `liste de ${MESURES_MAX} mesures au plus attendue`);
+  } else {
+    liste.forEach((m, i) => {
+      const cm = `${c}.mesures[${i}]`;
+      if (!estObjet(m)) return e.ajouter(cm, "objet attendu");
+      e.texte(m, "nom", cm);
+      if (!UNITES_EXERCICE.includes(m["unite"] as (typeof UNITES_EXERCICE)[number])) {
+        e.ajouter(`${cm}.unite`, `une valeur parmi ${UNITES_EXERCICE.join(", ")} attendue`);
+      }
+      if (estTexte(m["nom"])) {
+        if (mesures.has(m["nom"])) e.ajouter(`${cm}.nom`, "deux mesures portent le même nom");
+        mesures.set(m["nom"], m["unite"]);
+      }
+    });
+  }
+
+  const modeles = pr["modeles"];
+  if (!Array.isArray(modeles) || modeles.length === 0 || modeles.length > MODELES_SEANCE_MAX) {
+    e.ajouter(`${c}.modeles`, `entre 1 et ${MODELES_SEANCE_MAX} séances types attendues`);
+    return { mesures, modeles: 0 };
+  }
+  modeles.forEach((m, i) => validerModele(m, `${c}.modeles[${i}]`, mesures, e));
+  return { mesures, modeles: modeles.length };
+}
+
+function validerModele(m: unknown, c: string, mesures: ReadonlyMap<string, unknown>, e: Erreurs): void {
+  if (!estObjet(m)) return e.ajouter(c, "objet attendu");
+  e.texte(m, "titre", c);
+  if (!estEntier(m["duree_min"], 1, 240)) e.ajouter(`${c}.duree_min`, "entier entre 1 et 240 attendu");
+  const exercices = m["exercices"];
+  if (!Array.isArray(exercices) || exercices.length > EXERCICES_PAR_SEANCE_MAX) {
+    return e.ajouter(`${c}.exercices`, `liste de ${EXERCICES_PAR_SEANCE_MAX} exercices au plus attendue`);
+  }
+  exercices.forEach((x, i) => {
+    const cx = `${c}.exercices[${i}]`;
+    if (!estObjet(x)) return e.ajouter(cx, "objet attendu");
+    e.texte(x, "nom", cx);
+    if (!estEntier(x["series"], 1, 30)) e.ajouter(`${cx}.series`, "entier entre 1 et 30 attendu");
+    if (!estEntier(x["quantite"], 1, 1000)) e.ajouter(`${cx}.quantite`, "entier entre 1 et 1000 attendu");
+    if (!UNITES_EXERCICE.includes(x["unite"] as (typeof UNITES_EXERCICE)[number])) {
+      e.ajouter(`${cx}.unite`, `une valeur parmi ${UNITES_EXERCICE.join(", ")} attendue`);
+    }
+    if (x["repos_s"] !== undefined && !estEntier(x["repos_s"], 0, 600)) e.ajouter(`${cx}.repos_s`, "entier entre 0 et 600 attendu");
+    if (x["consigne"] !== undefined && typeof x["consigne"] !== "string") e.ajouter(`${cx}.consigne`, "texte attendu");
+    for (const cle of ["ajout_par_semaine", "ajout_par_bloc"] as const) {
+      if (x[cle] !== undefined && !estNombre(x[cle], 0, 100)) e.ajouter(`${cx}.${cle}`, "nombre entre 0 et 100 attendu");
+    }
+    const mesure = x["mesure"];
+    const part = x["part_du_max"];
+    if (mesure === undefined && part === undefined) return;
+    if (typeof mesure !== "string" || !mesures.has(mesure)) return e.ajouter(`${cx}.mesure`, "nom d'une des mesures du programme attendu");
+    if (mesures.get(mesure) !== x["unite"]) e.ajouter(`${cx}.mesure`, "la mesure doit avoir la même unité que l'exercice");
+    if (!estNombre(part, 0.05, 2)) e.ajouter(`${cx}.part_du_max`, "nombre entre 0,05 et 2 attendu avec « mesure »");
+  });
+}
+
+/** La place d'une séance dans le programme d'entraînement (champs facultatifs). */
+function validerPlace(s: Objet, cs: string, modeles: number, e: Erreurs): void {
+  if (s["modele"] !== undefined && !estEntier(s["modele"], 0, modeles - 1)) e.ajouter(`${cs}.modele`, "séance type inconnue");
+  if (s["semaine"] !== undefined && !estEntier(s["semaine"], 1, 60)) e.ajouter(`${cs}.semaine`, "entier à partir de 1 attendu");
+  if (s["bloc"] !== undefined && !estEntier(s["bloc"], 0, 60)) e.ajouter(`${cs}.bloc`, "entier à partir de 0 attendu");
+  if (s["allegee"] !== undefined && typeof s["allegee"] !== "boolean") e.ajouter(`${cs}.allegee`, "booléen attendu");
+}
+
+function validerMesuresDEpreuve(ep: unknown, c: string, mesures: ReadonlyMap<string, unknown>, e: Erreurs): void {
+  if (!estObjet(ep) || ep["mesures"] === undefined) return;
+  const liste = ep["mesures"];
+  if (ep["type"] !== "mesure") return e.ajouter(c, "réservées aux épreuves de type mesure");
+  if (!Array.isArray(liste) || liste.length === 0 || !liste.every((n) => typeof n === "string" && mesures.has(n))) {
+    e.ajouter(c, "liste de noms de mesures du programme attendue");
+  }
 }
 
 function validerEpreuve(ep: unknown, chemin: string, notions: unknown[], e: Erreurs): void {

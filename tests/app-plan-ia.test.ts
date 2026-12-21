@@ -60,6 +60,7 @@ describe("AI1 · diagnostic (F2)", () => {
       niveau: "débutant complet",
       contraintes: "pas d'anglais",
       remarque: "plus court",
+      type: "auto",
     });
     expect(demandeDepuisDiagnostic(DIAG, AUJOURDHUI)).not.toHaveProperty("remarque");
   });

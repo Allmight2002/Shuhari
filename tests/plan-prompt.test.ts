@@ -21,6 +21,16 @@ const TYPES = lire("src/types.ts");
 const INTERFACES = ["Plan", "Competence", "Etape", "Seance", "Jalon", "Epreuve", "QuestionQuiz", "EntreeCatalogue"];
 const ALIAS = ["TypeEpreuve", "NiveauQuestion", "TypeRessource"];
 
+/**
+ * Champs de l'entraînement (docs/spec-entrainement.md) : le prompt d'apprentissage ne les
+ * demande pas, ils viennent de ia/prompt-entrainement.ts et de ia/entrainement.ts.
+ */
+const HORS_PROMPT: Record<string, readonly string[]> = {
+  Plan: ["type", "programme"],
+  Seance: ["modele", "semaine", "bloc", "allegee"],
+  Epreuve: ["mesures"],
+};
+
 /** Champs d'une interface, « nom?: type », sans les commentaires ni les espaces. */
 function champs(source: string, nom: string): string[] {
   const m = new RegExp(`interface ${nom} \\{\\n([\\s\\S]*?)\\n\\}`).exec(source);
@@ -50,7 +60,8 @@ const ENTREES: EntreesPrompt = {
 
 describe("PL6 · le prompt suit le moteur", () => {
   it.each(INTERFACES)("l'interface %s du prompt a les champs de src/types.ts", (nom) => {
-    expect(champs(MODELE, nom)).toEqual(champs(TYPES, nom));
+    const hors = HORS_PROMPT[nom] ?? [];
+    expect(champs(MODELE, nom)).toEqual(champs(TYPES, nom).filter((c) => !hors.includes(c.split(/[?:]/)[0]!)));
   });
   it.each(ALIAS)("le type %s du prompt est celui de src/types.ts", (nom) => {
     expect(alias(MODELE, nom)).toBe(alias(TYPES, nom));

@@ -1,10 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { jourDe, type ReponseEpreuve } from '../../../src/index.js';
+import { jourDe, mesuresCompletes, type ReponseEpreuve } from '../../../src/index.js';
 import { modifier, ouvrir } from '../actions';
 import { BlocCompagnon } from '../composants/BlocCompagnon';
 import { Quiz } from '../composants/Quiz';
+import { SaisieMesures } from '../composants/SaisieMesures';
 import {
   BoutonPrincipal,
   CarteContexte,
@@ -18,7 +19,7 @@ import {
   Texte,
 } from '../composants/ui';
 import { maintenant } from '../horloge';
-import { type BilanEpreuve, epreuveDuJour, transformationEpreuve } from '../logique/epreuve';
+import { type BilanEpreuve, epreuveDuJour, lireSaisies, transformationEpreuve } from '../logique/epreuve';
 import { resultatEpreuve, surtitreEpreuve } from '../logique/quiz';
 import type { Parcours } from '../parcours';
 import { ESPACE, MESURES, type Theme, useStyles } from '../theme';
@@ -35,6 +36,7 @@ export default function EpreuveEcran() {
   const [bilan, setBilan] = useState<BilanEpreuve | null>(null);
   const [sortie, setSortie] = useState('');
   const [auto, setAuto] = useState<boolean | null>(null);
+  const [saisies, setSaisies] = useState<Record<string, string>>({});
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
 
@@ -72,6 +74,7 @@ export default function EpreuveEcran() {
         setBilan(recu);
         setSortie('');
         setAuto(null);
+        setSaisies({});
       }
     } catch {
       setErreur('La tentative n’a pas pu être enregistrée. Réessaie.');
@@ -98,6 +101,14 @@ export default function EpreuveEcran() {
         pied={<BoutonPrincipal titre={r.action.titre} onPress={r.action.type === 'nouvelle' ? () => setBilan(null) : retour} />}
       >
         <BlocCompagnon parcours={parcours} titre={r.titre} phrase={r.phrase}>
+          {bilan.mesures && (
+            <CartePrincipale>
+              <Texte variante="surtitre">Tes résultats</Texte>
+              {bilan.mesures.map((l) => (
+                <Texte key={l}>{l}</Texte>
+              ))}
+            </CartePrincipale>
+          )}
           {(r.score !== null || r.notions.length > 0) && (
             <CartePrincipale>
               {r.score !== null && <Texte variante="titreCarte">{r.score}</Texte>}
@@ -154,10 +165,16 @@ export default function EpreuveEcran() {
     );
   }
 
+  const valeurs = lireSaisies(saisies);
   const valider =
-    e.forme === 'sortie'
-      ? { possible: sortie.trim() !== '', reponse: { type: 'sortie', sortie } as ReponseEpreuve }
-      : { possible: auto !== null, reponse: { type: 'auto', reussie: auto === true } as ReponseEpreuve };
+    e.forme === 'mesures'
+      ? {
+          possible: mesuresCompletes(e.mesures.map((m) => m.nom), valeurs),
+          reponse: { type: 'mesures', valeurs } as ReponseEpreuve,
+        }
+      : e.forme === 'sortie'
+        ? { possible: sortie.trim() !== '', reponse: { type: 'sortie', sortie } as ReponseEpreuve }
+        : { possible: auto !== null, reponse: { type: 'auto', reussie: auto === true } as ReponseEpreuve };
 
   return (
     <Page
@@ -194,6 +211,15 @@ export default function EpreuveEcran() {
           autoCorrect={false}
           multiligne
           chasseFixe
+          editable={!envoi}
+        />
+      )}
+
+      {e.forme === 'mesures' && (
+        <SaisieMesures
+          mesures={e.mesures}
+          saisies={saisies}
+          onChange={(nom, texte) => setSaisies((x) => ({ ...x, [nom]: texte }))}
           editable={!envoi}
         />
       )}

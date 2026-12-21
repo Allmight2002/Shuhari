@@ -1,6 +1,9 @@
-import { assembler, construirePrompt, verifier } from "../outils/plan/commandes.js";
-import type { CodeErreur, DemandePlan, ParcoursPasse, ReponseGeneration } from "./contrat.js";
+import { assembler, construirePrompt, extraireJson, verifier } from "../outils/plan/commandes.js";
+import { type TypeParcours, TYPES_PARCOURS, ajouterJours, ecartJours } from "../src/index.js";
+import { type CodeErreur, type DemandePlan, LIMITES_DEMANDE, type ParcoursPasse, type ReponseGeneration } from "./contrat.js";
+import { developper, ecartDeSemaines, lireProgramme, semainesDuProgramme } from "./entrainement.js";
 import { MODELE_PROMPT } from "./modele-prompt.js";
+import { SYSTEME_TYPE, promptEntrainement, promptType } from "./prompt-entrainement.js";
 
 /**
  * Génération d'un plan par l'IA (lot 3, docs/spec-plan-ia.md) : construit le prompt du lot P
@@ -99,8 +102,11 @@ export function sectionHistorique(h: readonly ParcoursPasse[] | undefined): stri
   ].join("\n");
 }
 
+const FORMAT_PLAN_ATTENDU = '{ "plan": …, "catalogue": … }';
+const FORMAT_PROGRAMME_ATTENDU = '{ "programme": … }';
+
 /** Message qui renvoie à l'IA les erreurs du programme de vérification. */
-export function messageCorrection(erreurs: readonly string[]): string {
+export function messageCorrection(erreurs: readonly string[], format = FORMAT_PLAN_ATTENDU): string {
   const liste = erreurs.slice(0, ERREURS_POUR_CORRECTION).map((e) => `- ${e}`);
   const reste = erreurs.length - liste.length;
   if (reste > 0) liste.push(`- et ${reste} autres erreurs du même genre`);
@@ -108,13 +114,17 @@ export function messageCorrection(erreurs: readonly string[]): string {
     "Le programme de vérification de Shuhari a refusé ce plan pour ces raisons :",
     ...liste,
     "",
-    "Corrige ces points en gardant les mêmes règles et le même format, et renvoie l'objet JSON complet { \"plan\": …, \"catalogue\": … }, sans texte autour.",
+    `Corrige ces points en gardant les mêmes règles et le même format, et renvoie l'objet JSON complet ${format}, sans texte autour.`,
   ].join("\n");
 }
 
 /** Après une réponse coupée par la limite de longueur. */
 export const RACCOURCIR =
   "Ta réponse précédente a été coupée avant la fin. Renvoie un plan plus court qui respecte les mêmes règles : moins d'étapes, deux questions par notion, sans évaluations de départ et finale. Un seul objet JSON, sans texte autour.";
+
+/** La même chose pour un programme d'entraînement. */
+export const RACCOURCIR_PROGRAMME =
+  "Ta réponse précédente a été coupée avant la fin. Renvoie un programme plus court qui respecte les mêmes règles : moins de phases, de séances types et d'exercices. Un seul objet JSON, sans texte autour.";
 
 const echec = (code: CodeErreur, message: string): ReponseGeneration => ({ ok: false, code, message });
 
@@ -172,7 +182,6 @@ function examiner(texte: string, d: DemandePlan): Examen {
   return { ok: true, fichier: v.fichier, avertissements, aCorriger };
 }
 
-/** Génère un plan à partir d'une demande déjà vérifiée par `validerDemande`. */
 /** Place la section de l'historique juste avant « # Ta réponse », ou à la fin. */
 export function avecHistorique(prompt: string, h: readonly ParcoursPasse[] | undefined): string {
   const section = sectionHistorique(h);
@@ -181,17 +190,118 @@ export function avecHistorique(prompt: string, h: readonly ParcoursPasse[] | und
   return i < 0 ? `${prompt}\n${section}` : `${prompt.slice(0, i)}${section.trimStart()}\n${prompt.slice(i)}`;
 }
 
+/** Génère un plan à partir d'une demande déjà vérifiée par `validerDemande`. */
 export async function genererPlan(d: DemandePlan, fournisseur: Fournisseur, options: OptionsGeneration = {}): Promise<ReponseGeneration> {
-  const essais = Math.max(1, options.essais ?? 2);
   const horloge = options.maintenant ?? Date.now;
   const debut = horloge();
+  // Une application d'avant les entraînements n'envoie pas de type : rien ne change pour elle.
+  if (d.type === undefined) return planDApprentissage(d, fournisseur, options, debut);
+
+  let type: TypeParcours;
+  if (d.type === "auto") {
+    const devine = await devinerType(d, fournisseur, options.signal);
+    if (!devine.ok) return echec(RAISONS[devine.raison], devine.detail);
+    type = devine.type;
+  } else {
+    type = d.type;
+  }
+  if (type === "apprentissage") return avecType(await planDApprentissage(bornerApprentissage(d), fournisseur, options, debut), type);
+  return programmeDEntrainement(d, type, fournisseur, options, debut);
+}
+
+/** Un petit appel à part : quel type de parcours l'objectif demande. Réponse illisible : apprentissage. */
+export async function devinerType(
+  d: DemandePlan,
+  fournisseur: Fournisseur,
+  signal?: AbortSignal,
+): Promise<{ ok: true; type: TypeParcours } | Exclude<SortieFournisseur, { ok: true }>> {
+  const sortie = await fournisseur.completer(
+    [
+      { role: "system", content: SYSTEME_TYPE },
+      { role: "user", content: promptType(d) },
+    ],
+    signal,
+  );
+  if (!sortie.ok) return sortie;
+  const lu = extraireJson(sortie.texte);
+  const valeur = lu.ok && typeof lu.valeur === "object" && lu.valeur !== null ? (lu.valeur as { type?: unknown }).type : undefined;
+  return { ok: true, type: TYPES_PARCOURS.includes(valeur as TypeParcours) ? (valeur as TypeParcours) : "apprentissage" };
+}
+
+/** Un plan d'apprentissage ne s'écrit pas sur un an : la date visée est ramenée à 26 semaines. */
+export function bornerApprentissage(d: DemandePlan): DemandePlan {
+  const max = LIMITES_DEMANDE.semainesApprentissage * 7;
+  return ecartJours(d.depart, d.date_cible) <= max ? d : { ...d, date_cible: ajouterJours(d.depart, max) };
+}
+
+function avecType(r: ReponseGeneration, type: TypeParcours): ReponseGeneration {
+  if (!r.ok) return r;
+  const fichier = r.fichier as { plan: object };
+  return { ...r, fichier: { ...fichier, plan: { ...fichier.plan, type } } };
+}
+
+async function planDApprentissage(
+  d: DemandePlan,
+  fournisseur: Fournisseur,
+  options: OptionsGeneration,
+  debut: number,
+): Promise<ReponseGeneration> {
   const prompt = construirePrompt(MODELE_PROMPT, entreesDuPrompt(d));
   if (!prompt.ok) return echec("demande_invalide", prompt.erreur);
-
   const messages: MessageIA[] = [
     { role: "system", content: SYSTEME },
     { role: "user", content: avecHistorique(prompt.valeur, d.historique) },
   ];
+  return dialoguer(messages, fournisseur, options, debut, {
+    examiner: (texte) => examiner(texte, d),
+    raccourcir: RACCOURCIR,
+    format: FORMAT_PLAN_ATTENDU,
+  });
+}
+
+async function programmeDEntrainement(
+  d: DemandePlan,
+  type: TypeParcours,
+  fournisseur: Fournisseur,
+  options: OptionsGeneration,
+  debut: number,
+): Promise<ReponseGeneration> {
+  const messages: MessageIA[] = [
+    { role: "system", content: SYSTEME },
+    { role: "user", content: avecHistorique(promptEntrainement(d, type, semainesDuProgramme(d)), d.historique) },
+  ];
+  return dialoguer(messages, fournisseur, options, debut, {
+    examiner: (texte) => examinerProgramme(texte, d, type),
+    raccourcir: RACCOURCIR_PROGRAMME,
+    format: FORMAT_PROGRAMME_ATTENDU,
+  });
+}
+
+function examinerProgramme(texte: string, d: DemandePlan, type: TypeParcours): Examen {
+  const lu = lireProgramme(texte, type);
+  if (!lu.ok) return { ok: false, erreurs: lu.erreur.length === 1 ? [lu.erreur[0]! + diagnosticJson(texte)] : lu.erreur };
+  const plan = developper(lu.valeur, d, type);
+  if (!plan.ok) return { ok: false, erreurs: plan.erreur };
+  const fichier = { format: "shuhari-plan", version: 1, depart: d.depart, plan: plan.valeur, catalogue: [] };
+  return { ok: true, fichier, avertissements: [], aCorriger: ecartDeSemaines(lu.valeur, d) };
+}
+
+interface Consignes {
+  examiner: (texte: string) => Examen;
+  raccourcir: string;
+  format: string;
+}
+
+/** La conversation avec le fournisseur : un essai, puis une correction tant qu'il reste du temps. */
+async function dialoguer(
+  messages: MessageIA[],
+  fournisseur: Fournisseur,
+  options: OptionsGeneration,
+  debut: number,
+  consignes: Consignes,
+): Promise<ReponseGeneration> {
+  const essais = Math.max(1, options.essais ?? 2);
+  const horloge = options.maintenant ?? Date.now;
   let derniereErreur: string[] = [];
   /** Plan valide gardé en réserve quand on demande une correction du rythme : rendu si la correction échoue. */
   let reserve: { fichier: unknown; avertissements: string[] } | null = null;
@@ -202,19 +312,19 @@ export async function genererPlan(d: DemandePlan, fournisseur: Fournisseur, opti
     if (sortie.coupee) {
       derniereErreur = ["la réponse a été coupée avant la fin : le plan est trop long"];
       // On repart du prompt seul : la réponse coupée est trop longue pour être renvoyée.
-      messages.splice(2, messages.length - 2, { role: "user", content: RACCOURCIR });
+      messages.splice(2, messages.length - 2, { role: "user", content: consignes.raccourcir });
       continue;
     }
     if (sortie.texte.trim() === "") {
       derniereErreur = ["réponse vide"];
       continue;
     }
-    const r = examiner(sortie.texte, d);
+    const r = consignes.examiner(sortie.texte);
     if (r.ok && (r.aCorriger.length === 0 || essai === essais)) return { ok: true, fichier: r.fichier, avertissements: r.avertissements };
     const erreurs = r.ok ? r.aCorriger : r.erreurs;
     if (r.ok) reserve = { fichier: r.fichier, avertissements: r.avertissements };
     derniereErreur = erreurs;
-    messages.push({ role: "assistant", content: sortie.texte }, { role: "user", content: messageCorrection(erreurs) });
+    messages.push({ role: "assistant", content: sortie.texte }, { role: "user", content: messageCorrection(erreurs, consignes.format) });
   }
   if (reserve !== null) return { ok: true, ...reserve };
   return echec("plan_refuse", derniereErreur.slice(0, 3).join(" ; "));
