@@ -4,6 +4,7 @@ import {
   type DateJour,
   dernieresMesures,
   exercicesDeSeance,
+  indexerEtapes,
   type LigneExercice,
   modeleDe,
   pluriel,
@@ -129,6 +130,8 @@ export type FeuilleDuJour =
       peutDeclarer: boolean;
       /** Lot J2 : séances déclarables d'un coup (« J'en ai fait plusieurs » à partir de 2). */
       declarables: number;
+      /** Entraînement : « Bloc 2 sur 12 · test dans 8 séances ». */
+      repere?: string;
       /** Entraînement : les exercices de la séance, avec séries et répétitions. */
       exercices?: LigneExercice[];
       /** Test de départ d'un entraînement : les mesures à noter (facultatif). */
@@ -161,6 +164,7 @@ export function feuilleDuJour(p: Parcours, vue: VueDuJour, aujourdhui: DateJour)
     titre: s.titre,
     peutDeclarer: s.peutAvancer,
     declarables,
+    ...(detail ? { repere: detail.repere } : {}),
     ...(detail && detail.exercices.length > 0 ? { exercices: detail.exercices } : {}),
     ...(detail && detail.mesuresDepart.length > 0 ? { mesuresDepart: detail.mesuresDepart } : {}),
   };
@@ -177,6 +181,7 @@ function detailSeance(p: Parcours, aujourdhui: DateJour) {
   if (!seance || !modele) return null;
   const noms = modele.test ? plan.programme!.mesures.map((m) => m.nom) : [];
   return {
+    repere: `Bloc ${courante.index + 1} sur ${indexerEtapes(plan).length} · test dans ${pluriel(courante.fin - etat.seancesUtilisateur, 'séance')}`,
     semaine: modele.test ? null : (seance.semaine ?? null),
     exercices: exercicesDeSeance(plan, seance, dernieresMesures(p.suivi.journal)),
     mesuresDepart: mesuresDemandees(p, noms),

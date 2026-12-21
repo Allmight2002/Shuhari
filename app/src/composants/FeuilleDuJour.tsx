@@ -105,6 +105,7 @@ export function FeuilleDuJour({
           {contenu.titre}
         </Texte>
         {contenu.type === 'action' && contenu.ligne && <Texte variante="secondaire">{contenu.ligne}</Texte>}
+        {contenu.type === 'seance' && contenu.repere && <Texte variante="secondaire">{contenu.repere}</Texte>}
         {adaptee?.ligne && <Texte variante="secondaire">{adaptee.ligne}</Texte>}
         {adaptee?.lienNormale && (
           <View style={st.gauche}>

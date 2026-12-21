@@ -224,6 +224,7 @@ describe("EN4 · dans l'application", () => {
     p = ok(avancer(p, heure(2)));
     const haut = feuille(p, 4);
     expect(haut.type === "seance" && haut.surtitre).toBe("Séance du jour · semaine 1 · 30 min");
+    expect(haut.type === "seance" && haut.repere).toBe("Bloc 1 sur 12 · test dans 10 séances");
     expect(haut.type === "seance" && haut.exercices?.[0]).toMatchObject({ nom: "Pompes", quantite: "4 × 11", detail: "Repos 90 s", avant: null });
 
     for (let i = 2; i < 12; i += 1) p = ok(avancer(p, heure(5 + i * 2)));
