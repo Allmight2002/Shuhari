@@ -9,7 +9,7 @@ import {
   estReaction,
   jourDe,
 } from '../../../src/index.js';
-import { type CompagnonChoisi, compagnonDe } from '../compagnon-choisi';
+import type { CompagnonChoisi } from '../compagnon-choisi';
 import { COULEURS_RAPPELS } from '../theme/themes';
 import {
   type CategorieMoteur,
@@ -21,10 +21,11 @@ import {
   profilDe,
 } from '../profil';
 import { type Humeur, reponseDu } from './humeur';
+import { type Portrait, expediteur } from './messagerie';
 
 /**
  * Lots J6 et J7 (docs/spec-notifications.md, section 13) : les catégories de rappels, leur
- * interrupteur et leur fréquence (J6), leur canal Android, leur couleur et leur icône (J7).
+ * interrupteur et leur fréquence (J6), leur canal Android et leur couleur (J7).
  * Logique pure, sans React Native, testée par tests/app-j6-j7.test.ts ; notifications.ts crée
  * les canaux et habille les notifications avec ce que ce fichier calcule.
  */
@@ -67,8 +68,6 @@ export interface DefinitionCategorie {
   cles: readonly CleMessage[];
   canal: string;
   couleur: string;
-  /** Emoji en tête du titre de la notification. */
-  icone: string;
   /** Jours entre deux rappels de la catégorie, par fréquence. */
   ecarts: Readonly<Record<Frequence, number>>;
   /** Libellé de la fréquence normale (les autres se disent par leur écart). */
@@ -88,7 +87,6 @@ export const CATEGORIES: readonly DefinitionCategorie[] = [
     cles: ['ensemble', 'en_avance', 'retard', 'seance_difficile'],
     canal: 'shuhari-seance',
     couleur: COULEURS_RAPPELS.seance,
-    icone: '📘',
     ecarts: ECARTS_MOTEUR,
     normale: 'Quand il faut',
   },
@@ -100,7 +98,6 @@ export const CATEGORIES: readonly DefinitionCategorie[] = [
     cles: ['epreuve_disponible', 'attend', 'epreuve_reussie', 'epreuve_echouee'],
     canal: 'shuhari-epreuve',
     couleur: COULEURS_RAPPELS.epreuve,
-    icone: '☀️',
     ecarts: ECARTS_MOTEUR,
     normale: 'Quand il faut',
   },
@@ -112,7 +109,6 @@ export const CATEGORIES: readonly DefinitionCategorie[] = [
     cles: ['revision'],
     canal: 'shuhari-revision',
     couleur: COULEURS_RAPPELS.revision,
-    icone: '🔁',
     ecarts: ECARTS_MOTEUR,
     normale: 'Quand il faut',
   },
@@ -124,7 +120,6 @@ export const CATEGORIES: readonly DefinitionCategorie[] = [
     cles: ['replanification', 'replanification_date_fixe'],
     canal: 'shuhari-plan',
     couleur: COULEURS_RAPPELS.plan,
-    icone: '🧭',
     ecarts: ECARTS_MOTEUR,
     normale: 'Quand il faut',
   },
@@ -136,7 +131,6 @@ export const CATEGORIES: readonly DefinitionCategorie[] = [
     cles: ['absence'],
     canal: 'shuhari-compagnon',
     couleur: COULEURS_RAPPELS.compagnon,
-    icone: '✨',
     ecarts: ECARTS_MOTEUR,
     normale: 'Quand il faut',
   },
@@ -148,7 +142,6 @@ export const CATEGORIES: readonly DefinitionCategorie[] = [
     cles: [],
     canal: CANAL_LEGER,
     couleur: COULEURS_RAPPELS.legers,
-    icone: '✏️',
     ecarts: { normale: 1, espacee: 2, rare: 7 },
     normale: 'Chaque jour',
   },
@@ -160,7 +153,6 @@ export const CATEGORIES: readonly DefinitionCategorie[] = [
     cles: [],
     canal: CANAL_LEGER,
     couleur: COULEURS_RAPPELS.legers,
-    icone: '💬',
     ecarts: { normale: 1, espacee: 2, rare: 7 },
     normale: 'Chaque jour',
   },
@@ -172,7 +164,6 @@ export const CATEGORIES: readonly DefinitionCategorie[] = [
     cles: [],
     canal: CANAL_SAVOIR,
     couleur: COULEURS_RAPPELS.saviezVous,
-    icone: '💡',
     ecarts: { normale: 2, espacee: 4, rare: 7 },
     normale: 'Un jour sur deux',
   },
@@ -185,7 +176,6 @@ export const CATEGORIES: readonly DefinitionCategorie[] = [
     cles: [],
     canal: CANAL_SOUVENIRS,
     couleur: COULEURS_RAPPELS.souvenirs,
-    icone: '🌱',
     ecarts: { normale: 4, espacee: 8, rare: 16 },
     normale: 'Deux fois par semaine au plus',
     libelles: { espacee: 'Une fois par semaine au plus', rare: 'Deux fois par mois au plus' },
@@ -434,35 +424,22 @@ export function confirmationEspacer(id: CategorieRappel, choix: ChoixEspacer): s
 // Habillage d'une notification (J7)
 // ---------------------------------------------------------------------------
 
-/**
- * Les messages qui parlent au nom du compagnon : son nom en titre. Les rappels de ton parcours
- * (lot J5) n'en sont pas : ils gardent leur titre (« Le chemin parcouru »…) et le compagnon les
- * signe déjà en fin de texte.
- */
-export const CATEGORIES_RELATIONNELLES: readonly CategorieRappel[] = ['compagnon'];
-
 export interface Apparence {
+  /** Le nom de la personne qui écrit (section 14). */
   titre: string;
+  portrait: Portrait;
   canal: string;
   couleur: string;
 }
 
-/**
- * Titre, canal et couleur d'une notification de la catégorie. Une notification relationnelle
- * porte le nom du compagnon en titre, sauf en registre sobre (pas de personnage) ; les autres
- * portent l'icône de la catégorie devant leur titre.
- */
+/** Auteur, canal et couleur d'une notification de la catégorie. */
 export function apparence(
   id: CategorieRappel,
-  titre: string,
   p: { reglages: { registre?: 'personnage' | 'sobre' }; compagnon?: CompagnonChoisi },
 ): Apparence {
   const d = definition(id);
-  const base = { canal: d.canal, couleur: d.couleur };
-  if (CATEGORIES_RELATIONNELLES.includes(id) && (p.reglages.registre ?? 'personnage') === 'personnage') {
-    return { ...base, titre: compagnonDe(p).nom };
-  }
-  return { ...base, titre: titre.startsWith(d.icone) ? titre : `${d.icone} ${titre}` };
+  const { nom, portrait } = expediteur(p);
+  return { titre: nom, portrait, canal: d.canal, couleur: d.couleur };
 }
 
 /** La catégorie d'une notification du matin ou de l'après-midi : avec boutons, une petite question ; sans, le mot du jour seul. */

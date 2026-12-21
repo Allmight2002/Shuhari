@@ -256,10 +256,10 @@ fort, dis-lui qu'il fait chauffer sa substance grise." }`.
 Pour casser la monotonie, une notification d'une autre forme : un fait court et surprenant sur
 l'étape en cours, à lire sans rien toucher.
 
-- **Forme** : titre « 💡 Le saviez-vous ? », le fait en une ou deux phrases, puis la signature
-  du compagnon choisi sur une ligne à part (« — Mira »). Aucun bouton ; Android déplie le texte.
-  Couleur d'accent propre (`COULEUR_SAVOIR`, ambre) ; certaines surcouches Android, dont
-  HyperOS sur Xiaomi, l'ignorent, d'où le titre et la signature qui la distinguent aussi.
+- **Forme** : un message du compagnon (section 14), « Le saviez-vous ? » puis le fait en une
+  ou deux phrases. Aucun bouton ; Android déplie le texte. Couleur d'accent propre
+  (`COULEUR_SAVOIR`, ambre), que certaines surcouches Android, dont HyperOS sur Xiaomi,
+  ignorent.
 - **Canal** : `shuhari-saviez-vous` (« Le saviez-vous ? »), importance par défaut, sans son ni
   vibration ; l'utilisateur peut le couper seul dans les réglages Android, ou avec
   l'interrupteur « Le saviez-vous ? » de Réglages > Messages (activé par défaut, champ
@@ -269,14 +269,17 @@ l'étape en cours, à lire sans rien toucher.
 - **Heure** : le milieu du plus grand creux de la plage entre les autres notifications du jour
   (matin, après-midi, séance), à une heure au moins de chacune, arrondi à 5 minutes : 11:30
   avec les réglages par défaut. Pas de creux assez grand : pas de « Le saviez-vous ? ».
-- **Source** : champ facultatif `faits?: string[]` de l'étape (0 à 4 faits de 200 caractères au
-  plus ; un élément mal formé est retiré avec un avertissement, jamais refusé). Les faits de
-  l'étape en cours tournent, un par jour de fait.
+- **Source** : champ facultatif `faits?: string[]` de l'étape (0 à 12 faits de 200 caractères au
+  plus ; un élément mal formé est retiré avec un avertissement, jamais refusé).
   - Plan Python intégré : 2 ou 3 faits par étape, écrits à la main et vérifiables.
-  - Plan généré par l'IA : 2 ou 3 faits par étape, écrits par le Worker avec les mots à placer
-    (règle 16 du prompt), exacts, sans source inventée ; dans le doute, aucun.
-  - Autres plans (exemples, plan importé, plan IA déjà généré) : rien n'est inventé à partir
-    des notions ; sans champ `faits`, pas de « Le saviez-vous ? ».
+  - Plan généré par l'IA : 6 à 8 faits par étape, tous différents, écrits par le Worker avec les
+    mots à placer (règle 16 du prompt), exacts, sans source inventée ; dans le doute, aucun.
+  - Autres plans (exemples, plan importé) : rien n'est inventé à partir des notions ; sans
+    champ `faits`, pas de « Le saviez-vous ? ».
+- **Jamais deux fois (21 décembre 2026)** : un fait envoyé ne revient pas. Les faits programmés
+  dont l'heure est passée sont retenus sous la clé « shuhari.faits », hors du parcours et de la
+  sauvegarde. Viennent d'abord ceux de l'étape en cours, dans l'ordre, puis ceux restés des
+  étapes validées. Quand tout a été dit, rien ne part jusqu'à l'étape suivante.
 
 ### 6.5 Rappels qui se souviennent (lot J5, 18 décembre 2026)
 
@@ -311,7 +314,7 @@ dans `app/src/logique/souvenirs.ts`.
   l'interrupteur « Rappels de ton parcours » est coupé (Réglages > Messages, champ facultatif
   `souvenirs` du profil, seul `false` le coupe). Après 3 messages sans réaction, plus de rappel
   général ; les difficultés surmontées et les astuces restent.
-- **Forme** : titre propre à chaque sorte, texte puis signature du compagnon (« — Mira »), aucun
+- **Forme** : un message du compagnon (section 14), sans titre ni signature, aucun
   bouton, canal `shuhari-souvenirs` (« Rappels de ton parcours »), sans son ni vibration.
   Toucher une difficulté, une astuce ou le chemin ouvre Ma mémoire ; le pourquoi ouvre l'accueil.
 - **IA** : rien n'est envoyé ; le module ne produit que des notifications locales.
@@ -410,22 +413,22 @@ section 3, § 7.3 et 7.4). Logique dans `app/src/logique/categoriesRappels.ts`, 
 
 ### 13.1 Les catégories (J6-a)
 
-| Catégorie | Messages | Canal Android | Icône |
-|---|---|---|---|
-| Rappels de séance | `ensemble`, `en_avance`, `retard`, `seance_difficile` | `shuhari-seance` (importance haute) | 📘 |
-| Épreuves | `epreuve_disponible`, `attend` | `shuhari-epreuve` | ☀️ |
-| Révisions | `revision` | `shuhari-revision` | 🔁 |
-| Ton plan | `replanification`, `replanification_date_fixe` | `shuhari-plan` | 🧭 |
-| Messages du compagnon | `absence` | `shuhari-compagnon` | nom du compagnon en titre |
-| Mot du jour | matin sans bouton | `shuhari-legers` (sans son) | ✏️ |
-| Petites questions | matin et après-midi avec boutons | `shuhari-legers` (sans son) | 💬 |
-| Le saviez-vous ? | fait un jour sur deux | `shuhari-saviez-vous` (sans son) | 💡 |
-| Rappels de ton parcours | rappels qui se souviennent (lot J5, section 6.5) | `shuhari-souvenirs` (sans son) | 🌱 |
+| Catégorie | Messages | Canal Android |
+|---|---|---|
+| Rappels de séance | `ensemble`, `en_avance`, `retard`, `seance_difficile` | `shuhari-seance` (importance haute) |
+| Épreuves | `epreuve_disponible`, `attend` | `shuhari-epreuve` |
+| Révisions | `revision` | `shuhari-revision` |
+| Ton plan | `replanification`, `replanification_date_fixe` | `shuhari-plan` |
+| Messages du compagnon | `absence` | `shuhari-compagnon` |
+| Mot du jour | matin sans bouton | `shuhari-legers` (sans son) |
+| Petites questions | matin et après-midi avec boutons | `shuhari-legers` (sans son) |
+| Le saviez-vous ? | fait un jour sur deux | `shuhari-saviez-vous` (sans son) |
+| Rappels de ton parcours | rappels qui se souviennent (lot J5, section 6.5) | `shuhari-souvenirs` (sans son) |
 
 Mot du jour et petites questions partagent un canal parce qu'ils partagent la notification du
-matin. Les rappels de ton parcours gardent leur titre (« Le chemin parcouru »…) plutôt que le
-nom du compagnon : il les signe déjà en fin de texte. L'ancien canal `shuhari-messages` ne garde que les « Noté ». Les couleurs sont dans
-`COULEURS_RAPPELS` (`theme/themes.ts`) : couleur d'accent de la notification et lumière du canal.
+matin. L'ancien canal `shuhari-messages` ne garde que les réponses notées. Les couleurs sont
+dans `COULEURS_RAPPELS` (`theme/themes.ts`) : couleur d'accent de la notification et lumière du
+canal.
 
 ### 13.2 Interrupteur et fréquence (J6)
 
@@ -449,9 +452,40 @@ espacé, « Ne plus les recevoir » ou « Garder comme ça ». Toute réponse es
 rappels suivants comptent. Mot du jour, « Le saviez-vous ? » et rappels de ton parcours n'ont pas de bouton : leur
 silence ne se mesure pas, ils ne sont jamais proposés.
 
-### 13.4 Ce qui n'est pas fait (J7-a)
+## 14. Les rappels comme des messages (21 décembre 2026)
 
-Le style « conversation » d'Android (MessagingStyle, avatar du compagnon) n'est pas proposé par
-`expo-notifications` : il demande un module natif. Non tenté. L'icône de la barre d'état reste
-celle de l'application (une seule icône par application avec `expo-notifications`) ; l'icône
-de catégorie est un emoji en tête du titre, comme 💡 avant.
+Demande de l'utilisateur : des rappels comme les messages d'une messagerie, avec la photo de
+profil, le nom de la personne et son message dessous ; aucun emoji. Ce qui remplace les titres
+d'application et les icônes du lot J7.
+
+### 14.1 Forme
+
+- **Nom** : le compagnon, sous le nom choisi ; en registre sobre, « Shuhari ».
+- **Photo** : le portrait de Mira ou de Rigel (dessin du palier 1 cadré sur le visage), ou un
+  cercle en registre sobre. Fichiers produits par `outils/avatars-notification.ts`.
+- **Message** : ce que le titre disait descend dans le texte quand il apporte quelque chose
+  (l'heure et la durée de la séance, le numéro du jalon, « Le saviez-vous ? »).
+- **Réponses** : les boutons ne changent pas ; la confirmation vient de la même personne.
+- **Aucun emoji** dans les notifications ni dans les Réglages ; le prompt du plan les interdit.
+
+La logique est dans `app/src/logique/messagerie.ts`, testée par `tests/app-conversation.test.ts`.
+
+### 14.2 Android
+
+`expo-notifications` n'offre pas le style conversation. Le module local
+`app/modules/rappels-conversation` hérite de son service de notifications, avec une priorité
+plus haute que la sienne (0 contre -1), et change seulement l'affichage : `MessagingStyle`,
+personne avec photo, grande icône, et un raccourci durable (Android 11 et suivants), sans
+lequel le système ne traite pas la notification comme une conversation. La programmation, les
+boutons et les réponses en arrière-plan restent ceux de la bibliothèque. Sans la donnée
+`portrait`, la notification s'affiche comme avant. Effet de bord : un appui long sur l'icône de
+l'application propose un raccourci au nom du compagnon.
+
+Ce module se vérifie à la construction de l'APK et sur un téléphone : les tests n'exécutent pas
+Android. Le rendu exact dépend de la surcouche (HyperOS de Xiaomi a le sien). L'icône de la
+barre d'état reste celle de l'application.
+
+### 14.3 iPhone
+
+Non fait : la photo demanderait une extension de service de notification. Le nom et le message
+s'affichent.

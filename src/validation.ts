@@ -375,14 +375,14 @@ export function nettoyerMotsAPlacer(plan: Plan): { plan: Plan; avertissements: s
 // Faits « Le saviez-vous ? » (lot N, docs/spec-notifications.md, section 6.4)
 // ---------------------------------------------------------------------------
 
-/** Faits par étape, au plus. */
-export const FAITS_MAX = 4;
+/** Faits par étape, au plus. Chacun n'étant envoyé qu'une fois, il en faut assez pour durer. */
+export const FAITS_MAX = 12;
 /** Longueur maximale d'un fait, en caractères. */
 export const FAIT_MAX = 200;
 
 const faitValide = (x: unknown): x is string => estTexte(x) && [...x.trim()].length <= FAIT_MAX;
 
-/** Les faits bien formés d'une étape, au plus 4, nettoyés de leurs espaces ; jamais refusés. */
+/** Les faits bien formés d'une étape, au plus FAITS_MAX, nettoyés de leurs espaces ; jamais refusés. */
 export function faitsDeLEtape(etape: Etape): string[] {
   const brut: unknown = (etape as { faits?: unknown }).faits;
   if (!Array.isArray(brut)) return [];

@@ -23,7 +23,7 @@ import {
   repondreEspacer,
 } from "../app/src/logique/categoriesRappels";
 import { type Humeur, humeurVide } from "../app/src/logique/humeur";
-import { CLES_RAPPEL_SEANCE, TITRE_SAVOIR, faitDuJour, fileLegere, fileSavoir, lignesRappels } from "../app/src/logique/rappels";
+import { CLES_RAPPEL_SEANCE, fileLegere, fileSavoir, jourDeFait, lignesRappels } from "../app/src/logique/rappels";
 import { fichierExport, profilDuFichier } from "../app/src/logique/sauvegarde";
 import { JOURS_MESSAGES, type Parcours, REGLAGES_PAR_DEFAUT, actualiser, nouveauParcours } from "../app/src/parcours";
 import { TEXTES as TEXTES_APP } from "../app/src/moteur";
@@ -165,7 +165,7 @@ describe("J6 · rappels légers espacés", () => {
 
   it("« Le saviez-vous ? » : un jour sur deux par défaut, un jour sur quatre ou sur sept espacé", () => {
     const p = depart();
-    const jours = (ecart: number) => Array.from({ length: 22 }, (_, i) => i).filter((i) => faitDuJour(p, ajouterJours(JOUR, i), JOUR, ecart) !== null);
+    const jours = (ecart: number) => Array.from({ length: 22 }, (_, i) => i).filter((i) => jourDeFait(p, ajouterJours(JOUR, i), ecart));
     expect(jours(2)).toEqual([1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21]);
     expect(jours(4)).toEqual([1, 5, 9, 13, 17, 21]);
     expect(jours(7)).toEqual([1, 8, 15]);
@@ -247,7 +247,7 @@ describe("J6 · proposer d'espacer une catégorie souvent sans réponse", () => 
   });
 });
 
-describe("J7 · canal, couleur et icône par catégorie", () => {
+describe("J7 · canal et couleur par catégorie", () => {
   it("chaque catégorie du moteur a son canal ; mot du jour et questions partagent le canal léger", () => {
     const moteur = CATEGORIES.filter((c) => c.cles.length > 0);
     expect(new Set(moteur.map((c) => c.canal)).size).toBe(moteur.length);
@@ -255,7 +255,6 @@ describe("J7 · canal, couleur et icône par catégorie", () => {
     expect(CATEGORIES.find((c) => c.id === "questions")!.canal).toBe(CANAL_LEGER);
     expect(CATEGORIES.find((c) => c.id === "saviezVous")!.canal).toBe(CANAL_SAVOIR);
     for (const c of CATEGORIES) expect(CANAUX.some((x) => x.id === c.canal)).toBe(true);
-    expect(new Set(CATEGORIES.map((c) => c.icone)).size).toBe(CATEGORIES.length);
     for (const c of CATEGORIES) expect(c.couleur).toMatch(/^#[0-9A-F]{6}$/i);
   });
 
@@ -264,19 +263,18 @@ describe("J7 · canal, couleur et icône par catégorie", () => {
     expect(CANAUX.filter((c) => !c.sonore).map((c) => c.id)).toEqual([CANAL_LEGER, CANAL_SAVOIR, "shuhari-souvenirs", "shuhari-messages"]);
   });
 
-  it("l'icône va devant le titre, une seule fois", () => {
+  it("l'auteur est le compagnon, avec son portrait, quelle que soit la catégorie", () => {
     const p = depart();
-    expect(apparence("seance", "Ta séance de 18 h · 30 min", p)).toEqual({ titre: "📘 Ta séance de 18 h · 30 min", canal: "shuhari-seance", couleur: "#5B7CFA" });
-    expect(apparence("saviezVous", TITRE_SAVOIR, p).titre).toBe(TITRE_SAVOIR);
-    expect(apparence("revision", "Révision", p).titre).toBe("🔁 Révision");
+    for (const c of CATEGORIES) {
+      expect(apparence(c.id, p)).toEqual({ titre: compagnonDe(p).nom, portrait: "mira", canal: c.canal, couleur: c.couleur });
+    }
+    expect(categorieDeCle("absence")).toBe("compagnon");
   });
 
-  it("les messages relationnels portent le nom du compagnon ; en registre sobre, l'icône et le titre", () => {
+  it("en registre sobre, sans personnage : Shuhari et le repère", () => {
     const p = depart();
-    expect(apparence("compagnon", "On reprend ?", p).titre).toBe(compagnonDe(p).nom);
     const sobre = { ...p, reglages: { ...p.reglages, registre: "sobre" as const } };
-    expect(apparence("compagnon", "On reprend ?", sobre).titre).toBe("✨ On reprend ?");
-    expect(categorieDeCle("absence")).toBe("compagnon");
+    expect(apparence("seance", sobre)).toMatchObject({ titre: "Shuhari", portrait: "cercle" });
   });
 
   it("matin et après-midi : avec boutons, une petite question ; sans, le mot du jour", () => {
@@ -306,8 +304,8 @@ describe("J6 et J7 avec le lot J5 · rappels de ton parcours", () => {
     ]);
     expect(ecartDe(avecReglage(profilParDefaut(), "souvenirs", { frequence: "rare" }), "souvenirs")).toBe(16);
     expect(rappelsIgnores("souvenirs", depart().suivi, humeurVide(), JOUR, undefined)).toBeNull();
-    const a = apparence("souvenirs", "Le chemin parcouru", depart());
-    expect(a).toEqual({ titre: "🌱 Le chemin parcouru", canal: "shuhari-souvenirs", couleur: expect.stringMatching(/^#/) });
+    const a = apparence("souvenirs", depart());
+    expect(a).toEqual({ titre: "Mira", portrait: "mira", canal: "shuhari-souvenirs", couleur: expect.stringMatching(/^#/) });
   });
 });
 

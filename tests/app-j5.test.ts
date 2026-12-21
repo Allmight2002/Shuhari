@@ -93,7 +93,6 @@ describe("J5-2 · une difficulté notée puis surmontée", () => {
     expect(s.titre).toBe("Ce qui résistait est passé");
     expect(s.corps).toContain("« Installer Python et lancer un programme »");
     expect(s.corps).toMatch(/Le jalon est validé depuis le 22 décembre\./);
-    expect(s.corps).toMatch(/\n— Mira$/);
     expect(s.corps).not.toMatch(/print|return|gênant/);
     expect(s.route).toBe("/memoire");
   });
@@ -195,7 +194,7 @@ describe("J5-4 · le chemin parcouru et le pourquoi", () => {
     expect(chemin.map(n)).toEqual([9]);
     expect(chemin[0]!.genre).toBe("chemin");
     expect(chemin[0]!.titre).toBe("Le chemin parcouru");
-    expect(chemin[0]!.corps).toBe("Depuis le 17 décembre : 8 séances et 1 jalon validé. Pas à pas, ça s’additionne.\n— Mira");
+    expect(chemin[0]!.corps).toBe("Depuis le 17 décembre : 8 séances et 1 jalon validé. Pas à pas, ça s’additionne.");
     expect(chemin[0]!.route).toBe("/memoire");
     expect(fileSouvenirs(regulier(12), `${jour(12)}T20:00`, 2)).toEqual([]);
     const b = regulier(16);
@@ -203,7 +202,7 @@ describe("J5-4 · le chemin parcouru et le pourquoi", () => {
     expect(pq.map(n)).toEqual([17]);
     expect(pq[0]!.genre).toBe("pourquoi");
     expect(pq[0]!.titre).toBe("Pourquoi tu as commencé");
-    expect(pq[0]!.corps).toBe(`${pourquoi(b)}\n— Mira`);
+    expect(pq[0]!.corps).toBe(pourquoi(b));
     expect(pq[0]!.route).toBeNull();
     // Rang 6 (n = 25) : de nouveau le chemin.
     expect(fileSouvenirs(regulier(24), `${jour(24)}T20:00`, 2)[0]!.genre).toBe("chemin");
@@ -213,7 +212,7 @@ describe("J5-4 · le chemin parcouru et le pourquoi", () => {
     const p = regulier(16);
     const q = { ...p, reglages: { ...p.reglages, motivation: "changer de métier." } };
     const pq = fileSouvenirs(q, `${jour(16)}T20:00`, 2).find((s) => s.genre === "pourquoi")!;
-    expect(pq.corps).toBe("Tu fais ça pour changer de métier.\n— Mira");
+    expect(pq.corps).toBe("Tu fais ça pour changer de métier.");
   });
 
   it("moins de 3 séances : le pourquoi à la place du chemin", () => {

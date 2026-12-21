@@ -66,7 +66,7 @@ export interface Etape {
   jalon: Jalon;
   /** Facultatif (lot N) : 0 à 4 mots à placer. Un élément mal formé est ignoré, jamais refusé. */
   a_placer?: MotAPlacer[];
-  /** Facultatif (lot N) : 0 à 4 faits surprenants et vérifiables (« Le saviez-vous ? »). */
+  /** Facultatif (lot N) : 0 à 12 faits surprenants et vérifiables (« Le saviez-vous ? »). */
   faits?: string[];
 }
 

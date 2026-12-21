@@ -3,8 +3,11 @@ import { type Humeur, dureeAdaptee, humeurVide, indicateur, lireHumeurStockee, n
 import {
   TITRE_SAVOIR,
   confirmationMatin,
-  faitDuJour,
   fileSavoir,
+  jourDeFait,
+  lireFaitsStockes,
+  noterFaitsPasses,
+  prochainFait,
   heureSavoir,
   fileLegere,
   momentDeCategorie,
@@ -249,26 +252,53 @@ describe("N6 · Le saviez-vous ?", () => {
     expect(heureSavoir({ ...REGLAGES_PAR_DEFAUT, plage: { debut: "17:30", fin: "18:30" }, heureEnvoi: "18:00" })).toBeNull();
   });
 
-  it("un jour sur deux, un fait de l'étape en cours, qui tourne", () => {
+  it("un jour sur deux, les faits de l'étape en cours, dans l'ordre", () => {
     const p = depart();
     const faits = faitsDeLEtape(indexerEtapes(p.suivi.plan)[0]!.etape);
-    expect(faitDuJour(p, JOUR)).toBeNull();
-    expect(faitDuJour(p, ajouterJours(JOUR, 1))).toBe(faits[0]);
-    expect(faitDuJour(p, ajouterJours(JOUR, 2))).toBeNull();
-    expect(faitDuJour(p, ajouterJours(JOUR, 3))).toBe(faits[1]);
+    expect([0, 1, 2, 3].map((i) => jourDeFait(p, ajouterJours(JOUR, i)))).toEqual([false, true, false, true]);
+    expect(prochainFait(p, JOUR, new Set())).toBe(faits[0]);
+    expect(prochainFait(p, JOUR, new Set([faits[0]!]))).toBe(faits[1]);
+    expect(prochainFait(p, JOUR, new Set(faits))).toBeNull();
   });
 
-  it("titre à part, fait signé par le compagnon, jamais deux jours de suite", () => {
+  it("titre à part, le fait seul, jamais deux jours de suite", () => {
     const p = depart();
+    const faits = faitsDeLEtape(indexerEtapes(p.suivi.plan)[0]!.etape);
     const file = fileSavoir(p, `${JOUR}T07:00`);
-    expect(file.length).toBeGreaterThan(0);
+    expect(file.map((n) => n.corps)).toEqual(faits.slice(0, file.length));
     for (const n of file) {
       expect(n.titre).toBe(TITRE_SAVOIR);
       expect(n.quand.endsWith("T11:30")).toBe(true);
-      expect(n.corps).toMatch(/\n— Mira$/);
     }
     const jours = file.map((n) => n.quand.slice(0, 10));
     for (let i = 1; i < jours.length; i += 1) expect(jours[i]).not.toBe(ajouterJours(jours[i - 1]!, 1));
+  });
+
+  it("un fait envoyé ne revient pas à la programmation suivante ; tout dit, plus rien", () => {
+    const p = depart();
+    const faits = faitsDeLEtape(indexerEtapes(p.suivi.plan)[0]!.etape);
+    let suivi = lireFaitsStockes(null);
+    const recus: string[] = [];
+    // L'application ouverte chaque matin ; le fait de 11 h 30 part entre deux ouvertures.
+    for (let i = 0; i < 14; i += 1) {
+      const maintenant = `${ajouterJours(JOUR, i)}T07:00`;
+      suivi = noterFaitsPasses(lireFaitsStockes(JSON.stringify(suivi)), maintenant);
+      const file = fileSavoir(p, maintenant, 7, { envoyes: suivi.envoyes });
+      suivi = { envoyes: suivi.envoyes, programmes: file.map((n) => ({ quand: n.quand, fait: n.corps })) };
+      recus.push(...file.filter((n) => n.quand.slice(0, 10) === ajouterJours(JOUR, i)).map((n) => n.corps));
+    }
+    // Sans séance déclarée, l'absence coupe la suite : deux faits seulement, et pas deux fois le même.
+    expect(recus).toEqual(faits.slice(0, 2));
+    expect(fileSavoir(p, `${JOUR}T07:00`, 7, { envoyes: faits.slice(0, 2) }).map((n) => n.corps)).toEqual(faits.slice(2));
+    expect(fileSavoir(p, `${JOUR}T07:00`, 7, { envoyes: faits })).toEqual([]);
+  });
+
+  it("un fait programmé mais pas encore parti reste à venir ; un stockage illisible ne bloque rien", () => {
+    const suivi = { envoyes: ["a"], programmes: [{ quand: `${JOUR}T11:30`, fait: "b" }] };
+    expect(noterFaitsPasses(suivi, `${JOUR}T11:00`).envoyes).toEqual(["a"]);
+    expect(noterFaitsPasses(suivi, `${JOUR}T12:00`)).toEqual({ envoyes: ["a", "b"], programmes: [] });
+    expect(lireFaitsStockes("{abîmé")).toEqual({ envoyes: [], programmes: [] });
+    expect(lireFaitsStockes(JSON.stringify({ envoyes: ["a", 3], programmes: [null, { quand: 1 }] }))).toEqual({ envoyes: ["a"], programmes: [] });
   });
 
   it("coupé dans Réglages, ou sans fait dans le plan : rien", () => {
