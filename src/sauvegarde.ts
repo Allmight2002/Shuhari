@@ -81,15 +81,20 @@ export function exporterJournal(suivi: Suivi, reglages: Reglages, maintenant: In
   );
 }
 
+const mesuresLisibles = (v: unknown) =>
+  v === undefined || (estObjet(v) && Object.values(v).every((x) => typeof x === "number" && Number.isFinite(x) && x >= 0));
+
 /** Vérifie un événement ; renvoie un message d'erreur ou null. */
 function erreurEvenement(e: unknown, nbEtapes: number, notions: ReadonlySet<string>): string | null {
   if (!estObjet(e)) return "objet attendu";
   if (!estInstantValide(e["quand"])) return "instant AAAA-MM-JJTHH:MM attendu";
   switch (e["type"]) {
     case "seance":
+      if (!mesuresLisibles(e["mesures"])) return "mesures : nombres attendus";
       return e["note"] === undefined || typeof e["note"] === "string" ? null : "note : texte attendu";
     case "epreuve":
       if (!estEntier(e["etape"], 0, nbEtapes - 1)) return "étape inconnue";
+      if (!mesuresLisibles(e["mesures"])) return "mesures : nombres attendus";
       return typeof e["reussie"] === "boolean" ? null : "reussie : booléen attendu";
     case "revision":
       if (typeof e["notion"] !== "string" || !notions.has(e["notion"])) return "notion inconnue";

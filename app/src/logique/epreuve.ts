@@ -6,7 +6,10 @@ import {
   type QuestionQuiz,
   type ReponseEpreuve,
   type Resultat,
+  type ResultatsMesures,
+  type UniteExercice,
   calculerEtat,
+  dernieresMesures,
   indexerEtapes,
   jourDe,
   messageApresEpreuve,
@@ -29,9 +32,18 @@ import { type Parcours, type Transformation, actualiser, messageErreur } from '.
  * - quiz : une question par notion de l'étape, via Quiz.tsx ;
  * - sortie : la sortie du programme, recopiée dans un champ ;
  * - auto : épreuves « mesure » et « production », que l'utilisateur évalue
- *   lui-même face au critère du plan (règle P3 de regles-et-tests.md).
+ *   lui-même face au critère du plan (règle P3 de regles-et-tests.md) ;
+ * - mesures : le test d'un entraînement, un nombre par mesure.
  */
-export type FormeEpreuve = 'quiz' | 'sortie' | 'auto';
+export type FormeEpreuve = 'quiz' | 'sortie' | 'auto' | 'mesures';
+
+export interface MesureDemandee {
+  nom: string;
+  unite: UniteExercice;
+  consigne: string | null;
+  /** Dernier résultat retenu, ou null au premier test. */
+  precedente: number | null;
+}
 
 export interface EpreuveDuJour {
   /** Index global de l'étape, à partir de 0. */
@@ -48,6 +60,8 @@ export interface EpreuveDuJour {
   tentative: number;
   /** Questions de la tentative à venir (quiz seulement ; vide sinon). */
   questions: QuestionQuiz[];
+  /** Mesures à saisir (entraînement seulement ; vide sinon). */
+  mesures: MesureDemandee[];
 }
 
 /** L'épreuve à passer aujourd'hui, ou `null` si aucune n'est disponible (séances restantes, parcours terminé). */
@@ -56,7 +70,7 @@ export function epreuveDuJour(p: Parcours, aujourdhui: DateJour): EpreuveDuJour 
   const courante = etat.etapeCourante;
   if (!etat.epreuveDisponible || !courante) return null;
   const epreuve = courante.etape.jalon.epreuve;
-  const forme: FormeEpreuve = epreuve.type === 'quiz' || epreuve.type === 'sortie' ? epreuve.type : 'auto';
+  const forme: FormeEpreuve = epreuve.mesures ? 'mesures' : epreuve.type === 'quiz' || epreuve.type === 'sortie' ? epreuve.type : 'auto';
   const tentative = numeroTentative(p.suivi, courante.index);
   return {
     etape: courante.index,
@@ -69,7 +83,45 @@ export function epreuveDuJour(p: Parcours, aujourdhui: DateJour): EpreuveDuJour 
     critere: epreuve.critere_reussite,
     tentative,
     questions: forme === 'quiz' ? questionsDeTentative(courante.etape, tentative) : [],
+    mesures: mesuresDemandees(p, epreuve.mesures ?? []),
   };
+}
+
+/** Les mesures nommées, avec leur unité et le dernier résultat retenu. */
+export function mesuresDemandees(p: Parcours, noms: readonly string[]): MesureDemandee[] {
+  const dernieres = dernieresMesures(p.suivi.journal);
+  return noms.map((nom) => {
+    const m = p.suivi.plan.programme?.mesures.find((x) => x.nom === nom);
+    return {
+      nom,
+      unite: m?.unite ?? 'repetitions',
+      consigne: m?.consigne ?? null,
+      precedente: Object.hasOwn(dernieres, nom) ? dernieres[nom]! : null,
+    };
+  });
+}
+
+const UNITES_SAISIE: Record<UniteExercice, string> = { repetitions: '', secondes: ' (en secondes)', minutes: ' (en minutes)' };
+const UNITES_RESULTAT: Record<UniteExercice, string> = { repetitions: '', secondes: ' s', minutes: ' min' };
+
+/** Le libellé d'un champ de saisie : « Gainage tenu (en secondes) ». */
+export function libelleMesure(m: Pick<MesureDemandee, 'nom' | 'unite'>): string {
+  return `${m.nom}${UNITES_SAISIE[m.unite]}`;
+}
+
+/** « 40 s », « 19 ». */
+export function valeurMesure(valeur: number, unite: UniteExercice): string {
+  return `${String(valeur).replace('.', ',')}${UNITES_RESULTAT[unite]}`;
+}
+
+/** Lit les champs saisis ; un champ vide ou illisible est laissé de côté. La virgule est acceptée. */
+export function lireSaisies(saisies: Readonly<Record<string, string>>): ResultatsMesures {
+  const r: ResultatsMesures = {};
+  for (const [nom, texte] of Object.entries(saisies)) {
+    const t = texte.trim().replace(',', '.');
+    if (/^\d{1,5}(\.\d+)?$/.test(t)) r[nom] = Number(t);
+  }
+  return r;
 }
 
 /** Ce que l'écran montre après une tentative enregistrée. */
@@ -86,6 +138,8 @@ export interface BilanEpreuve {
   etapeSuivante: string | null;
   /** Après un échec : numéro (à partir de 0) de la prochaine tentative. */
   prochaineTentative: number | null;
+  /** Test d'un entraînement : une ligne par mesure, « Pompes d’affilée : 19 (+4) ». */
+  mesures?: string[];
 }
 
 const ERREURS_EPREUVE: Partial<Record<ErreurAction, string>> = {
@@ -119,7 +173,9 @@ export function tenterEpreuve(
 
   const evaluation: Evaluation = r.valeur.evaluation;
   let suivi = r.valeur.suivi;
-  const message = messageApresEpreuve(suivi, base.reglages, evaluation.notionsARevoir, jourDe(quand), TEXTES);
+  // Les messages du compagnon parlent de notions à revoir : ils ne valent pas pour un test chiffré.
+  const message =
+    reponse.type === 'mesures' ? null : messageApresEpreuve(suivi, base.reglages, evaluation.notionsARevoir, jourDe(quand), TEXTES);
   if (message) {
     const note = noterMessage(suivi, quand, message.cle, message.variante);
     if (note.ok) suivi = note.valeur;
@@ -135,6 +191,7 @@ export function tenterEpreuve(
     message: message?.texte ?? null,
     etapeSuivante: evaluation.reussie ? (etat.etapeCourante?.etape.titre ?? null) : null,
     prochaineTentative: evaluation.reussie || !avant ? null : numeroTentative(suivi, avant.etape),
+    ...(reponse.type === 'mesures' && avant ? { mesures: lignesResultats(avant.mesures, reponse.valeurs) } : {}),
   };
   return { ok: true, valeur: { parcours, bilan } };
 }
@@ -156,6 +213,17 @@ export function transformationEpreuve(
   };
 }
 
+function lignesResultats(demandees: readonly MesureDemandee[], valeurs: ResultatsMesures): string[] {
+  return demandees.map((m) => {
+    const v = valeurs[m.nom]!;
+    if (m.precedente === null) return `${m.nom} : ${valeurMesure(v, m.unite)}`;
+    const ecart = Math.round((v - m.precedente) * 100) / 100;
+    const signe = ecart > 0 ? '+' : ecart < 0 ? '−' : '';
+    const difference = ecart === 0 ? 'pareil' : `${signe}${valeurMesure(Math.abs(ecart), m.unite)}`;
+    return `${m.nom} : ${valeurMesure(v, m.unite)} (${difference})`;
+  });
+}
+
 /** Texte de la forme de l'épreuve, pour la carte d'Aujourd'hui. */
 export function libelleForme(e: Pick<EpreuveDuJour, 'forme' | 'questions'>): string {
   switch (e.forme) {
@@ -165,5 +233,7 @@ export function libelleForme(e: Pick<EpreuveDuJour, 'forme' | 'questions'>): str
       return 'Lancer un programme et recopier sa sortie';
     case 'auto':
       return 'Réalisation à évaluer soi-même face au critère';
+    case 'mesures':
+      return 'Test : note tes résultats';
   }
 }

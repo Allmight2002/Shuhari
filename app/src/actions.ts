@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { jourDe } from '../../src/index.js';
+import { jourDe, type ResultatsMesures } from '../../src/index.js';
 import { maintenant } from './horloge';
 import { CATEGORIE_DEUX_SEANCES, confirmer, programmer, retirer, toutRetirer } from './notifications';
 import {
@@ -377,8 +377,8 @@ export async function modifier(f: Transformation): Promise<Modification> {
  * « J'ai avancé » depuis l'écran. Lot N : une séance raccourcie compte comme une séance
  * entière, et sa note commence par « (version courte) » ou « (version allégée) ».
  */
-export async function declarer(note: string, version: Version = 'normale', nombre = 1): Promise<Modification> {
-  return modifier((p, quand) => avancer(p, quand, noteDeSeance(note, version), nombre));
+export async function declarer(note: string, version: Version = 'normale', nombre = 1, mesures?: ResultatsMesures): Promise<Modification> {
+  return modifier((p, quand) => avancer(p, quand, noteDeSeance(note, version), nombre, mesures));
 }
 
 /**

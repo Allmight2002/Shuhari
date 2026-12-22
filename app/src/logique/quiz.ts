@@ -134,6 +134,16 @@ export interface ResultatEpreuve {
  */
 export function resultatEpreuve(b: BilanEpreuve, epreuveEncoreDisponible: boolean): ResultatEpreuve {
   const score = b.total !== undefined ? bonnesReponses(b.bonnes ?? 0, b.total) : null;
+  if (b.mesures && !b.reussie) {
+    return {
+      titre: 'Pas encore',
+      phrase: 'Une mesure est en baisse depuis ton dernier test.',
+      score,
+      suite: 'Aucune pénalité : refais le test quand tu veux.',
+      notions: [],
+      action: epreuveEncoreDisponible ? { titre: 'Refaire le test', type: 'nouvelle' } : { titre: 'Continuer', type: 'continuer' },
+    };
+  }
   if (b.reussie) {
     return {
       titre: 'Épreuve réussie',

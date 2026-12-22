@@ -26,11 +26,14 @@ export function FeuilleBas({
   ouverte,
   onFermer,
   titre,
+  poigneeSeule = false,
   children,
 }: {
   ouverte: boolean;
   onFermer: () => void;
   titre?: string;
+  /** Contenu qui défile : on ne ferme en glissant que par la poignée. */
+  poigneeSeule?: boolean;
   children: ReactNode;
 }) {
   const st = useStyles(styles);
@@ -64,9 +67,11 @@ export function FeuilleBas({
         <View
           style={[st.feuille, { paddingBottom: Math.max(marges.bottom, 0) + ESPACE.xl }]}
           accessibilityViewIsModal
-          {...glisser.panHandlers}
+          {...(poigneeSeule ? {} : glisser.panHandlers)}
         >
-          <View style={st.poignee} />
+          <View style={poigneeSeule ? st.zonePoignee : undefined} {...(poigneeSeule ? glisser.panHandlers : {})}>
+            <View style={st.poignee} />
+          </View>
           {titre !== undefined && (
             <View ref={titreRef} accessible accessibilityRole="header">
               <Texte variante="titreCarte">{titre}</Texte>
@@ -91,6 +96,7 @@ const styles = (t: Theme) =>
       paddingTop: ESPACE.s,
       gap: ESPACE.m,
     },
+    zonePoignee: { alignSelf: 'stretch', paddingVertical: ESPACE.xxs },
     poignee: {
       alignSelf: 'center',
       width: MESURES.poigneeLargeur,

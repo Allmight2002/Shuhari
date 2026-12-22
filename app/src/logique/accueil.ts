@@ -1,5 +1,15 @@
 import * as mots from './mots';
-import { calculerEtat, type DateJour, pluriel, seancesDeclarables } from '../../../src/index.js';
+import {
+  calculerEtat,
+  type DateJour,
+  dernieresMesures,
+  exercicesDeSeance,
+  indexerEtapes,
+  type LigneExercice,
+  modeleDe,
+  pluriel,
+  seancesDeclarables,
+} from '../../../src/index.js';
 import { jourDe, type Parcours, type VueDuJour } from '../parcours';
 import {
   capitale,
@@ -12,6 +22,7 @@ import {
   contenuTermine,
   jourEnLong,
 } from './aujourdhui';
+import { type MesureDemandee, mesuresDemandees } from './epreuve';
 import { evaluationAPasser } from './evaluation';
 import { type EtatAstre, type Galaxie, type Selection } from './galaxie';
 import { dues } from './revision';
@@ -119,6 +130,12 @@ export type FeuilleDuJour =
       peutDeclarer: boolean;
       /** Lot J2 : séances déclarables d'un coup (« J'en ai fait plusieurs » à partir de 2). */
       declarables: number;
+      /** Entraînement : « Bloc 2 sur 12 · test dans 8 séances ». */
+      repere?: string;
+      /** Entraînement : les exercices de la séance, avec séries et répétitions. */
+      exercices?: LigneExercice[];
+      /** Test de départ d'un entraînement : les mesures à noter (facultatif). */
+      mesuresDepart?: MesureDemandee[];
     }
   | { type: 'action'; surtitre: string; titre: string; ligne: string | null; bouton: string; route: string };
 
@@ -139,7 +156,36 @@ export function feuilleDuJour(p: Parcours, vue: VueDuJour, aujourdhui: DateJour)
   const s = contenuSeance(vue);
   const duree = vue.prochaineSeance ? ` · ${vue.prochaineSeance.duree} min` : '';
   const declarables = s.peutAvancer ? seancesDeclarables(p.suivi, aujourdhui) : 0;
-  return { type: 'seance', surtitre: `Séance du jour${duree}`, titre: s.titre, peutDeclarer: s.peutAvancer, declarables };
+  const detail = detailSeance(p, aujourdhui);
+  const semaine = detail?.semaine ? ` · semaine ${detail.semaine}` : '';
+  return {
+    type: 'seance',
+    surtitre: `Séance du jour${semaine}${duree}`,
+    titre: s.titre,
+    peutDeclarer: s.peutAvancer,
+    declarables,
+    ...(detail ? { repere: detail.repere } : {}),
+    ...(detail && detail.exercices.length > 0 ? { exercices: detail.exercices } : {}),
+    ...(detail && detail.mesuresDepart.length > 0 ? { mesuresDepart: detail.mesuresDepart } : {}),
+  };
+}
+
+/** La prochaine séance d'un entraînement : ses exercices, ou les mesures du test de départ. */
+function detailSeance(p: Parcours, aujourdhui: DateJour) {
+  const etat = calculerEtat(p.suivi, aujourdhui);
+  const courante = etat.etapeCourante;
+  if (!courante || etat.seancesUtilisateur >= courante.fin) return null;
+  const plan = p.suivi.plan;
+  const seance = courante.etape.seances[etat.seancesUtilisateur - courante.debut];
+  const modele = seance ? modeleDe(plan, seance) : null;
+  if (!seance || !modele) return null;
+  const noms = modele.test ? plan.programme!.mesures.map((m) => m.nom) : [];
+  return {
+    repere: `Bloc ${courante.index + 1} sur ${indexerEtapes(plan).length} · test dans ${pluriel(courante.fin - etat.seancesUtilisateur, 'séance')}`,
+    semaine: modele.test ? null : (seance.semaine ?? null),
+    exercices: exercicesDeSeance(plan, seance, dernieresMesures(p.suivi.journal)),
+    mesuresDepart: mesuresDemandees(p, noms),
+  };
 }
 
 export interface LigneASavoir {

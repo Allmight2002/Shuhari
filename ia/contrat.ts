@@ -1,4 +1,4 @@
-import { type DateJour, type Resultat, ecartJours, estDateValide } from "../src/index.js";
+import { type DateJour, type Resultat, type TypeParcours, TYPES_PARCOURS, ecartJours, estDateValide } from "../src/index.js";
 
 /**
  * Contrat entre l'application et la fonction serveur qui génère un plan avec l'IA (lot 3,
@@ -15,7 +15,9 @@ export const LIMITES_DEMANDE = {
   objectif: { min: 5, max: 200 },
   /** Niveau, contraintes et remarque : texte libre court. */
   texte: 300,
-  semaines: { min: 2, max: 26 },
+  /** Un entraînement peut couvrir un an ; un plan d'apprentissage est ramené à `semainesApprentissage`. */
+  semaines: { min: 2, max: 52 },
+  semainesApprentissage: 26,
   seancesParSemaine: { min: 1, max: 7 },
   dureeSeance: { min: 10, max: 90 },
   /** Taille du corps de la requête, en octets (16 Ko depuis le lot R4, pour l'historique). */
@@ -44,6 +46,9 @@ export interface ParcoursPasse {
 
 export type Echeance = "fixe" | "souple";
 
+/** « auto » : l'IA devine d'après l'objectif ; sinon le type est imposé (correction à l'aperçu). */
+export type TypeDemande = "auto" | TypeParcours;
+
 /** Les réponses du diagnostic (F2), telles que l'application les envoie. */
 export interface DemandePlan {
   objectif: string;
@@ -68,6 +73,8 @@ export interface DemandePlan {
   remarque?: string;
   /** Lot R4 : ce que la personne a déjà fait, 3 parcours au plus. */
   historique?: ParcoursPasse[];
+  /** Absent : une application d'avant les entraînements, qui reçoit un plan d'apprentissage. */
+  type?: TypeDemande;
 }
 
 /** Raisons d'un refus, pour que l'application choisisse son message. */
@@ -162,6 +169,10 @@ export function validerDemande(x: unknown): Resultat<DemandePlan, string[]> {
   const niveauVise = texteFacultatif(x.niveau_vise, "niveau_vise", erreurs);
 
   const historique = x.historique === undefined ? undefined : lireHistoriqueEnvoye(x.historique, erreurs);
+  const type = x.type;
+  if (type !== undefined && type !== "auto" && !TYPES_PARCOURS.includes(type as TypeParcours)) {
+    erreurs.push("type : « auto », « apprentissage », « entrainement » ou « mixte »");
+  }
 
   if (erreurs.length > 0) return { ok: false, erreur: erreurs };
   const demande: DemandePlan = {
@@ -178,6 +189,7 @@ export function validerDemande(x: unknown): Resultat<DemandePlan, string[]> {
   if (motivation !== undefined) demande.motivation = motivation;
   if (niveauVise !== undefined) demande.niveau_vise = niveauVise;
   if (historique !== undefined && historique.length > 0) demande.historique = historique;
+  if (type !== undefined) demande.type = type as TypeDemande;
   return { ok: true, valeur: demande };
 }
 

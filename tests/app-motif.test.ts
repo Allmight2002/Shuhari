@@ -121,12 +121,12 @@ describe("M3 · diagnostic : pourquoi, date précise, niveau visé", () => {
     expect(dateEnSaisie("2027-03-01")).toBe("01/03/2027");
   });
 
-  it("la date précise doit tomber entre 2 et 26 semaines après demain", () => {
+  it("la date précise doit tomber entre 2 et 52 semaines après demain", () => {
     const m = (dateVisee: string) => erreurMotif({ pourquoi: "", niveauVise: "", dateVisee }, AUJOURDHUI);
     expect(m("")).toBeNull();
     expect(m("01/03/2027")).toBeNull();
     expect(m("10/01/2027")).toContain("au moins 2 semaines");
-    expect(m("01/01/2028")).toContain("26 semaines");
+    expect(m("01/03/2028")).toContain("52 semaines");
     expect(m("le 1er mars")).toContain("JJ/MM/AAAA");
     expect(erreurDiagnostic({ ...DIAG, pourquoi: "x".repeat(301) }, AUJOURDHUI)).toContain("pourquoi");
   });

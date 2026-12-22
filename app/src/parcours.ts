@@ -22,6 +22,7 @@ import {
   jourDe,
   noterNotificationsPassees,
   pluriel,
+  type ResultatsMesures,
 } from '../../src/index.js';
 import { type CompagnonChoisi, compagnonDe } from './compagnon-choisi';
 import { type Profil, profilDe } from './profil';
@@ -195,15 +196,13 @@ export function appliquer(p: Parcours, f: Transformation, quand: Instant): Resul
  * « J'ai avancé » depuis l'application, avec ce que l'utilisateur retient (facultatif). Lot J2 :
  * `nombre` séances d'un coup (1 par défaut), la note sur la dernière.
  */
-export function avancer(p: Parcours, quand: Instant, note?: string, nombre = 1): Resultat<Parcours, string> {
+export function avancer(p: Parcours, quand: Instant, note?: string, nombre = 1, mesures?: ResultatsMesures): Resultat<Parcours, string> {
   const base = actualiser(p, quand);
   const texte = note?.trim();
   const r =
     nombre === 1
-      ? texte
-        ? declarerSeance(base.suivi, quand, texte)
-        : declarerSeance(base.suivi, quand)
-      : declarerSeances(base.suivi, quand, nombre, texte || undefined);
+      ? declarerSeance(base.suivi, quand, texte || undefined, mesures)
+      : declarerSeances(base.suivi, quand, nombre, texte || undefined, mesures);
   if (!r.ok) return { ok: false, erreur: messageErreur(r.erreur) };
   return { ok: true, valeur: actualiser({ ...base, suivi: r.valeur }, quand) };
 }

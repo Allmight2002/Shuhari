@@ -33,11 +33,75 @@ export interface Epreuve {
   questions?: QuestionQuiz[];
   /** Épreuve « sortie » seulement : sortie exacte attendue du programme. */
   sortie_attendue?: string;
+  /** Épreuve « mesure » d'un entraînement : les mesures du programme à saisir. */
+  mesures?: string[];
 }
+
+// ---------------------------------------------------------------------------
+// Entraînement (docs/spec-entrainement.md) : des séances d'exercices répétés
+// ---------------------------------------------------------------------------
+
+/** Ce que l'objectif demande : apprendre (étapes et quiz), s'entraîner, ou les deux. */
+export type TypeParcours = "apprentissage" | "entrainement" | "mixte";
+
+export type UniteExercice = "repetitions" | "secondes" | "minutes";
+
+/** Un exercice d'une séance type. Les nombres et la règle de progression viennent de l'IA. */
+export interface Exercice {
+  nom: string;
+  series: number;
+  /** Quantité par série au niveau déclaré, tant qu'aucun test ne la règle. */
+  quantite: number;
+  unite: UniteExercice;
+  repos_s?: number;
+  consigne?: string;
+  /** Ajouté à chaque série par semaine dans le bloc. */
+  ajout_par_semaine?: number;
+  /** Ajouté à chaque série par bloc dans la phase, pour un exercice qu'aucun test ne règle. */
+  ajout_par_bloc?: number;
+  /** Mesure du programme qui règle le niveau, avec `part_du_max`. */
+  mesure?: string;
+  /** Part du dernier résultat de `mesure` demandée à chaque série. */
+  part_du_max?: number;
+}
+
+/** Ce qu'on mesure au test de fin de bloc (« Pompes d'affilée »). */
+export interface Mesure {
+  nom: string;
+  unite: UniteExercice;
+  consigne?: string;
+}
+
+/** Une séance qui revient (séance A, séance B). Sans exercice : une séance d'étude ou un test. */
+export interface ModeleSeance {
+  titre: string;
+  duree_min: number;
+  exercices: Exercice[];
+  /** Test de départ : la séance demande les mesures du programme. */
+  test?: boolean;
+}
+
+export interface ProgrammeEntrainement {
+  /** Part de la quantité de base gardée la semaine allégée, qui précède le test. */
+  allegement: number;
+  mesures: Mesure[];
+  modeles: ModeleSeance[];
+}
+
+/** Résultats d'un test, par nom de mesure. */
+export type ResultatsMesures = Record<string, number>;
 
 export interface Seance {
   titre: string;
   duree_min: number;
+  /** Place de la séance type dans `plan.programme.modeles`. */
+  modele?: number;
+  /** Semaine dans le bloc, à partir de 1. */
+  semaine?: number;
+  /** Bloc dans la phase, à partir de 0. */
+  bloc?: number;
+  /** Semaine allégée, avant le test. */
+  allegee?: boolean;
   /**
    * Identifiant d'une entrée du catalogue de ressources. Facultatif depuis le lot J8 : une séance
    * peut n'avoir aucune ressource (la personne travaille avec les siennes, « Mes ressources »).
@@ -92,6 +156,10 @@ export interface Plan {
    * garde ou saute à cause de la motivation de la personne. Montrée telle quelle, jamais exigée.
    */
   adaptation?: string;
+  /** Deviné par l'IA à la création ; absent des plans d'avant. */
+  type?: TypeParcours;
+  /** Séances types et mesures d'un entraînement. */
+  programme?: ProgrammeEntrainement;
   /**
    * Évaluation de départ, facultative pour l'utilisateur, et évaluation finale :
    * au plus 10 questions chacune, sur les mêmes notions, avec des questions différentes.
@@ -147,9 +215,9 @@ export type MomentEvaluation = "depart" | "finale";
 
 export type Evenement =
   /** L'utilisateur déclare la séance suivante du plan (« J'ai avancé »). */
-  | { type: "seance"; quand: Instant; note?: string }
+  | { type: "seance"; quand: Instant; note?: string; mesures?: ResultatsMesures }
   /** Tentative d'épreuve sur l'étape `etape` (index global, à partir de 0). */
-  | { type: "epreuve"; quand: Instant; etape: number; reussie: boolean }
+  | { type: "epreuve"; quand: Instant; etape: number; reussie: boolean; mesures?: ResultatsMesures }
   | { type: "revision"; quand: Instant; notion: string; reussie: boolean }
   /** Évaluation de départ ou finale : le résultat de chaque question, dans l'ordre du plan. */
   | { type: "evaluation"; quand: Instant; moment: MomentEvaluation; resultats: boolean[] }
