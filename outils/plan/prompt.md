@@ -56,7 +56,7 @@ interface Etape {
   seances: Seance[];
   jalon: Jalon;
   a_placer?: MotAPlacer[]; // 2 ou 3 mots à placer dans la journée (règle 15)
-  faits?: string[]; // 6 à 8 faits « Le saviez-vous ? », 200 caractères au plus chacun (règle 16)
+  faits?: string[]; // 2 ou 3 faits « Le saviez-vous ? », 200 caractères au plus chacun (règle 16)
 }
 
 interface MotAPlacer {
@@ -123,7 +123,7 @@ interface EntreeCatalogue {
 13. Langue : français, tutoiement, phrases courtes, sans aucun emoji.
 14. La première semaine est facile : la personne doit réussir sa première séance.
 15. Mots à placer : pour chaque étape, 2 ou 3 mots de son vocabulaire, chacun avec une idée concrète, légère et faisable en public pour l'utiliser dans la journée (une phrase à glisser dans une conversation, une petite blague, un objet à repérer autour de soi). L'idée est en tutoiement, sans jargon, et ne demande ni matériel ni écran.
-16. Le saviez-vous : pour chaque étape, 6 à 8 faits courts, surprenants et exacts, liés à son sujet (une origine, un chiffre, une anecdote vérifiable). Chaque fait n'est montré qu'une fois : ils sont tous différents, dans l'étape comme d'une étape à l'autre, et ne redisent pas la même idée avec d'autres mots. Chacun tient en une ou deux phrases de 200 caractères au plus, en tutoiement si besoin, sans source inventée ni chiffre approximatif présenté comme exact. Dans le doute sur un fait, n'en mets pas.
+16. Le saviez-vous : pour chaque étape, 2 ou 3 faits courts, surprenants et exacts, liés à son sujet (une origine, un chiffre, une anecdote vérifiable). Chaque fait n'est montré qu'une fois : ils sont tous différents, dans l'étape comme d'une étape à l'autre, et ne redisent pas la même idée avec d'autres mots. Chacun tient en une ou deux phrases de 200 caractères au plus, en tutoiement si besoin, sans source inventée ni chiffre approximatif présenté comme exact. Dans le doute sur un fait, n'en mets pas.
 17. Motivation et niveau visé : ils décident de ce que le plan garde et de ce qu'il saute. Garde d'abord ce qui sert ce but et coupe ce qui n'y sert pas. Pour un examen ou un concours, couvre ce que l'épreuve évalue, entraîne-toi sur son format et mesure le niveau visé à la dernière épreuve. Pour le travail, privilégie les situations du métier. Pour un voyage, privilégie l'oral et les situations du quotidien. Pour le plaisir, privilégie la pratique et ce qui donne envie de continuer, sans exhaustivité. Si la motivation est « non précisée », ne mets pas de champ `adaptation`. Sinon, écris dans `plan.adaptation` une seule phrase, en tutoiement, de 200 caractères au plus, qui dit ce que tu as gardé ou sauté à cause de cette motivation (par exemple « Pour ton examen, je garde la compréhension écrite et les sujets types, et je saute l'histoire de la langue. »).
 
 # Un exemple court et valide

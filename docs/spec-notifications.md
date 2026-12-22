@@ -222,7 +222,7 @@ la même journée donne toujours le même mot.
 | Plan | Source |
 |---|---|
 | Python débutant (intégré) | `a_placer` écrits à la main dans `data/plan-python-debutant.json` (2 à 3 par étape) |
-| Plan généré par l'IA (Worker DeepSeek) | `a_placer` écrits par l'IA avec le plan (section 6.3) |
+| Plan généré par l'IA (Worker DeepSeek) | `a_placer` écrits par l'IA avec le plan (section 6.3), puis complétés à 5 (section 15) |
 | Exemples (`data/exemples/`), plan importé, plan IA déjà généré | les notions, avec les phrases types |
 
 Exemples pour le plan Python : « Mot du jour : « boucle ». Raconte une journée qui
@@ -236,7 +236,7 @@ fort, dis-lui qu'il fait chauffer sa substance grise." }`.
 ### 6.3 Plans générés par l'IA
 
 - Format du plan (`src/types.ts`, `Etape`) : champ facultatif
-  `a_placer?: { mot: string; idee: string }[]`, 0 à 4 éléments, `mot` de 40 caractères au
+  `a_placer?: { mot: string; idee: string }[]`, 0 à 5 éléments, `mot` de 40 caractères au
   plus, `idee` de 140 caractères au plus. Les anciens plans restent valides.
 - Prompt du Worker (`ia/modele-prompt.ts`) : demander 2 à 3 mots à placer par étape, pris dans
   le vocabulaire de l'étape, avec pour chacun une idée **concrète, légère et faisable en
@@ -272,8 +272,9 @@ l'étape en cours, à lire sans rien toucher.
 - **Source** : champ facultatif `faits?: string[]` de l'étape (0 à 12 faits de 200 caractères au
   plus ; un élément mal formé est retiré avec un avertissement, jamais refusé).
   - Plan Python intégré : 2 ou 3 faits par étape, écrits à la main et vérifiables.
-  - Plan généré par l'IA : 6 à 8 faits par étape, tous différents, écrits par le Worker avec les
+  - Plan généré par l'IA : 2 ou 3 faits par étape, tous différents, écrits par le Worker avec les
     mots à placer (règle 16 du prompt), exacts, sans source inventée ; dans le doute, aucun.
+    Puis complétés à 10 par un appel à part (section 15).
   - Autres plans (exemples, plan importé) : rien n'est inventé à partir des notions ; sans
     champ `faits`, pas de « Le saviez-vous ? ».
 - **Jamais deux fois (21 décembre 2026)** : un fait envoyé ne revient pas. Les faits programmés
@@ -489,3 +490,23 @@ barre d'état reste celle de l'application.
 
 Non fait : la photo demanderait une extension de service de notification. Le nom et le message
 s'affichent.
+
+## 15. Dix faits et cinq mots par étape (22 décembre 2026)
+
+Demande : moins de répétition dans « Le saviez-vous ? » et dans le mot du jour. Chaque étape
+vise **10 faits** et **5 mots**.
+
+- **Pourquoi un appel à part** : écrire tout cela avec le plan allongerait une génération déjà
+  proche de sa limite de temps. Le plan reste léger (2 ou 3 de chaque), puis la fonction serveur
+  « POST /savoirs » (`ia/savoirs.ts`) complète **3 étapes par appel**.
+- **Ce qui part** : l'objectif, le niveau déclaré, les titres et les notions des étapes, les
+  faits et les mots déjà écrits (pour ne pas les redire). Même code d'invitation que le plan.
+- **Ce qui est gardé** : au plus ce qui manque à l'étape ; les redites (à la casse, aux accents
+  et à la ponctuation près), les textes trop longs ou avec un emoji sont écartés, côté serveur
+  puis sur le téléphone. L'IA peut en rendre moins : « dans le doute, n'en mets pas ».
+- **Quand** : en arrière-plan après l'adoption d'un plan écrit par l'IA. Pour un plan déjà en
+  cours, le bouton « Ajouter des faits et des mots » de Réglages > Messages. Chaque lot est rangé
+  dès qu'il arrive ; après un échec, le bouton reprend les étapes qui restent.
+- **Déploiement** : « /savoirs » n'existe qu'après la fusion dans `main` (Worker reconstruit) ;
+  l'application doit aussi être réinstallée.
+- **Limite** : plus il y a de faits écrits par l'IA, plus l'un d'eux peut être inexact.

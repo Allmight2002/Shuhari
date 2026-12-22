@@ -23,6 +23,7 @@ import {
 } from '../compagnon-choisi';
 import { ouvrirFichierPlan } from '../fichierPlan';
 import { chercherLecturesEnLigne, creationDisponible, reprendreContexte, reprendrePlanCree } from '../planIA';
+import { completerSavoirsEnLigne } from '../savoirs';
 import { maintenant } from '../horloge';
 import {
   CHOIX_PARCOURS,
@@ -115,10 +116,11 @@ export default function Installation() {
         ...(choix?.contexte?.niveauVise ? { niveauVise: choix.contexte.niveauVise } : {}),
         ...(choix?.contexte?.echeance ? { echeance: choix.contexte.echeance } : {}),
       });
-      // Lot R2 : un plan écrit par l'IA cherche ses lectures en arrière-plan, sans attendre.
+      // Lot R2 : un plan écrit par l'IA cherche ses lectures, puis ses faits et ses mots, en arrière-plan.
       if (choix?.ia && p.id) {
         const id = p.id;
         void chercherLecturesEnLigne(p.suivi.plan, choix.contexte?.niveau).then((l) => (l ? rangerLectures(id, l) : null));
+        void completerSavoirsEnLigne(id, choix.contexte?.niveau);
       }
       // Le prénom vient d'être demandé : la ligne « Comment veux-tu que je t'appelle ? » ne revient pas.
       await ajouterVues([VUES_UNE_FOIS.prenom]);

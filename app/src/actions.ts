@@ -60,6 +60,8 @@ import {
   marquerRepondue,
   remplacerTout,
 } from './stockage';
+import type { DemandeSavoirs, SavoirsEtape } from '../../ia/savoirs.js';
+import { ajouterSavoirs, garderSavoirs } from './logique/savoirs';
 import type { SauvegardeComplete, TousLesParcours } from './logique/sauvegarde';
 import { erreursReglages } from './parcours';
 
@@ -119,7 +121,10 @@ async function noterFin(p: Parcours): Promise<void> {
 
 export async function enregistrer(p: Parcours, infos?: InfosEntree): Promise<Parcours> {
   return enSerie(async () => {
-    const q = await ecrire(actualiser(p, maintenant()), infos);
+    const range = p.id ? await lire(p.id) : null;
+    const complet =
+      range?.etat === 'ok' ? { ...p, suivi: { ...p.suivi, plan: garderSavoirs(range.parcours.suivi.plan, p.suivi.plan) } } : p;
+    const q = await ecrire(actualiser(complet, maintenant()), infos);
     await programmer(q);
     return q;
   });
@@ -171,6 +176,18 @@ export async function rangerLectures(id: string, lectures: Lecture[]): Promise<P
     const l = await lire(id);
     if (l.etat !== 'ok' || lectures.length === 0) return null;
     return ecrire({ ...l.parcours, lectures });
+  });
+}
+
+/** Range des faits et des mots écrits après le plan (section 15), puis reprogramme les messages. */
+export async function rangerSavoirs(id: string, rangs: readonly number[], demande: DemandeSavoirs, savoirs: readonly SavoirsEtape[]): Promise<Parcours | null> {
+  return enSerie(async () => {
+    const l = await lire(id);
+    if (l.etat !== 'ok') return null;
+    const plan = ajouterSavoirs(l.parcours.suivi.plan, rangs, demande, savoirs);
+    const p = await ecrire({ ...l.parcours, suivi: { ...l.parcours.suivi, plan } });
+    await reprogrammer();
+    return p;
   });
 }
 

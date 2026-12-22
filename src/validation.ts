@@ -306,7 +306,7 @@ function validerEvaluation(ev: unknown, notions: unknown[], e: Erreurs): void {
 // ---------------------------------------------------------------------------
 
 /** Mots à placer par étape, au plus. */
-export const MOTS_A_PLACER_MAX = 4;
+export const MOTS_A_PLACER_MAX = 5;
 /** Longueur maximale d'un mot à placer, en caractères. */
 export const MOT_A_PLACER_MAX = 40;
 /** Longueur maximale de l'idée qui l'accompagne, en caractères. */
@@ -323,7 +323,7 @@ function motValide(x: unknown): x is MotAPlacer {
 }
 
 /**
- * Les mots à placer bien formés d'une étape, au plus 4, nettoyés de leurs espaces. Le champ
+ * Les mots à placer bien formés d'une étape, au plus 5, nettoyés de leurs espaces. Le champ
  * est facultatif et n'est pas contrôlé par validerPlan : un plan reste valide quoi qu'il
  * contienne, et un élément mal formé est simplement ignoré.
  */

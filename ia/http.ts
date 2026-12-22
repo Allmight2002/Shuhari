@@ -3,6 +3,7 @@ import { type CodeErreur, ENTETE_CODE, LIMITES_DEMANDE, type ReponseGeneration, 
 import { fournisseurDeepSeek } from "./deepseek.js";
 import { type Fournisseur, genererPlan } from "./generation.js";
 import { LIMITES_LECTURES, type ReponseLectures, chercherLectures, validerDemandeLectures } from "./lectures.js";
+import { LIMITES_SAVOIRS, type ReponseSavoirs, genererSavoirs, validerDemandeSavoirs } from "./savoirs.js";
 
 /**
  * La fonction serveur (lot 3, docs/spec-plan-ia.md, section 4) : une requête HTTP standard
@@ -55,7 +56,7 @@ const STATUTS: Record<CodeErreur, number> = {
   interne: 500,
 };
 
-function repondre(corps: ReponseGeneration | ReponseLectures, statut?: number): Response {
+function repondre(corps: ReponseGeneration | ReponseLectures | ReponseSavoirs, statut?: number): Response {
   return new Response(JSON.stringify(corps), {
     status: statut ?? (corps.ok ? 200 : STATUTS[corps.code]),
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
@@ -85,6 +86,8 @@ export interface Dependances {
 
 /** Chemin de la recherche de lectures (lot R2) ; toute autre adresse génère un plan. */
 export const CHEMIN_LECTURES = "/lectures";
+/** Chemin des faits et des mots écrits après le plan (section 15 de docs/spec-notifications.md). */
+export const CHEMIN_SAVOIRS = "/savoirs";
 
 /**
  * Lit le corps JSON d'une requête POST après le contrôle du code d'invitation ; rend la
@@ -135,6 +138,7 @@ export async function traiterRequete(req: Request, config: ConfigServeur, deps: 
     // Adresse relative (essai local) : génération d'un plan.
   }
   if (chemin.endsWith(CHEMIN_LECTURES)) return traiterLectures(req, config, deps);
+  if (chemin.endsWith(CHEMIN_SAVOIRS)) return traiterSavoirs(req, config, deps);
   return traiterPlan(req, config, deps);
 }
 
@@ -165,6 +169,31 @@ async function traiterLectures(req: Request, config: ConfigServeur, deps: Depend
     return repondre(r);
   } catch {
     console.error("lectures : erreur interne");
+    return refus("interne", "erreur interne");
+  } finally {
+    clearTimeout(minuterie);
+  }
+}
+
+/** `POST /savoirs` : faits et mots de quelques étapes. */
+async function traiterSavoirs(req: Request, config: ConfigServeur, deps: Dependances): Promise<Response> {
+  const corps = await lireCorps(req, config, LIMITES_SAVOIRS.corps);
+  if (!corps.ok) return corps.reponse;
+  const demande = validerDemandeSavoirs(corps.donnees);
+  if (!demande.ok) return refus("demande_invalide", demande.erreur.join(" ; "));
+  const fournisseur = fournisseurDe(config, deps);
+  if (!fournisseur) {
+    console.error("savoirs : DEEPSEEK_API_KEY absente");
+    return refus("service_indisponible", "service pas encore configuré");
+  }
+  const controle = new AbortController();
+  const minuterie = setTimeout(() => controle.abort(), Math.min(config.dureeMax, LIMITES_SAVOIRS.dureeMax));
+  try {
+    const r = await genererSavoirs(demande.valeur, fournisseur, controle.signal);
+    if (!r.ok) console.error(`savoirs : ${r.code}`);
+    return repondre(r);
+  } catch {
+    console.error("savoirs : erreur interne");
     return refus("interne", "erreur interne");
   } finally {
     clearTimeout(minuterie);
