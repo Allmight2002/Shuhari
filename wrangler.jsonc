@@ -8,5 +8,11 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Limite des demandes envoyées à l'IA par jour (UTC) : JOUR pour tout le monde réuni,
+  // ADRESSE pour une même adresse. Changez ces nombres ici ; « 0 » ferme le service.
+  "vars": { "SHUHARI_LIMITE_JOUR": "100", "SHUHARI_LIMITE_ADRESSE": "40" },
+  // Le compteur du jour (serveur/compteur.ts), créé au déploiement.
+  "durable_objects": { "bindings": [{ "name": "COMPTEUR", "class_name": "Compteur" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Compteur"] }]
 }

@@ -82,6 +82,11 @@ export interface Dependances {
   attendre?: (ms: number) => Promise<void>;
   /** Jour de la vérification des lectures ; celui du serveur (UTC) par défaut. */
   aujourdhui?: () => string;
+  /**
+   * Compte une demande juste avant l'appel à l'IA ; `false` : limite du jour atteinte.
+   * Absent (essai en local, entrée Deno) : pas de limite.
+   */
+  limite?: () => Promise<boolean>;
 }
 
 /** Chemin de la recherche de lectures (lot R2) ; toute autre adresse génère un plan. */
@@ -130,6 +135,24 @@ function fournisseurDe(config: ConfigServeur, deps: Dependances): Fournisseur | 
   );
 }
 
+/**
+ * À appeler quand la demande est valable et va coûter un appel à l'IA : un refus plus tôt
+ * (code, format, clé absente) n'entame pas la limite. Compteur en panne : on refuse, pour ne
+ * pas laisser le crédit sans protection. Le code « quota » est déjà connu des applications
+ * installées : elles disent que le service est en pause.
+ */
+async function refusDeLimite(deps: Dependances, origine: string): Promise<Response | null> {
+  if (!deps.limite) return null;
+  try {
+    if (await deps.limite()) return null;
+  } catch {
+    console.error(`${origine} : compteur indisponible`);
+    return refus("service_indisponible", "service momentanément indisponible");
+  }
+  console.error(`${origine} : limite du jour atteinte`);
+  return repondre({ ok: false, code: "quota", message: "limite du jour atteinte" }, 429);
+}
+
 export async function traiterRequete(req: Request, config: ConfigServeur, deps: Dependances = {}): Promise<Response> {
   let chemin = "/";
   try {
@@ -153,6 +176,8 @@ async function traiterLectures(req: Request, config: ConfigServeur, deps: Depend
     console.error("lectures : DEEPSEEK_API_KEY absente");
     return refus("service_indisponible", "service pas encore configuré");
   }
+  const refuse = await refusDeLimite(deps, "lectures");
+  if (refuse) return refuse;
   const dureeMax = Math.min(config.dureeMax, LIMITES_LECTURES.dureeMax);
   const controle = new AbortController();
   const minuterie = setTimeout(() => controle.abort(), dureeMax);
@@ -186,6 +211,8 @@ async function traiterSavoirs(req: Request, config: ConfigServeur, deps: Dependa
     console.error("savoirs : DEEPSEEK_API_KEY absente");
     return refus("service_indisponible", "service pas encore configuré");
   }
+  const refuse = await refusDeLimite(deps, "savoirs");
+  if (refuse) return refuse;
   const controle = new AbortController();
   const minuterie = setTimeout(() => controle.abort(), Math.min(config.dureeMax, LIMITES_SAVOIRS.dureeMax));
   try {
@@ -213,6 +240,8 @@ async function traiterPlan(req: Request, config: ConfigServeur, deps: Dependance
     console.error("generer-plan : DEEPSEEK_API_KEY absente");
     return refus("service_indisponible", "service pas encore configuré");
   }
+  const refuse = await refusDeLimite(deps, "generer-plan");
+  if (refuse) return refuse;
 
   const controle = new AbortController();
   const minuterie = setTimeout(() => controle.abort(), config.dureeMax);
