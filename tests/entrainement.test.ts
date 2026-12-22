@@ -4,6 +4,7 @@ import { CONSIGNE_TEST, decouperEnBlocs, developper, lireProgramme, semainesDuPr
 import { fournisseurFaux } from "../ia/faux.js";
 import { bornerApprentissage, genererPlan } from "../ia/generation.js";
 import { feuilleDuJour } from "../app/src/logique/accueil";
+import { ajouterSavoirs, demandeSavoirsDe, etapesACompleter } from "../app/src/logique/savoirs";
 import { epreuveDuJour, lireSaisies, tenterEpreuve } from "../app/src/logique/epreuve";
 import { detailPlan } from "../app/src/logique/plan-genere";
 import { apercuPlan, lignesApercu, lireDonneesPlan } from "../app/src/logique/plan-importe";
@@ -196,6 +197,18 @@ describe("EN3 · génération : l'IA devine le type", () => {
 });
 
 describe("EN4 · dans l'application", () => {
+  it("les faits et les mots écrits après le plan gardent le programme", () => {
+    const plan = planDe();
+    expect(etapesACompleter(plan)).toHaveLength(12);
+    const demande = demandeSavoirsDe(plan, [0, 1, 2])!;
+    expect(demande.etapes.map((e) => e.titre)).toEqual(["Les bases, bloc 1", "Les bases, bloc 2", "Les bases, bloc 3"]);
+    const savoirs = demande.etapes.map((_, i) => ({ faits: [`Un fait numéro ${i + 1}.`], mots: [] }));
+    const complet = ajouterSavoirs(plan, [0, 1, 2], demande, savoirs);
+    expect(complet.programme).toEqual(plan.programme);
+    expect(complet.competences[0]!.etapes[0]!.seances).toEqual(plan.competences[0]!.etapes[0]!.seances);
+    expect(validerPlanAvecCatalogue(complet, []).ok).toBe(true);
+  });
+
   const demarrer = (): Parcours =>
     ok(nouveauParcours({ ...REGLAGES_PAR_DEFAUT, heureEnvoi: "08:00" }, DEPART, { plan: planDe(), depart: DEPART, catalogue: [] }));
   const heure = (jour: number) => `${ajouterJours(DEPART, jour)}T19:00`;

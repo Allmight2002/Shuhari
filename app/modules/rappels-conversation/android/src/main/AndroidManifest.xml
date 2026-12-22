@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!--
+      expo-notifications confie chaque notification au récepteur de plus haute priorité qui
+      déclare cette action (le sien est à -1). Celui-ci en hérite et ne change que l'affichage.
+      Le redémarrage et la mise à jour restent traités par le récepteur d'origine.
+    -->
+    <receiver
+      android:name=".ServiceRappels"
+      android:enabled="true"
+      android:exported="false">
+      <intent-filter android:priority="0">
+        <action android:name="expo.modules.notifications.NOTIFICATION_EVENT" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

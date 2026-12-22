@@ -3,6 +3,7 @@ import { type CodeErreur, ENTETE_CODE, LIMITES_DEMANDE, type ReponseGeneration, 
 import { fournisseurDeepSeek } from "./deepseek.js";
 import { type Fournisseur, genererPlan } from "./generation.js";
 import { LIMITES_LECTURES, type ReponseLectures, chercherLectures, validerDemandeLectures } from "./lectures.js";
+import { LIMITES_SAVOIRS, type ReponseSavoirs, genererSavoirs, validerDemandeSavoirs } from "./savoirs.js";
 
 /**
  * La fonction serveur (lot 3, docs/spec-plan-ia.md, section 4) : une requête HTTP standard
@@ -55,7 +56,7 @@ const STATUTS: Record<CodeErreur, number> = {
   interne: 500,
 };
 
-function repondre(corps: ReponseGeneration | ReponseLectures, statut?: number): Response {
+function repondre(corps: ReponseGeneration | ReponseLectures | ReponseSavoirs, statut?: number): Response {
   return new Response(JSON.stringify(corps), {
     status: statut ?? (corps.ok ? 200 : STATUTS[corps.code]),
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
@@ -81,10 +82,17 @@ export interface Dependances {
   attendre?: (ms: number) => Promise<void>;
   /** Jour de la vérification des lectures ; celui du serveur (UTC) par défaut. */
   aujourdhui?: () => string;
+  /**
+   * Compte une demande juste avant l'appel à l'IA ; `false` : limite du jour atteinte.
+   * Absent (essai en local, entrée Deno) : pas de limite.
+   */
+  limite?: () => Promise<boolean>;
 }
 
 /** Chemin de la recherche de lectures (lot R2) ; toute autre adresse génère un plan. */
 export const CHEMIN_LECTURES = "/lectures";
+/** Chemin des faits et des mots écrits après le plan (section 15 de docs/spec-notifications.md). */
+export const CHEMIN_SAVOIRS = "/savoirs";
 
 /**
  * Lit le corps JSON d'une requête POST après le contrôle du code d'invitation ; rend la
@@ -127,6 +135,24 @@ function fournisseurDe(config: ConfigServeur, deps: Dependances): Fournisseur | 
   );
 }
 
+/**
+ * À appeler quand la demande est valable et va coûter un appel à l'IA : un refus plus tôt
+ * (code, format, clé absente) n'entame pas la limite. Compteur en panne : on refuse, pour ne
+ * pas laisser le crédit sans protection. Le code « quota » est déjà connu des applications
+ * installées : elles disent que le service est en pause.
+ */
+async function refusDeLimite(deps: Dependances, origine: string): Promise<Response | null> {
+  if (!deps.limite) return null;
+  try {
+    if (await deps.limite()) return null;
+  } catch {
+    console.error(`${origine} : compteur indisponible`);
+    return refus("service_indisponible", "service momentanément indisponible");
+  }
+  console.error(`${origine} : limite du jour atteinte`);
+  return repondre({ ok: false, code: "quota", message: "limite du jour atteinte" }, 429);
+}
+
 export async function traiterRequete(req: Request, config: ConfigServeur, deps: Dependances = {}): Promise<Response> {
   let chemin = "/";
   try {
@@ -135,6 +161,7 @@ export async function traiterRequete(req: Request, config: ConfigServeur, deps: 
     // Adresse relative (essai local) : génération d'un plan.
   }
   if (chemin.endsWith(CHEMIN_LECTURES)) return traiterLectures(req, config, deps);
+  if (chemin.endsWith(CHEMIN_SAVOIRS)) return traiterSavoirs(req, config, deps);
   return traiterPlan(req, config, deps);
 }
 
@@ -149,6 +176,8 @@ async function traiterLectures(req: Request, config: ConfigServeur, deps: Depend
     console.error("lectures : DEEPSEEK_API_KEY absente");
     return refus("service_indisponible", "service pas encore configuré");
   }
+  const refuse = await refusDeLimite(deps, "lectures");
+  if (refuse) return refuse;
   const dureeMax = Math.min(config.dureeMax, LIMITES_LECTURES.dureeMax);
   const controle = new AbortController();
   const minuterie = setTimeout(() => controle.abort(), dureeMax);
@@ -171,6 +200,33 @@ async function traiterLectures(req: Request, config: ConfigServeur, deps: Depend
   }
 }
 
+/** `POST /savoirs` : faits et mots de quelques étapes. */
+async function traiterSavoirs(req: Request, config: ConfigServeur, deps: Dependances): Promise<Response> {
+  const corps = await lireCorps(req, config, LIMITES_SAVOIRS.corps);
+  if (!corps.ok) return corps.reponse;
+  const demande = validerDemandeSavoirs(corps.donnees);
+  if (!demande.ok) return refus("demande_invalide", demande.erreur.join(" ; "));
+  const fournisseur = fournisseurDe(config, deps);
+  if (!fournisseur) {
+    console.error("savoirs : DEEPSEEK_API_KEY absente");
+    return refus("service_indisponible", "service pas encore configuré");
+  }
+  const refuse = await refusDeLimite(deps, "savoirs");
+  if (refuse) return refuse;
+  const controle = new AbortController();
+  const minuterie = setTimeout(() => controle.abort(), Math.min(config.dureeMax, LIMITES_SAVOIRS.dureeMax));
+  try {
+    const r = await genererSavoirs(demande.valeur, fournisseur, controle.signal);
+    if (!r.ok) console.error(`savoirs : ${r.code}`);
+    return repondre(r);
+  } catch {
+    console.error("savoirs : erreur interne");
+    return refus("interne", "erreur interne");
+  } finally {
+    clearTimeout(minuterie);
+  }
+}
+
 /** Génération d'un plan (lot 3). */
 async function traiterPlan(req: Request, config: ConfigServeur, deps: Dependances): Promise<Response> {
   const corps = await lireCorps(req, config, LIMITES_DEMANDE.corps);
@@ -184,6 +240,8 @@ async function traiterPlan(req: Request, config: ConfigServeur, deps: Dependance
     console.error("generer-plan : DEEPSEEK_API_KEY absente");
     return refus("service_indisponible", "service pas encore configuré");
   }
+  const refuse = await refusDeLimite(deps, "generer-plan");
+  if (refuse) return refuse;
 
   const controle = new AbortController();
   const minuterie = setTimeout(() => controle.abort(), config.dureeMax);

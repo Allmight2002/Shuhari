@@ -8,6 +8,7 @@ import { CLE_COMPAGNON, compagnonDe, lireCompagnonStocke } from './compagnon-cho
 import { type Parcours, catalogueDe } from './parcours';
 import { CLE_PROFIL, lireProfilStocke, profilDe } from './profil';
 import { CLE_HUMEUR, type Humeur, lireHumeurStockee } from './logique/humeur';
+import { CLE_FAITS, type SuiviFaits, lireFaitsStockes } from './logique/rappels';
 import { type ResumeParcours, lireHistorique } from './logique/historique';
 import { lireMemoire } from './logique/memoire';
 import { lireRessources } from './logique/ressources';
@@ -345,6 +346,7 @@ export async function effacer(): Promise<void> {
     CLE_COMPAGNON,
     CLE_PROFIL,
     CLE_HUMEUR,
+    CLE_FAITS,
   ]);
 }
 
@@ -365,6 +367,22 @@ export async function ecrireHumeur(h: Humeur): Promise<void> {
     await AsyncStorage.setItem(CLE_HUMEUR, JSON.stringify(h));
   } catch {
     // Sans conséquence : les questions reviennent, le score repart de 0.
+  }
+}
+
+export async function lireFaits(): Promise<SuiviFaits> {
+  try {
+    return lireFaitsStockes(await AsyncStorage.getItem(CLE_FAITS));
+  } catch {
+    return lireFaitsStockes(null);
+  }
+}
+
+export async function ecrireFaits(f: SuiviFaits): Promise<void> {
+  try {
+    await AsyncStorage.setItem(CLE_FAITS, JSON.stringify(f));
+  } catch {
+    // Sans conséquence : un fait pourrait revenir une fois.
   }
 }
 

@@ -1,0 +1,28 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.shuhari'
+version = '1.0.0'
+
+android {
+  namespace 'app.shuhari.conversation'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // expo-notifications est livré précompilé par défaut : la dépendance vise alors son artefact
+  // Maven, et le projet Gradle seulement quand il est construit depuis les sources.
+  def projetNotifications = rootProject.findProject(':expo-notifications')
+  if (projetNotifications != null) {
+    implementation projetNotifications
+  } else {
+    def paquet = new groovy.json.JsonSlurper().parse(file("${projectDir}/../../../node_modules/expo-notifications/package.json"))
+    implementation "host.exp.exponent:expo.modules.notifications:${paquet.version}"
+  }
+  implementation 'androidx.core:core:1.17.0'
+}

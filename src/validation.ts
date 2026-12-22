@@ -408,7 +408,7 @@ function validerEvaluation(ev: unknown, notions: unknown[], e: Erreurs): void {
 // ---------------------------------------------------------------------------
 
 /** Mots à placer par étape, au plus. */
-export const MOTS_A_PLACER_MAX = 4;
+export const MOTS_A_PLACER_MAX = 5;
 /** Longueur maximale d'un mot à placer, en caractères. */
 export const MOT_A_PLACER_MAX = 40;
 /** Longueur maximale de l'idée qui l'accompagne, en caractères. */
@@ -425,7 +425,7 @@ function motValide(x: unknown): x is MotAPlacer {
 }
 
 /**
- * Les mots à placer bien formés d'une étape, au plus 4, nettoyés de leurs espaces. Le champ
+ * Les mots à placer bien formés d'une étape, au plus 5, nettoyés de leurs espaces. Le champ
  * est facultatif et n'est pas contrôlé par validerPlan : un plan reste valide quoi qu'il
  * contienne, et un élément mal formé est simplement ignoré.
  */
@@ -477,14 +477,14 @@ export function nettoyerMotsAPlacer(plan: Plan): { plan: Plan; avertissements: s
 // Faits « Le saviez-vous ? » (lot N, docs/spec-notifications.md, section 6.4)
 // ---------------------------------------------------------------------------
 
-/** Faits par étape, au plus. */
-export const FAITS_MAX = 4;
+/** Faits par étape, au plus. Chacun n'étant envoyé qu'une fois, il en faut assez pour durer. */
+export const FAITS_MAX = 12;
 /** Longueur maximale d'un fait, en caractères. */
 export const FAIT_MAX = 200;
 
 const faitValide = (x: unknown): x is string => estTexte(x) && [...x.trim()].length <= FAIT_MAX;
 
-/** Les faits bien formés d'une étape, au plus 4, nettoyés de leurs espaces ; jamais refusés. */
+/** Les faits bien formés d'une étape, au plus FAITS_MAX, nettoyés de leurs espaces ; jamais refusés. */
 export function faitsDeLEtape(etape: Etape): string[] {
   const brut: unknown = (etape as { faits?: unknown }).faits;
   if (!Array.isArray(brut)) return [];

@@ -114,8 +114,19 @@ Réponse : `{ "ok": true, "fichier": { … }, "avertissements": [ … ] }` ou
 | `SHUHARI_REFLEXION` | `1` pour activer la réflexion de DeepSeek (plus lent) ; désactivée par défaut |
 | `SHUHARI_DUREE_MAX_S` | Durée maximale d'une génération, 140 s par défaut |
 | `SHUHARI_MODELE` | Autre modèle DeepSeek ; `deepseek-flash` par défaut |
+| `SHUHARI_LIMITE_JOUR` | Cloudflare : demandes envoyées à l'IA par jour, tout le monde réuni ; 100 par défaut |
+| `SHUHARI_LIMITE_ADRESSE` | Cloudflare : la même chose pour une même adresse ; 40 par défaut |
 
 Le serveur ne journalise jamais l'objectif ni la clé.
+
+**Limite du jour (Cloudflare).** Un seul compteur (Durable Object, `serveur/compteur.ts`)
+compte les demandes valables juste avant l'appel à l'IA : plan, lectures, faits et mots. La
+journée est celle d'UTC. Au-delà : `quota` (429), que l'application montre comme « Le service
+d'IA est en pause ». Compteur en panne : la demande est refusée. Les deux nombres se changent
+dans `wrangler.jsonc` (`vars`) ; `0` ferme le service. La limite ne remplace pas les codes
+d'invitation : sans eux, un inconnu peut atteindre le plafond et bloquer les autres jusqu'au
+lendemain. Elle borne le nombre de demandes, pas une somme d'argent. L'entrée Deno n'a pas
+cette limite.
 
 ### 4.4 Construire et essayer
 

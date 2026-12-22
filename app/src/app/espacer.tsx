@@ -68,7 +68,7 @@ export default function Espacer() {
   return (
     <Page entete={entete}>
       <Texte variante="titreEcran" accessibilityRole="header">
-        {`${definition(proposition.categorie).icone} ${definition(proposition.categorie).titre}`}
+        {definition(proposition.categorie).titre}
       </Texte>
       <Texte>{phraseEspacer(proposition)}</Texte>
       <Texte variante="secondaire">Tu choisis. Rien ne change sans ton accord, et tout se règle aussi dans Réglages.</Texte>

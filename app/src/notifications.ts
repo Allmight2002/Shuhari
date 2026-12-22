@@ -4,18 +4,22 @@ import { dateDe, maintenant } from './horloge';
 import { lireJourReporte } from './jourReporte';
 import { noterQuestionsPassees } from './logique/humeur';
 import { CANAL_LEGER, CANAL_REPONSES, CANAL_SAVOIR, CANAL_SOUVENIRS, CANAUX, apparence, categorieDeCle, categorieLegere } from './logique/categoriesRappels';
-import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, PREFIXE_SAVOIR, fileLegere, habillerMessage } from './logique/rappels';
+import { CATEGORIES_LEGERES, type ContexteRappels, PREFIXES_LEGERS, PREFIXE_SAVOIR, fileLegere, habillerMessage, noterFaitsPasses } from './logique/rappels';
+import { type Expediteur, enMessage } from './logique/messagerie';
 import { PREFIXE_SOUVENIR, fileCreux } from './logique/souvenirs';
 import { type Parcours, actualiser } from './parcours';
 import { enCours } from './logique/mesParcours';
 import { fileCommune } from './logique/deuxParcours';
 import { type CategorieNotification, REPONSES, habillage, registre } from './reponses';
-import { ecrire, ecrireHumeur, lireAutresEnCours, lireHumeur, lireIndexStocke } from './stockage';
+import { ecrire, ecrireFaits, ecrireHumeur, lireAutresEnCours, lireFaits, lireHumeur, lireIndexStocke } from './stockage';
 
 /**
  * Notifications locales : la file calculée par le moteur est programmée sur le
  * téléphone ; les boutons répondent sans ouvrir l'application (voir tache.ts).
  * Les catégories et leurs boutons viennent du registre reponses.ts.
+ *
+ * Chaque notification est un message (section 14) : le titre est le nom de qui écrit, le texte
+ * son message, et la donnée « portrait » dit au module Android quelle photo montrer.
  */
 
 /**
@@ -96,6 +100,9 @@ export async function toutRetirer(): Promise<void> {
       .filter((n) => PREFIXES.some((x) => n.identifier.startsWith(x)))
       .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
   );
+  // Les faits retirés avant de partir restent à dire.
+  const faits = noterFaitsPasses(await lireFaits(), maintenant());
+  await ecrireFaits({ envoyes: faits.envoyes, programmes: [] });
 }
 
 /**
@@ -173,14 +180,14 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
   const fixes = new Set(REPONSES.map((c) => c.id));
   for (const m of fileCommune(liste, quand)) {
     if (m.type === 'deux') {
-      const a = apparence('seance', 'Deux séances aujourd’hui', p);
+      const a = apparence('seance', p);
       await planifier({
         identifier: `${PREFIXE}deux-${m.quand}`,
         content: {
           title: a.titre,
           color: a.couleur,
-          body: `${m.objectifs.join(' et ')}. Ouvre Shuhari pour noter ce que tu as fait.`,
-          data: { cle: CATEGORIE_DEUX_SEANCES, quand: m.quand, categorie: CATEGORIE_DEUX_SEANCES },
+          body: `Deux séances aujourd’hui : ${m.objectifs.join(' et ')}. Ouvre Shuhari pour noter ce que tu as fait.`,
+          data: { cle: CATEGORIE_DEUX_SEANCES, quand: m.quand, categorie: CATEGORIE_DEUX_SEANCES, portrait: a.portrait },
           categoryIdentifier: CATEGORIE_DEUX_SEANCES,
         },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(m.quand), channelId: a.canal },
@@ -193,19 +200,20 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
     // Les catégories des questions de révision sont déclarées pour le plan affiché seulement :
     // celles de l'autre parcours partent sans boutons (toucher ouvre l'application).
     const categorie = h.categorie && (q === p || fixes.has(h.categorie)) ? h.categorie : null;
-    // Lot J7 : canal, couleur et icône de la catégorie ; nom du compagnon pour les relationnelles.
-    const a = apparence(categorieDeCle(n.cle), texte.titre, q);
+    // Lot J7 : canal et couleur de la catégorie ; l'auteur est le compagnon du parcours.
+    const a = apparence(categorieDeCle(n.cle), q);
     await planifier({
       identifier: `${PREFIXE}${q.id ? `${q.id}-` : ''}${n.quand}`,
       content: {
         title: a.titre,
-        body: texte.corps,
+        body: texte,
         color: a.couleur,
         // La catégorie est aussi dans les données : actions.ts aiguille la réponse avec elle.
         data: {
           ...h.donnees,
           cle: n.cle,
           quand: n.quand,
+          portrait: a.portrait,
           ...(q.id ? { parcours: q.id } : {}),
           ...(categorie ? { categorie } : {}),
         },
@@ -215,14 +223,14 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
     });
   }
   for (const n of legers) {
-    const a = apparence(categorieLegere(n), n.titre, p);
+    const a = apparence(categorieLegere(n), p);
     await planifier({
       identifier: n.identifiant,
       content: {
         title: a.titre,
         color: a.couleur,
-        ...(n.corps ? { body: n.corps } : {}),
-        data: { ...n.donnees, ...(n.categorie ? { categorie: n.categorie } : {}) },
+        body: enMessage(n.titre, n.corps),
+        data: { ...n.donnees, portrait: a.portrait, ...(n.categorie ? { categorie: n.categorie } : {}) },
         ...(n.categorie ? { categoryIdentifier: n.categorie } : {}),
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: a.canal },
@@ -230,20 +238,22 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
   }
   // Le creux de la journée, hors du plafond de trois : un rappel qui se souvient (lot J5) ou,
   // les autres jours, un « Le saviez-vous ? ». Sans bouton, texte déplié par Android.
-  const creux = fileCreux(p, quand);
+  const faits = noterFaitsPasses(await lireFaits(), quand);
+  const creux = fileCreux(p, quand, 7, faits.envoyes);
+  await ecrireFaits({ envoyes: faits.envoyes, programmes: creux.savoirs.map((n) => ({ quand: n.quand, fait: n.corps })) });
   for (const n of creux.souvenirs) {
-    const a = apparence('souvenirs', n.titre, p);
+    const a = apparence('souvenirs', p);
     await planifier({
       identifier: n.identifiant,
-      content: { title: a.titre, body: n.corps, color: a.couleur, data: { souvenir: n.genre, ...(n.route ? { route: n.route } : {}) } },
+      content: { title: a.titre, body: n.corps, color: a.couleur, data: { souvenir: n.genre, portrait: a.portrait, ...(n.route ? { route: n.route } : {}) } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: a.canal },
     });
   }
   for (const n of creux.savoirs) {
-    const a = apparence('saviezVous', n.titre, p);
+    const a = apparence('saviezVous', p);
     await planifier({
       identifier: n.identifiant,
-      content: { title: a.titre, body: n.corps, color: a.couleur, data: { savoir: true } },
+      content: { title: a.titre, body: enMessage(n.titre, n.corps), color: a.couleur, data: { savoir: true, portrait: a.portrait } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: dateDe(n.quand), channelId: a.canal },
     });
   }
@@ -251,13 +261,16 @@ async function programmerTous(p: Parcours, liste: readonly Parcours[]): Promise<
 
 /**
  * Une notification ne prend qu'une réponse : elle est remplacée par une confirmation, sans
- * boutons. `legere` : sur le canal sans son (petites questions).
+ * boutons, venant de la même personne (`auteur` ; sans lui, sous le titre « Noté »).
+ * `legere` : sur le canal sans son (petites questions).
  */
-export async function confirmer(identifiant: string, texte: string, legere = false): Promise<void> {
+export async function confirmer(identifiant: string, texte: string, auteur: Expediteur | null, legere = false): Promise<void> {
   await Notifications.dismissNotificationAsync(identifiant).catch(() => undefined);
   await Notifications.scheduleNotificationAsync({
     identifier: identifiant,
-    content: { title: 'Noté', body: texte },
+    content: auteur
+      ? { title: auteur.nom, body: texte, data: { portrait: auteur.portrait } }
+      : { title: 'Noté', body: texte },
     trigger: { channelId: legere ? CANAL_LEGER : CANAL },
   });
 }

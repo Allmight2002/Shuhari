@@ -516,7 +516,7 @@ export async function verifierCandidats(
 // La recherche complète, côté serveur
 // ---------------------------------------------------------------------------
 
-const RAISONS: Record<Exclude<SortieFournisseur, { ok: true }>["raison"], CodeErreur> = {
+export const RAISONS: Record<Exclude<SortieFournisseur, { ok: true }>["raison"], CodeErreur> = {
   acces: "service_indisponible",
   quota: "quota",
   indisponible: "service_indisponible",

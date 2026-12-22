@@ -8,7 +8,6 @@ import {
   jourDe,
   pluriel,
 } from '../../../src/index.js';
-import { compagnonDe } from '../compagnon-choisi';
 import type { Parcours } from '../parcours';
 import { profilDe } from '../profil';
 import { definition, ecartDe, reglageDe } from './categoriesRappels';
@@ -137,7 +136,6 @@ export interface NotificationSouvenir {
   quand: Instant;
   genre: GenreSouvenir;
   titre: string;
-  /** Le texte, puis la signature du compagnon sur une ligne à part. */
   corps: string;
   /** Écran ouvert quand on touche la notification ; null : l'accueil. */
   route: string | null;
@@ -197,7 +195,6 @@ export function fileSouvenirs(p: Parcours, maintenant: Instant, jours = 7): Noti
   if (!heure) return [];
   const aujourdhui = jourDe(maintenant);
   const debut = p.suivi.dateDebut;
-  const nom = compagnonDe(p).nom;
   const attribues = attribuer(p, pas);
   const ralenti = moteurRalenti(p.suivi);
   const file: NotificationSouvenir[] = [];
@@ -222,7 +219,7 @@ export function fileSouvenirs(p: Parcours, maintenant: Instant, jours = 7): Noti
       quand,
       genre: contenu.genre,
       titre: contenu.titre,
-      corps: `${contenu.texte}\n— ${nom}`,
+      corps: contenu.texte,
       route: contenu.genre === 'pourquoi' ? null : '/memoire',
     });
   }
@@ -233,10 +230,15 @@ export function fileSouvenirs(p: Parcours, maintenant: Instant, jours = 7): Noti
  * Le creux de la journée : les rappels qui se souviennent, et les « Le saviez-vous ? » des
  * autres jours. Un jour qui a un souvenir n'a pas de « Le saviez-vous ? » (choix J5-b).
  */
-export function fileCreux(p: Parcours, maintenant: Instant, jours = 7): { souvenirs: NotificationSouvenir[]; savoirs: NotificationSavoir[] } {
+export function fileCreux(
+  p: Parcours,
+  maintenant: Instant,
+  jours = 7,
+  faitsEnvoyes: readonly string[] = [],
+): { souvenirs: NotificationSouvenir[]; savoirs: NotificationSavoir[] } {
   const souvenirs = fileSouvenirs(p, maintenant, jours);
-  const pris = new Set(souvenirs.map((s) => jourDe(s.quand)));
-  return { souvenirs, savoirs: fileSavoir(p, maintenant, jours).filter((n) => !pris.has(jourDe(n.quand))) };
+  const joursPris = new Set(souvenirs.map((s) => jourDe(s.quand)));
+  return { souvenirs, savoirs: fileSavoir(p, maintenant, jours, { envoyes: faitsEnvoyes, joursPris }) };
 }
 
 /** L'écran à ouvrir quand on touche un rappel qui se souvient, ou null. */

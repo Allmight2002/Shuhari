@@ -10,6 +10,7 @@ import { ApercuTheme } from '../composants/ApercuTheme';
 import { Autorisations } from '../composants/Autorisations';
 import { ChampMotivation, ChampsPlage, ChoixCompagnon, ChoixTon } from '../composants/FormulaireReglages';
 import { ChampHeureSeance, ChampPrenom, InterrupteursRappels } from '../composants/Rappels';
+import { AjoutSavoirs } from '../composants/Savoirs';
 import { type Profil, avecPrenom, erreurPrenom, profilDe, profilParDefaut } from '../profil';
 import { BoutonPrincipal, BoutonSecondaire, CarteOption, Chargement, Entete, LienAction, Page, Texte } from '../composants/ui';
 import { maintenant } from '../horloge';
@@ -173,6 +174,7 @@ export default function ReglagesEcran() {
             setProfil(x);
           }}
         />
+        <AjoutSavoirs key={parcours.id} parcours={parcours} onAjoute={setParcours} />
         <LienAction
           titre={libelleMessagesAVenir(messages.length, messagesDeplies)}
           icone={messagesDeplies ? 'moins' : 'plus'}
