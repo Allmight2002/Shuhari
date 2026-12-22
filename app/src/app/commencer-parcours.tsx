@@ -8,6 +8,7 @@ import { ModifierAvantAdoption } from '../composants/EditeurPlan';
 import { BoutonPrincipal, CarteContexte, CarteOption, Chargement, Entete, LienAction, Page, Texte } from '../composants/ui';
 import { ouvrirFichierPlan } from '../fichierPlan';
 import { chercherLecturesEnLigne, creationDisponible, reprendreContexte, reprendrePlanCree } from '../planIA';
+import { completerSavoirsEnLigne } from '../savoirs';
 import { maintenant } from '../horloge';
 import { dejaValidees, phraseDejaValidees, type ResumeParcours } from '../logique/historique';
 import { avertissementCharge, TEXTES_MES_PARCOURS, type IndexParcours } from '../logique/mesParcours';
@@ -78,7 +79,8 @@ export default function CommencerParcours() {
         return;
       }
       const p = r.parcours;
-      // Lectures vérifiées : en arrière-plan, sans bloquer l'arrivée sur la carte.
+      // Faits et mots du jour d'un plan écrit par l'IA, puis lectures vérifiées : en arrière-plan.
+      if (c.ia && p.id) void completerSavoirsEnLigne(p.id, c.contexte?.niveau);
       if (c.ia && p.id && !(p.lectures && p.lectures.length > 0)) {
         const id = p.id;
         void chercherLecturesEnLigne(p.suivi.plan, c.contexte?.niveau).then((l) => (l && l.length > 0 ? rangerLectures(id, l) : null));

@@ -95,7 +95,7 @@ export function InterrupteursRappels({ profil, onChange, plage }: { profil: Prof
         const r = reglageDe(profil, c.id);
         return (
           <View key={c.id} style={st.categorie}>
-            <Interrupteur titre={`${c.icone} ${c.titre}`} effet={c.effet} valeur={r.actif} onChange={(v) => onChange(avecReglage(profil, c.id, { actif: v }))} />
+            <Interrupteur titre={c.titre} effet={c.effet} valeur={r.actif} onChange={(v) => onChange(avecReglage(profil, c.id, { actif: v }))} />
             {r.actif && (
               <ChoixFrequence
                 titre={c.titre}

@@ -40,6 +40,7 @@ import {
   noteDeSeance,
 } from './logique/rappels';
 import { ACTION_TOUCHER, confirmationQuestionInconnue } from './logique/revision';
+import { auteurDe } from './logique/messagerie';
 import { lireJourReporte } from './jourReporte';
 import { aiguiller, categorieDeReponse, categoriePourAction } from './reponses';
 import {
@@ -59,6 +60,8 @@ import {
   marquerRepondue,
   remplacerTout,
 } from './stockage';
+import type { DemandeSavoirs, SavoirsEtape } from '../../ia/savoirs.js';
+import { ajouterSavoirs, garderSavoirs } from './logique/savoirs';
 import type { SauvegardeComplete, TousLesParcours } from './logique/sauvegarde';
 import { erreursReglages } from './parcours';
 
@@ -118,7 +121,10 @@ async function noterFin(p: Parcours): Promise<void> {
 
 export async function enregistrer(p: Parcours, infos?: InfosEntree): Promise<Parcours> {
   return enSerie(async () => {
-    const q = await ecrire(actualiser(p, maintenant()), infos);
+    const range = p.id ? await lire(p.id) : null;
+    const complet =
+      range?.etat === 'ok' ? { ...p, suivi: { ...p.suivi, plan: garderSavoirs(range.parcours.suivi.plan, p.suivi.plan) } } : p;
+    const q = await ecrire(actualiser(complet, maintenant()), infos);
     await programmer(q);
     return q;
   });
@@ -170,6 +176,18 @@ export async function rangerLectures(id: string, lectures: Lecture[]): Promise<P
     const l = await lire(id);
     if (l.etat !== 'ok' || lectures.length === 0) return null;
     return ecrire({ ...l.parcours, lectures });
+  });
+}
+
+/** Range des faits et des mots écrits après le plan (section 15), puis reprogramme les messages. */
+export async function rangerSavoirs(id: string, rangs: readonly number[], demande: DemandeSavoirs, savoirs: readonly SavoirsEtape[]): Promise<Parcours | null> {
+  return enSerie(async () => {
+    const l = await lire(id);
+    if (l.etat !== 'ok') return null;
+    const plan = ajouterSavoirs(l.parcours.suivi.plan, rangs, demande, savoirs);
+    const p = await ecrire({ ...l.parcours, suivi: { ...l.parcours.suivi, plan } });
+    await reprogrammer();
+    return p;
   });
 }
 
@@ -400,6 +418,7 @@ export async function repondreQuestion(jour: string, moment: Moment, reponse: Re
 export async function traiterReponse(r: Notifications.NotificationResponse): Promise<void> {
   const contenu = r.notification.request.content;
   const donnees = contenu.data ?? {};
+  const auteur = auteurDe(contenu.title, donnees);
   const categorie = categorieDeReponse(donnees, contenu.categoryIdentifier ?? null);
   // Toucher la notification elle-même ouvre l'application : aucune réponse à noter.
   if (r.actionIdentifier === ACTION_TOUCHER) return;
@@ -416,7 +435,7 @@ export async function traiterReponse(r: Notifications.NotificationResponse): Pro
       if (!(await marquerRepondue(identifiant))) return;
       const mot = typeof donnees.mot === 'string' ? donnees.mot : null;
       const x = await noterReponseHumeur(jour, moment, reponse, mot);
-      await confirmer(identifiant, x.confirmation, true);
+      await confirmer(identifiant, x.confirmation, auteur, true);
       if (x.parcours) await programmer(x.parcours);
     });
     return;
@@ -431,7 +450,7 @@ export async function traiterReponse(r: Notifications.NotificationResponse): Pro
     if (!categoriePourAction(categorie, r.actionIdentifier, l.parcours.suivi.plan)) {
       // Question d'un ancien plan : rien n'est noté, la confirmation invite à ouvrir l'application.
       const texte = confirmationQuestionInconnue(categorie);
-      if (texte && (await marquerRepondue(identifiant))) await confirmer(identifiant, texte);
+      if (texte && (await marquerRepondue(identifiant))) await confirmer(identifiant, texte, auteur);
       return;
     }
     // Une même réponse peut arriver deux fois (tâche et écran) : une notification ne prend qu'une réponse.
@@ -447,7 +466,7 @@ export async function traiterReponse(r: Notifications.NotificationResponse): Pro
     if (!reponse) return;
     const p = await ecrire(reponse.parcours);
     await noterFin(p);
-    await confirmer(identifiant, reponse.confirmation);
+    await confirmer(identifiant, reponse.confirmation, auteur);
     await programmer(p);
   });
 }

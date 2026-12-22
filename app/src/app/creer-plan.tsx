@@ -25,6 +25,7 @@ import {
 } from '../logique/plan-genere';
 import type { SourcePlan, SourceComplete } from '../parcours';
 import { chercherLecturesEnLigne, creerPlanEnLigne, deposerPlanCree, lireCodeInvitation, retenirCode } from '../planIA';
+import { completerSavoirsEnLigne } from '../savoirs';
 import { ESPACE, type Theme, useStyles, useTheme } from '../theme';
 
 type Phase =
@@ -160,6 +161,7 @@ export default function CreerPlan() {
                 const nouveauId = r.parcours.id;
                 retenirCode(code);
                 void chercherLecturesEnLigne(r.parcours.suivi.plan, contexte.niveau).then((l) => (l && l.length > 0 ? rangerLectures(nouveauId, l) : null));
+                void completerSavoirsEnLigne(nouveauId, contexte.niveau);
                 router.replace('/');
               } finally {
                 setOccupe(false);

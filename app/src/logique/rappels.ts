@@ -15,9 +15,9 @@ import {
   faitsDeLEtape,
   motsAPlacer,
 } from '../../../src/index.js';
-import { compagnonDe } from '../compagnon-choisi';
 import { type Parcours, vueDuJour } from '../parcours';
 import type { LigneASavoir } from './accueil';
+import { enMessage } from './messagerie';
 import { routeReplanifier } from './replanification';
 import { ROUTE_ESPACER, ecartDe, jourPermis, phraseEspacer, propositionEspacer } from './categoriesRappels';
 import { type Profil, profilDe } from '../profil';
@@ -59,7 +59,7 @@ export const CATEGORIE_APRES_MIDI = 'apresmidi';
 export const PREFIXES_LEGERS: Readonly<Record<Moment, string>> = { matin: 'mat-', apresmidi: 'apm-' };
 /** Identifiants des « Le saviez-vous ? » (section 6.4). */
 export const PREFIXE_SAVOIR = 'sav-';
-export const TITRE_SAVOIR = '💡 Le saviez-vous ?';
+export const TITRE_SAVOIR = 'Le saviez-vous ?';
 
 /** Catégories des petites questions : leurs boutons répondent sans ouvrir l'application. */
 export const CATEGORIES_LEGERES: readonly { id: string; boutons: { id: ReponseHumeur; titre: string }[] }[] = (
@@ -275,7 +275,7 @@ function notificationMatin(jour: DateJour, quand: Instant, profil: Profil, mot: 
   return {
     ...base,
     titre: question('matin', jour, profil.prenom),
-    corps: mot ? `Mot du jour : « ${mot.mot} ». ${mot.idee}` : 'Une touche pour répondre, ou rien du tout.',
+    corps: mot ? `Mot du jour : « ${mot.mot} ». ${mot.idee}` : '',
     categorie: CATEGORIE_MATIN,
     donnees,
   };
@@ -306,61 +306,38 @@ export function pourquoi(p: Parcours): string {
   return `Ton objectif : ${o.charAt(0).toLocaleLowerCase('fr')}${o.slice(1)}.`;
 }
 
-/** Titres courts des messages du moteur qui ne rappellent pas la séance. */
-function titreDuMessage(n: NotificationProgrammee, p: Parcours): string {
-  switch (n.cle) {
-    case 'epreuve_disponible': {
-      const e = calculerEtat(p.suivi, jourDe(n.quand)).etapeCourante;
-      return e ? `Épreuve du jalon ${e.index + 1}` : 'Épreuve du jalon';
-    }
-    case 'epreuve_reussie':
-      return 'Jalon validé';
-    case 'epreuve_echouee':
-      return 'Épreuve à retenter';
-    case 'revision':
-      return 'Révision';
-    case 'attend':
-      return 'Le jalon t’attend';
-    case 'absence':
-      return 'On reprend ?';
-    case 'replanification':
-    case 'replanification_date_fixe':
-      return 'Ton plan';
-    default:
-      return 'Shuhari';
-  }
+/** Ce que le texte du moteur ne dit pas toujours : le jalon dont il parle. */
+function precisionDuMessage(n: NotificationProgrammee, texte: string, p: Parcours): string | null {
+  if (/jalon/i.test(texte)) return null;
+  if (n.cle === 'epreuve_reussie') return 'Jalon validé.';
+  if (n.cle !== 'epreuve_disponible') return null;
+  const e = calculerEtat(p.suivi, jourDe(n.quand)).etapeCourante;
+  return e ? `Épreuve du jalon ${e.index + 1}.` : null;
 }
 
 /**
- * Titre et corps d'une notification du moteur. Le rappel de séance dit l'heure et la durée
- * (« Ta séance de 18 h · 30 min ») ; aux niveaux Fatigue et Journée difficile du jour, son
- * titre et son corps proposent la version raccourcie. Ailleurs, le corps reste celui du moteur.
+ * Le message d'une notification du moteur. Le rappel de séance ajoute l'heure et la durée
+ * (« Ta séance de 18 h, 30 min. ») ; aux niveaux Fatigue et Journée difficile du jour, il
+ * propose la version raccourcie. Ailleurs, il reste celui du moteur.
  */
 export function habillerMessage(
   n: NotificationProgrammee,
   texte: string,
   c: Omit<ContexteRappels, 'maintenant'>,
   aujourdhui: DateJour,
-): { titre: string; corps: string } {
+): string {
   const p = c.parcours;
-  if (!CLES_RAPPEL_SEANCE.includes(n.cle)) return { titre: titreDuMessage(n, p), corps: texte };
+  if (!CLES_RAPPEL_SEANCE.includes(n.cle)) return enMessage(texte, precisionDuMessage(n, texte, p));
   const jour = jourDe(n.quand);
   const seance = vueDuJour(p, jour).prochaineSeance;
   const heure = heureDe(n.quand);
-  if (!seance) return { titre: `Ta séance de ${enHeures(heure)}`, corps: texte };
+  if (!seance) return enMessage(texte, `Ta séance de ${enHeures(heure)}.`);
   const niveau = jour === aujourdhui ? niveauDuJour(c, jour) : 'normal';
   const version = versionDe(niveau, seance.duree);
   const d = dureeAdaptee(seance.duree, niveau);
-  if (version === 'allegee') {
-    return { titre: `Séance allégée ${ceSoir(heure)} · ${d} min`, corps: `${pourquoi(p)} ${d} minutes suffisent ${ceSoir(heure)}.` };
-  }
-  if (version === 'courte') {
-    return {
-      titre: `Version courte ${ceSoir(heure)} · ${d} min`,
-      corps: `Journée chargée. ${d} minutes de « ${seance.titre} » comptent plus qu’une séance sautée.`,
-    };
-  }
-  return { titre: `Ta séance de ${enHeures(heure)} · ${seance.duree} min`, corps: texte };
+  if (version === 'allegee') return `${pourquoi(p)} ${d} minutes suffisent ${ceSoir(heure)}.`;
+  if (version === 'courte') return `Journée chargée. ${d} minutes de « ${seance.titre} » comptent plus qu’une séance sautée.`;
+  return enMessage(texte, `Ta séance de ${enHeures(heure)}, ${seance.duree} min.`);
 }
 
 // ---------------------------------------------------------------------------
@@ -531,50 +508,96 @@ export function heureSavoir(r: Reglages): string | null {
   return meilleur === null ? null : enHHMM(meilleur);
 }
 
-/**
- * Le fait du jour : un jour sur deux, un fait de l'étape en cours, qui tourne. Null les autres
- * jours, en fin de parcours, ou quand l'étape n'a pas de fait (plans sans champ « faits »).
- * Lot J6 : `ecart` (2 par défaut) espace les faits, un jour sur quatre ou sur sept.
- */
-export function faitDuJour(p: Parcours, jour: DateJour, aujourdhui: DateJour = jour, ecart = 2): string | null {
+/** Clé des faits déjà envoyés, hors du parcours et de la sauvegarde. */
+export const CLE_FAITS = 'shuhari.faits';
+
+/** Les faits déjà partis et ceux qui sont programmés : un fait n’est envoyé qu’une fois. */
+export interface SuiviFaits {
+  envoyes: string[];
+  programmes: { quand: Instant; fait: string }[];
+}
+
+export function lireFaitsStockes(brut: string | null): SuiviFaits {
+  const vide: SuiviFaits = { envoyes: [], programmes: [] };
+  try {
+    const x: unknown = JSON.parse(brut ?? 'null');
+    if (typeof x !== 'object' || x === null) return vide;
+    const { envoyes, programmes } = x as Record<string, unknown>;
+    return {
+      envoyes: Array.isArray(envoyes) ? envoyes.filter((f): f is string => typeof f === 'string') : [],
+      programmes: Array.isArray(programmes)
+        ? programmes.filter((q): q is SuiviFaits['programmes'][number] => typeof q?.quand === 'string' && typeof q?.fait === 'string')
+        : [],
+    };
+  } catch {
+    return vide;
+  }
+}
+
+/** Un fait programmé dont l’heure est passée est envoyé ; les autres restent à recalculer. */
+export function noterFaitsPasses(s: SuiviFaits, maintenant: Instant): SuiviFaits {
+  const passes = s.programmes.filter((x) => x.quand <= maintenant).map((x) => x.fait);
+  return { envoyes: [...new Set([...s.envoyes, ...passes])], programmes: s.programmes.filter((x) => x.quand > maintenant) };
+}
+
+/** Un jour sur deux au plus ; lot J6 : `ecart` espace les faits, un jour sur quatre ou sur sept. */
+export function jourDeFait(p: Parcours, jour: DateJour, ecart = 2): boolean {
   const n = ecartJours(p.suivi.dateDebut, jour);
-  if (n < 0 || n % ecart !== 1 % ecart) return null;
+  return n >= 0 && n % ecart === 1 % ecart;
+}
+
+/**
+ * Le premier fait jamais envoyé : ceux de l’étape en cours, puis ceux restés des étapes déjà
+ * validées, la plus récente d’abord. Null quand tout a été dit (mieux vaut le silence qu’une
+ * redite), en fin de parcours, ou sans champ « faits » dans le plan.
+ */
+export function prochainFait(p: Parcours, aujourdhui: DateJour, exclus: ReadonlySet<string>): string | null {
   const etat = calculerEtat(p.suivi, aujourdhui);
   if (etat.termine || !etat.etapeCourante) return null;
-  const faits = faitsDeLEtape(indexerEtapes(p.suivi.plan)[etat.etapeCourante.index]!.etape);
-  if (faits.length === 0) return null;
-  return faits[Math.floor(n / ecart) % faits.length]!;
+  const etapes = indexerEtapes(p.suivi.plan);
+  for (let i = etat.etapeCourante.index; i >= 0; i -= 1) {
+    const fait = faitsDeLEtape(etapes[i]!.etape).find((f) => !exclus.has(f));
+    if (fait) return fait;
+  }
+  return null;
 }
 
 export interface NotificationSavoir {
   identifiant: string;
   quand: Instant;
   titre: string;
-  /** Le fait, puis la signature du compagnon sur une ligne à part. */
+  /** Le fait. */
   corps: string;
 }
 
 /**
- * Les « Le saviez-vous ? » des 7 prochains jours : sans bouton, signés par le compagnon, hors
- * du plafond de trois rappels. Rien pendant une absence, ni quand l'interrupteur est coupé.
+ * Les « Le saviez-vous ? » des 7 prochains jours : sans bouton, hors du plafond de trois
+ * rappels. Rien pendant une absence, ni quand l'interrupteur est coupé. `envoyes` : les faits
+ * à ne pas redire ; `joursPris` : les jours où un autre rappel occupe la place.
  */
-export function fileSavoir(p: Parcours, maintenant: Instant, jours = 7): NotificationSavoir[] {
+export function fileSavoir(
+  p: Parcours,
+  maintenant: Instant,
+  jours = 7,
+  { envoyes = [], joursPris = new Set<DateJour>() }: { envoyes?: readonly string[]; joursPris?: ReadonlySet<DateJour> } = {},
+): NotificationSavoir[] {
   const profil = profilDe(p);
   if (!profil.saviezVous) return [];
   const ecart = ecartDe(profil, 'saviezVous');
   const heure = heureSavoir(p.reglages);
   if (!heure) return [];
   const aujourdhui = jourDe(maintenant);
-  const nom = compagnonDe(p).nom;
+  const exclus = new Set(envoyes);
   const file: NotificationSavoir[] = [];
   for (let i = 0; i < jours; i += 1) {
     const jour = ajouterJours(aujourdhui, i);
     const quand: Instant = `${jour}T${heure}`;
-    if (quand <= maintenant || jour < p.suivi.dateDebut) continue;
+    if (quand <= maintenant || joursPris.has(jour) || !jourDeFait(p, jour, ecart)) continue;
     if (calculerEtat(p.suivi, jour).situation === 'absence') continue;
-    const fait = faitDuJour(p, jour, aujourdhui, ecart);
-    if (!fait) continue;
-    file.push({ identifiant: `${PREFIXE_SAVOIR}${jour}`, quand, titre: TITRE_SAVOIR, corps: `${fait}\n— ${nom}` });
+    const fait = prochainFait(p, aujourdhui, exclus);
+    if (!fait) break;
+    exclus.add(fait);
+    file.push({ identifiant: `${PREFIXE_SAVOIR}${jour}`, quand, titre: TITRE_SAVOIR, corps: fait });
   }
   return file;
 }
