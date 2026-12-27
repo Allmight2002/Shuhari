@@ -29,9 +29,26 @@ longueur des blocs).
 - `src/entrainement.ts` calcule les séries du jour : la quantité de départ, puis la part du
   dernier test réussi, l'ajout de la semaine, l'allègement avant le test.
 - Le test de fin de bloc demande un nombre par mesure. Le bloc est validé quand aucune mesure
-  ne recule par rapport au dernier résultat retenu.
+  ne recule par rapport au dernier résultat retenu (sauf routine sans date de fin, section 4).
 
-## 4. Limites connues
+## 4. La routine sans date de fin
+
+> Demande du 27 décembre 2026 (« Sans date de fin », puis « Oui, code ça ») : des séances types
+> qui reviennent chaque semaine jusqu'à ce que la personne arrête.
+
+- Sans date précise ni « date imposée », l'application envoie `sans_fin: true`. La durée choisie
+  au formulaire ne compte alors pas pour un entraînement. Une date précise garde une fin.
+- La fonction serveur écrit la première année (52 semaines) et marque le programme
+  (`programme.sans_fin`). Les types « apprentissage » et « mixte » gardent leur date de fin.
+- Le moteur garde toujours un bloc d'avance : quand le dernier bloc commence, il en ajoute un
+  (`prolongerRoutine`), avec les séances types de la dernière phase. Les exercices sans mesure
+  ne montent plus, les autres suivent les tests.
+- Le test ne bloque pas : un résultat plus faible fait baisser les répétitions.
+- L'application n'affiche ni total de séances ni date d'arrivée. La routine s'arrête depuis
+  « Mes parcours ».
+- Un programme créé avant cette version ne change pas.
+
+## 5. Limites connues
 
 - Recalculer un parcours repart d'un nouveau test de départ : les anciens résultats ne sont
   pas repris.

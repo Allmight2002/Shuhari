@@ -92,6 +92,7 @@ export const QUESTIONS_DIAGNOSTIC = {
       { valeur: 52, libelle: '1 an' },
     ] as ChoixDiagnostic<number>[],
     dateImposee: 'C’est une date imposée (examen, concours)',
+    detailSansFin: 'Pour t’entraîner, la durée ne compte pas : ta routine continue, sauf date précise ou imposée.',
   },
   seances: {
     titre: 'Combien de séances par semaine ?',
@@ -196,6 +197,8 @@ export function demandeDepuisDiagnostic(
   if (d.pourquoi.trim() !== '') demande.motivation = d.pourquoi.trim();
   if (d.niveauVise.trim() !== '') demande.niveau_vise = d.niveauVise.trim();
   if (historique && historique.length > 0) demande.historique = historique;
+  // Sans date précise ni imposée, un entraînement n'a pas de fin (la fonction serveur ignore ce champ sinon).
+  if (demande.echeance === 'souple') demande.sans_fin = true;
   return demande;
 }
 
@@ -404,7 +407,8 @@ function detailEntrainement(plan: Plan): LigneDetail[] {
   plan.competences.forEach((c, ic) => {
     const seances = c.etapes.flatMap((e) => e.seances);
     const semaines = c.etapes.reduce((n, e) => n + Math.max(0, ...e.seances.map((s) => s.semaine ?? 0)), 0);
-    lignes.push({ niveau: 0, texte: `${ic + 1}. ${c.titre} : ${pluriel(semaines, 'semaine')}, ${pluriel(c.etapes.length, 'test')}` });
+    const suite = programme.sans_fin && ic === plan.competences.length - 1 ? 'puis sans fin' : pluriel(c.etapes.length, 'test');
+    lignes.push({ niveau: 0, texte: `${ic + 1}. ${c.titre} : ${pluriel(semaines, 'semaine')}, ${suite}` });
     const modeles = [...new Set(seances.flatMap((s) => (s.modele === undefined ? [] : [s.modele])))].sort((a, b) => a - b);
     for (const i of modeles) {
       const m = programme.modeles[i];

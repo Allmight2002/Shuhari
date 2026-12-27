@@ -1,5 +1,5 @@
 import * as mots from './mots';
-import { ajouterJours, calculerEtat, type DateJour, pluriel, rythmeNecessaire, type Suivi } from '../../../src/index.js';
+import { ajouterJours, calculerEtat, type DateJour, estSansFin, pluriel, rythmeNecessaire, type Suivi } from '../../../src/index.js';
 import { jourDe, type Parcours, type VueDuJour } from '../parcours';
 import { nouveauBilan, routeBilan } from './bilan';
 import { etatCompagnonDepuis, messageCompagnon } from './compagnon';
@@ -219,7 +219,7 @@ export interface ContenuContexte {
 export function phrasePlanQuiGlisse(suivi: Suivi, aujourdhui: DateJour): string {
   const n = rythmeNecessaire(suivi, aujourdhui);
   if (suivi.plan.echeance === 'fixe' && n && !n.tenable) return 'La date fixée ne peut plus être tenue.';
-  if (!n || !n.tenable) return 'Décaler les dates te permet de garder ton rythme.';
+  if (!n || !n.tenable || estSansFin(suivi.plan)) return 'Décaler les dates te permet de garder ton rythme.';
   const verbe = n.seancesParSemaine > 1 ? 'suffisent' : 'suffit';
   return `${pluriel(n.seancesParSemaine, 'séance')} par semaine ${verbe} pour arriver ${enMois(suivi.plan.date_cible, aujourdhui)}.`;
 }
@@ -287,9 +287,12 @@ export function ouEnEs(p: Parcours, aujourdhui: DateJour): OuEnEs {
   const c = etatCompagnonDepuis(p, etat);
   const sobre = c.registre === 'sobre';
   const prevues = sobre ? 'prévues par le plan à ce jour' : `pour ${c.compagnon.nom}`;
+  const total = etat.sansFin ? '' : ` sur ${etat.totalSeances}`;
   const lignes = [
-    `${pluriel(etat.seancesUtilisateur, 'séance')} faite${etat.seancesUtilisateur > 1 ? 's' : ''} sur ${etat.totalSeances}, ${etat.seancesCompagnon} ${prevues}.`,
-    `${pluriel(etat.jalonsValides, 'jalon')} validé${etat.jalonsValides > 1 ? 's' : ''} sur ${totalJalons(p)}.`,
+    `${pluriel(etat.seancesUtilisateur, 'séance')} faite${etat.seancesUtilisateur > 1 ? 's' : ''}${total}, ${etat.seancesCompagnon} ${prevues}.`,
+    etat.sansFin
+      ? `${pluriel(etat.jalonsValides, 'test')} passé${etat.jalonsValides > 1 ? 's' : ''}.`
+      : `${pluriel(etat.jalonsValides, 'jalon')} validé${etat.jalonsValides > 1 ? 's' : ''} sur ${totalJalons(p)}.`,
   ];
   if (etat.dateProjetee) lignes.push(`Arrivée au rythme actuel : ${jourEnLong(etat.dateProjetee, aujourdhui)}.`);
   const message = messageCompagnon(p.suivi, p.reglages, etat);

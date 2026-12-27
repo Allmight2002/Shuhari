@@ -90,6 +90,8 @@ export interface Galaxie {
   compagnon: CompagnonSurLaCarte;
   /** Planète en cours (celle de l'utilisateur), ou null si le parcours est terminé. */
   enCours: number | null;
+  /** Routine sans date de fin : le nombre d'étapes affiché n'est pas un total. */
+  sansFin?: true;
   /** Une phrase : où en est le parcours. */
   resume: string;
 }
@@ -309,6 +311,7 @@ export function construireGalaxie(plan: Plan, etat: Etat, compagnon: EtatCompagn
     etoiles: d.etoiles,
     compagnon: surLaCarte,
     enCours: courante ? courante.index : null,
+    ...(etat.sansFin ? { sansFin: true as const } : {}),
     resume: resume(etat, planetes.length, soleils.length),
   };
 }
@@ -318,7 +321,7 @@ function resume(etat: Etat, totalEtapes: number, totalCompetences: number): stri
     return `Parcours terminé : toutes les ${mots.etape(true)} sont ${mots.allumeEtape(2)} et tous les ${mots.competence(true)} brillent.`;
   const acquises = `${etat.competencesAcquises} compétence${etat.competencesAcquises > 1 ? 's' : ''} acquise${etat.competencesAcquises > 1 ? 's' : ''} sur ${totalCompetences}`;
   const numero = (etat.etapeCourante?.index ?? 0) + 1;
-  return `Étape ${numero} sur ${totalEtapes} · ${acquises}`;
+  return `Étape ${numero}${etat.sansFin ? '' : ` sur ${totalEtapes}`} · ${acquises}`;
 }
 
 /** La galaxie du parcours un jour donné. */

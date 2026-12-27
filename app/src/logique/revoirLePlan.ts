@@ -1,4 +1,4 @@
-import { type DateJour, type Instant, type Resultat, type Suivi, SEUILS, jourDe, pluriel } from '../../../src/index.js';
+import { type DateJour, type Instant, type Resultat, type Suivi, SEUILS, estSansFin, jourDe, pluriel } from '../../../src/index.js';
 import type { RenvoiReplanification } from './bloque';
 import {
   type Choix,
@@ -7,6 +7,7 @@ import {
   appliquerChoix,
   carteRetard,
   optionsProposees,
+  prochainTest,
 } from './replanification';
 
 /**
@@ -63,11 +64,14 @@ export function effetCourt(suivi: Suivi, choix: Choix, valeur: number, quand: In
   const r = appliquerChoix(suivi, choix, valeur, quand);
   if (!r.ok) return r;
   const aujourdhui = jourDe(quand);
-  const arrivee = `arrivée le ${dateCourte(r.valeur.plan.date_cible, aujourdhui)}`;
+  // Une routine n'a pas d'arrivée : on dit quand tombe le prochain test.
+  const arrivee = estSansFin(suivi.plan)
+    ? `prochain test le ${dateCourte(prochainTest(r.valeur, aujourdhui), aujourdhui)}`
+    : `arrivée le ${dateCourte(r.valeur.plan.date_cible, aujourdhui)}`;
   const rythme = r.valeur.plan.rythme.seances_par_semaine;
   switch (choix) {
     case 'decaler':
-      return { ok: true, valeur: `Arrivée le ${dateCourte(r.valeur.plan.date_cible, aujourdhui)} · rythme inchangé` };
+      return { ok: true, valeur: `${arrivee.charAt(0).toUpperCase()}${arrivee.slice(1)} · rythme inchangé` };
     case 'alleger':
     case 'intensifier':
       return { ok: true, valeur: `${parSemaine(rythme)} · ${arrivee}` };

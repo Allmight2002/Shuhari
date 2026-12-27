@@ -9,7 +9,7 @@ import {
 import { calculerEtat } from "./etat.js";
 import { type ErreurAction, ajouter, verifierInstant } from "./journal.js";
 import { fileDeRevision } from "./revisions.js";
-import { dernieresMesures, mesuresCompletes } from "./entrainement.js";
+import { dernieresMesures, estSansFin, mesuresCompletes, prolongerRoutine } from "./entrainement.js";
 import { SEUILS } from "./seuils.js";
 import type { CleMessage, Etape, Evenement, Plan, Resultat, ResultatsMesures, Suivi } from "./types.js";
 
@@ -111,14 +111,22 @@ export function passerEpreuve(
   if (!etat.epreuveDisponible || !etat.etapeCourante) return { ok: false, erreur: "epreuve_indisponible" };
   const tentative = numeroTentative(suivi, etat.etapeCourante.index);
   if (!reponseConforme(etat.etapeCourante.etape, reponse, tentative)) return { ok: false, erreur: "reponses_invalides" };
-  const evaluation = evaluerEpreuve(etat.etapeCourante.etape, reponse, tentative, dernieresMesures(suivi.journal));
-  const nouveau = ajouter(suivi, {
+  // Routine sans date de fin : le test règle les répétitions, à la hausse comme à la baisse ;
+  // il ne bloque pas, sinon un jour de moins bonne forme arrêterait la routine.
+  const sansFin = estSansFin(suivi.plan);
+  const precedentes = sansFin ? {} : dernieresMesures(suivi.journal);
+  const evaluation = evaluerEpreuve(etat.etapeCourante.etape, reponse, tentative, precedentes);
+  const note = ajouter(suivi, {
     type: "epreuve",
     quand,
     etape: etat.etapeCourante.index,
     reussie: evaluation.reussie,
     ...(reponse.type === "mesures" ? { mesures: reponse.valeurs } : {}),
   });
+  const nouveau =
+    sansFin && evaluation.reussie
+      ? { ...note, plan: prolongerRoutine(note.plan, etat.jalonsValides + 1, jourDe(quand)) }
+      : note;
   return { ok: true, valeur: { suivi: nouveau, evaluation } };
 }
 

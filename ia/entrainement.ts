@@ -46,6 +46,19 @@ export interface ProgrammeIA {
   phases: PhaseIA[];
 }
 
+/** Ce que l'IA écrit d'avance pour une routine sans date de fin : la première année. */
+export const SEMAINES_ROUTINE = 52;
+
+/** Un entraînement sans date de fin : demandé par l'application, et pour ce type seulement. */
+export function estRoutine(d: Pick<DemandePlan, "sans_fin">, type: TypeParcours): boolean {
+  return d.sans_fin === true && type === "entrainement";
+}
+
+/** La demande d'une routine : la date choisie au formulaire ne compte pas, on écrit la première année. */
+export function demandeDeRoutine(d: DemandePlan): DemandePlan {
+  return { ...d, date_cible: ajouterJours(d.depart, SEMAINES_ROUTINE * 7), echeance: "souple" };
+}
+
 /** Semaines entières du programme : le dernier test tombe au plus tard à la date visée. */
 export function semainesDuProgramme(d: Pick<DemandePlan, "depart" | "date_cible">): number {
   return Math.max(2, Math.floor(ecartJours(d.depart, d.date_cible) / 7));
@@ -193,10 +206,12 @@ export function decouperEnBlocs(semaines: number, parBloc: number): number[] {
 
 export const CONSIGNE_TEST = "Fais le test : donne ton maximum à chaque mesure, sans tricher sur la forme.";
 export const CRITERE_TEST = "Aucune mesure en baisse depuis ton dernier test.";
+export const CRITERE_ROUTINE = "Note ton maximum : tes prochaines séries partent de ce résultat.";
 export const TITRE_TEST_DEPART = "Test de départ";
 
 /** Déroule le programme en un plan daté : une compétence par phase, une étape par bloc, un test à la fin de chaque bloc. */
 export function developper(p: ProgrammeIA, d: DemandePlan, type: TypeParcours): Resultat<Plan, string[]> {
+  const routine = estRoutine(d, type);
   const rythme = d.seances_par_semaine;
   const modeles: ModeleSeance[] = [];
   const competences: Competence[] = [];
@@ -238,7 +253,7 @@ export function developper(p: ProgrammeIA, d: DemandePlan, type: TypeParcours): 
           epreuve: {
             type: "mesure",
             consigne: phase.verification ? `${CONSIGNE_TEST} Vérifie aussi : ${phase.verification}` : CONSIGNE_TEST,
-            critere_reussite: CRITERE_TEST,
+            critere_reussite: routine ? CRITERE_ROUTINE : CRITERE_TEST,
             mesures: p.mesures.map((m) => m.nom),
           },
         },
@@ -263,7 +278,12 @@ export function developper(p: ProgrammeIA, d: DemandePlan, type: TypeParcours): 
     echeance: d.echeance,
     ...(p.adaptation !== undefined && d.motivation !== undefined ? { adaptation: p.adaptation } : {}),
     type,
-    programme: { allegement: p.allegement, mesures: p.mesures, modeles },
+    programme: {
+      allegement: p.allegement,
+      mesures: p.mesures,
+      modeles,
+      ...(routine ? { sans_fin: { semaines_par_bloc: p.semaines_par_bloc } } : {}),
+    },
     competences,
   };
   const { plan } = nettoyerAdaptation(brut);

@@ -183,6 +183,10 @@ function validerProgramme(pr: unknown, e: Erreurs): { mesures: Map<string, unkno
     return { mesures, modeles: 0 };
   }
   if (!estNombre(pr["allegement"], 0.3, 1)) e.ajouter(`${c}.allegement`, "nombre entre 0,3 et 1 attendu");
+  const routine = pr["sans_fin"];
+  if (routine !== undefined && !(estObjet(routine) && estEntier(routine["semaines_par_bloc"], 1, 12))) {
+    e.ajouter(`${c}.sans_fin.semaines_par_bloc`, "entier entre 1 et 12 attendu");
+  }
 
   const liste = pr["mesures"];
   if (!Array.isArray(liste) || liste.length > MESURES_MAX) {

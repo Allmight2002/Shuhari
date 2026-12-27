@@ -212,7 +212,11 @@ export function ligneEnCours(p: Parcours, aujourdhui: DateJour): string {
   const total = totalSeances(p.suivi.plan);
   const seance = Math.min(etat.seancesUtilisateur + 1, total);
   const n = competencesValidees(p, aujourdhui).filter(Boolean).length;
-  const debut = etat.termine ? `${total} séances sur ${total}` : `Séance ${seance} sur ${total}`;
+  const debut = etat.termine
+    ? `${total} séances sur ${total}`
+    : etat.sansFin
+      ? `Séance ${etat.seancesUtilisateur + 1}`
+      : `Séance ${seance} sur ${total}`;
   return `${debut} · ${validees(n)} sur ${p.suivi.plan.competences.length}`;
 }
 
@@ -266,7 +270,7 @@ export function pastilles(liste: readonly { id: string; parcours: Parcours }[], 
     return {
       id,
       libelle: raccourcir(parcours.suivi.plan.objectif),
-      progression: `Séance ${Math.min(etat.seancesUtilisateur + 1, total)}/${total}`,
+      progression: etat.sansFin ? `Séance ${etat.seancesUtilisateur + 1}` : `Séance ${Math.min(etat.seancesUtilisateur + 1, total)}/${total}`,
       attend: !etat.termine && !etat.epreuveDisponible && !fait,
       affichee: id === affiche,
     };

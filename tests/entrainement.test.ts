@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { DemandePlan } from "../ia/contrat.js";
+import { type DemandePlan, validerDemande } from "../ia/contrat.js";
 import { CONSIGNE_TEST, decouperEnBlocs, developper, lireProgramme, semainesDuProgramme } from "../ia/entrainement.js";
 import { fournisseurFaux } from "../ia/faux.js";
 import { bornerApprentissage, genererPlan } from "../ia/generation.js";
-import { feuilleDuJour } from "../app/src/logique/accueil";
+import { compteur, enTeteParcours, feuilleDuJour } from "../app/src/logique/accueil";
 import { ajouterSavoirs, demandeSavoirsDe, etapesACompleter } from "../app/src/logique/savoirs";
 import { epreuveDuJour, lireSaisies, tenterEpreuve } from "../app/src/logique/epreuve";
-import { detailPlan } from "../app/src/logique/plan-genere";
+import { DIAGNOSTIC_PAR_DEFAUT, demandeDepuisDiagnostic, detailPlan } from "../app/src/logique/plan-genere";
+import { ligneEnCours } from "../app/src/logique/mesParcours";
+import { phrasesBienvenue } from "../app/src/logique/reglages";
+import { apercu } from "../app/src/logique/replanification";
 import { apercuPlan, lignesApercu, lireDonneesPlan } from "../app/src/logique/plan-importe";
 import { type Parcours, REGLAGES_PAR_DEFAUT, avancer, nouveauParcours, vueDuJour } from "../app/src/parcours";
 import {
@@ -14,7 +17,12 @@ import {
   type Plan,
   ajouterJours,
   calculerEtat,
+  declarerSeance,
+  demarrerSuivi,
   dernieresMesures,
+  modifierSuivi,
+  passerEpreuve,
+  type Suivi,
   exporterJournal,
   importerJournal,
   indexerEtapes,
@@ -262,5 +270,149 @@ describe("EN4 · dans l'application", () => {
 
   it("lit les champs saisis, virgule comprise, et laisse de côté ce qui n'est pas un nombre", () => {
     expect(lireSaisies({ a: " 12 ", b: "1,5", c: "", d: "beaucoup", e: "-3" })).toEqual({ a: 12, b: 1.5 });
+  });
+});
+
+describe("EN5 · routine sans date de fin", () => {
+  /** Le formulaire laissé sur sa durée par défaut : 6 semaines, sans date précise. */
+  const COURTE: DemandePlan = { ...DEMANDE, date_cible: ajouterJours(DEPART, 6 * 7), type: "entrainement", sans_fin: true };
+  const programme = { ok: true as const, texte: REPONSE, coupee: false };
+
+  async function planGenere(d: DemandePlan): Promise<{ plan: Plan; prompt: string }> {
+    const f = fournisseurFaux([programme]);
+    const r = await genererPlan(d, f);
+    if (!r.ok) throw new Error(r.message);
+    const lu = lireDonneesPlan(r.fichier, { liensVerifies: false, pied: "" });
+    if (!lu.ok) throw new Error(lu.raison);
+    return { plan: lu.source.plan, prompt: f.recus[0]![1]!.content };
+  }
+
+  /** Déclare les séances puis passe le test, bloc après bloc ; `mesure` : le résultat du test numéro i. */
+  function jouer(suivi: Suivi, tests: number, mesure: (i: number) => number): Suivi {
+    let s = suivi;
+    let jour = calculerEtat(s, DEPART).seancesUtilisateur;
+    for (let i = 0; i < tests; i += 1) {
+      const fin = calculerEtat(s, ajouterJours(DEPART, jour)).etapeCourante!.fin;
+      while (calculerEtat(s, ajouterJours(DEPART, jour)).seancesUtilisateur < fin) {
+        jour += 1;
+        s = ok(declarerSeance(s, `${ajouterJours(DEPART, jour)}T19:00`));
+      }
+      const r = passerEpreuve(s, `${ajouterJours(DEPART, jour)}T20:00`, { type: "mesures", valeurs: { "Pompes d'affilée": mesure(i) } });
+      s = ok(r).suivi;
+    }
+    return s;
+  }
+
+  it("l'application ne demande une routine que sans date précise ni imposée", () => {
+    const d = { ...DIAGNOSTIC_PAR_DEFAUT, objectif: "Me renforcer avec des pompes" };
+    expect(demandeDepuisDiagnostic(d, DEPART).sans_fin).toBe(true);
+    expect(demandeDepuisDiagnostic({ ...d, dateVisee: "01/03/2027" }, DEPART).sans_fin).toBeUndefined();
+    expect(demandeDepuisDiagnostic({ ...d, dateImposee: true }, DEPART).sans_fin).toBeUndefined();
+  });
+
+  it("le contrat garde sans_fin quand il est vrai, et refuse autre chose qu'un booléen", () => {
+    expect(ok(validerDemande(COURTE)).sans_fin).toBe(true);
+    expect("sans_fin" in ok(validerDemande({ ...COURTE, sans_fin: false }))).toBe(false);
+    expect(validerDemande({ ...COURTE, sans_fin: "oui" }).ok).toBe(false);
+  });
+
+  it("le serveur écrit la première année et marque la routine, quelle que soit la durée choisie", async () => {
+    const { plan, prompt } = await planGenere(COURTE);
+    expect(prompt).toContain("pas de date de fin");
+    expect(prompt).toContain("52 semaines");
+    expect(plan.programme!.sans_fin).toEqual({ semaines_par_bloc: 4 });
+    expect(plan.date_cible).toBe(ajouterJours(DEPART, 52 * 7));
+    expect(totalSeances(plan)).toBe(156);
+    expect(indexerEtapes(plan)[0]!.etape.jalon.epreuve.critere_reussite).toBe(
+      "Note ton maximum : tes prochaines séries partent de ce résultat.",
+    );
+  });
+
+  it("une date précise, une application d'avant ou un objectif mixte gardent une date de fin", async () => {
+    for (const d of [{ ...COURTE, sans_fin: false }, { ...COURTE, type: "mixte" as const }]) {
+      const { plan, prompt } = await planGenere(d);
+      expect(plan.programme!.sans_fin).toBeUndefined();
+      expect(totalSeances(plan)).toBe(18);
+      expect(prompt).not.toContain("pas de date de fin");
+    }
+  });
+
+  it("deux ans plus tard la routine continue, au niveau atteint la première année", async () => {
+    const { plan } = await planGenere(COURTE);
+    const depart = ok(demarrerSuivi(plan, DEPART));
+    const unAn = indexerEtapes(plan).length;
+    const s = jouer(depart, unAn * 2, () => 20);
+    const etapes = indexerEtapes(s.plan);
+    const etat = calculerEtat(s, ajouterJours(DEPART, 364 * 2));
+    expect(etat.termine).toBe(false);
+    expect(etat.sansFin).toBe(true);
+    expect(etat.dateProjetee).toBeNull();
+    expect(etapes).toHaveLength(unAn * 2 + 2);
+    // Les blocs ajoutés : quatre semaines, la dernière allégée, les séances types de la dernière phase à tour de rôle.
+    const ajoute = etapes.at(-1)!.etape;
+    expect(ajoute.seances).toHaveLength(12);
+    expect(ajoute.titre).toMatch(/^Intensité, bloc \d+$/);
+    const suite = etapes.slice(-2).flatMap((x) => x.etape.seances.map((y) => y.titre));
+    expect(new Set(suite)).toEqual(new Set(["Haut du corps", "Jambes"]));
+    expect(suite.every((t, i) => i === 0 || t !== suite[i - 1])).toBe(true);
+    expect(ajoute.seances.slice(-3).every((x) => x.allegee)).toBe(true);
+    expect(etapes.map((x) => x.etape.jalon.date)).toEqual([...etapes.map((x) => x.etape.jalon.date)].sort());
+    expect(s.plan.date_cible).toBe(ajoute.jalon.date);
+    // Un exercice sans mesure ne monte plus après la première année.
+    const quantites = (es: typeof etapes) =>
+      es.flatMap((x) => x.etape.seances.filter((y) => !y.allegee).map((y) => quantitePrevue(corde, y, 0.7, {})));
+    expect(Math.max(...quantites(etapes.slice(unAn)))).toBeLessThanOrEqual(Math.max(...quantites(etapes.slice(0, unAn))));
+    expect(validerPlanAvecCatalogue(s.plan, []).ok).toBe(true);
+    const relu = importerJournal(exporterJournal(s, { ...REGLAGES_PAR_DEFAUT }, `${ajouterJours(DEPART, 800)}T19:00`), []);
+    expect(relu.ok && relu.valeur.suivi.plan).toEqual(s.plan);
+  });
+
+  it("un test moins bon ne bloque pas : les répétitions baissent avec", async () => {
+    const { plan } = await planGenere(COURTE);
+    const s = jouer(ok(demarrerSuivi(plan, DEPART)), 2, (i) => [20, 16][i]!);
+    expect(calculerEtat(s, ajouterJours(DEPART, 60)).jalonsValides).toBe(2);
+    expect(dernieresMesures(s.journal)).toEqual({ "Pompes d'affilée": 16 });
+  });
+
+  it("retirer un bloc à venir n'arrête pas la routine", async () => {
+    const { plan } = await planGenere(COURTE);
+    // On va jusqu'au dernier bloc écrit d'avance : il ne reste que lui et celui qui le suit.
+    const n = indexerEtapes(plan).length;
+    const s = jouer(ok(demarrerSuivi(plan, DEPART)), n - 1, () => 20);
+    const avant = indexerEtapes(s.plan);
+    const derniere = s.plan.competences.length - 1;
+    const r = ok(
+      modifierSuivi(s, `${ajouterJours(DEPART, 600)}T19:00`, {
+        action: "retirer_etape",
+        competence: derniere,
+        etape: s.plan.competences[derniere]!.etapes.length - 1,
+      }),
+    );
+    expect(indexerEtapes(r.plan)).toHaveLength(avant.length);
+  });
+
+  it("dans l'application : ni total ni date d'arrivée", async () => {
+    const { plan } = await planGenere(COURTE);
+    const source = { plan, depart: DEPART, catalogue: [] };
+    expect(lignesApercu(apercuPlan(source, DEPART), (j) => j)).toEqual([
+      "4 phases, puis ta routine continue.",
+      "3 par semaine, d’environ 30 minutes.",
+      "Pas de date de fin : un test toutes les 4 semaines règle tes répétitions.",
+    ]);
+    expect(detailPlan(source).map((l) => l.texte)).toContain("4. Intensité : 13 semaines, puis sans fin");
+    expect(phrasesBienvenue(plan, plan.date_cible, DEPART)[1]).toBe("Pas de date de fin : ta routine continue aussi longtemps que tu veux.");
+
+    let p = ok(nouveauParcours({ ...REGLAGES_PAR_DEFAUT, heureEnvoi: "08:00" }, DEPART, source));
+    p = ok(avancer(p, `${DEPART}T19:00`, undefined, 1, { "Pompes d'affilée": 20 }));
+    const jour = ajouterJours(DEPART, 1);
+    const vue = vueDuJour(p, jour);
+    expect(compteur(vue)).toEqual({ valeur: 1, max: 12, legende: "1 séance faite" });
+    expect(enTeteParcours(vue, jour).lignes).toEqual(["1 séance faite."]);
+    expect(ligneEnCours(p, jour)).toBe("Séance 2 · 0 compétence validée sur 4");
+    const f = feuilleDuJour(p, vue, jour);
+    expect(f.type === "seance" && f.repere).toBe("Bloc 1 · test dans 11 séances");
+    const dit = ok(apercu(p.suivi, "decaler", 7, `${jour}T19:00`));
+    expect(dit).toContain("prochain test prévu le");
+    expect(dit).not.toContain("arrivée");
   });
 });

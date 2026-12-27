@@ -1,3 +1,5 @@
+import { type DateJour, ajouterJours, maxDate } from "./dates.js";
+import { indexerEtapes } from "./plan.js";
 import type { Evenement, Exercice, Plan, ResultatsMesures, Seance, UniteExercice, ModeleSeance } from "./types.js";
 
 /**
@@ -84,4 +86,75 @@ export function exercicesDeSeance(plan: Plan, seance: Seance, mesures: Resultats
       avant: avant !== null && avant < q ? libelleQuantite(ex.series, avant, ex.unite) : null,
     };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Routine sans date de fin (docs/spec-entrainement.md, section 4)
+// ---------------------------------------------------------------------------
+
+/** Blocs non validés gardés devant soi, celui en cours compris. */
+export const BLOCS_D_AVANCE = 2;
+
+/** Vrai pour un entraînement sans date de fin. */
+export function estSansFin(plan: Plan): boolean {
+  return plan.programme?.sans_fin !== undefined;
+}
+
+/**
+ * Ajoute à la fin d'une routine les blocs qu'il faut pour qu'il en reste BLOCS_D_AVANCE à
+ * valider. Un bloc ajouté reprend les séances types de la dernière phase, au même rang
+ * (`bloc`) : les exercices sans mesure ne montent plus, les autres suivent les tests.
+ * Rend le plan reçu, inchangé, quand il n'y a rien à ajouter.
+ */
+export function prolongerRoutine(plan: Plan, jalonsValides: number, aujourdhui: DateJour): Plan {
+  if (!estSansFin(plan) || indexerEtapes(plan).length - jalonsValides >= BLOCS_D_AVANCE) return plan;
+  const copie = structuredClone(plan);
+  while (indexerEtapes(copie).length - jalonsValides < BLOCS_D_AVANCE) {
+    if (!ajouterBloc(copie, aujourdhui)) return plan;
+  }
+  return copie;
+}
+
+/** Ajoute un bloc à la dernière phase ; faux quand le plan n'a plus de séance type à reprendre. */
+function ajouterBloc(plan: Plan, aujourdhui: DateJour): boolean {
+  const { modeles, sans_fin } = plan.programme!;
+  const repris = (s: Seance) => s.modele !== undefined && modeles[s.modele] !== undefined && !modeles[s.modele]!.test;
+  const etapes = indexerEtapes(plan);
+  const source = [...etapes].reverse().find((x) => x.etape.seances.some(repris));
+  const derniere = etapes.at(-1);
+  if (!source || !derniere || !sans_fin) return false;
+
+  const dejaFaites = plan.competences[source.competence]!.etapes.flatMap((e) => e.seances).filter(repris);
+  const tour = [...new Set(dejaFaites.map((s) => s.modele!))].sort((a, b) => a - b);
+  const precedente = dejaFaites.at(-1)!;
+  let rang = tour.indexOf(precedente.modele!) + 1;
+
+  const semaines = sans_fin.semaines_par_bloc;
+  const seances: Seance[] = [];
+  for (let semaine = 1; semaine <= semaines; semaine += 1) {
+    for (let s = 0; s < plan.rythme.seances_par_semaine; s += 1) {
+      const modele = tour[rang % tour.length]!;
+      rang += 1;
+      seances.push({
+        titre: modeles[modele]!.titre,
+        duree_min: modeles[modele]!.duree_min,
+        modele,
+        semaine,
+        bloc: precedente.bloc ?? 0,
+        ...(semaine === semaines && semaines >= 3 ? { allegee: true } : {}),
+      });
+    }
+  }
+
+  const competence = plan.competences.at(-1)!;
+  // Un test passé tard ne date pas le bloc suivant dans le passé.
+  const date = ajouterJours(maxDate(derniere.etape.jalon.date, aujourdhui), semaines * 7);
+  competence.etapes.push({
+    titre: `${competence.titre}, bloc ${competence.etapes.length + 1}`,
+    notions: [...source.etape.notions],
+    seances,
+    jalon: { date, epreuve: structuredClone(source.etape.jalon.epreuve) },
+  });
+  plan.date_cible = maxDate(plan.date_cible, date);
+  return true;
 }

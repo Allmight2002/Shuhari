@@ -86,6 +86,11 @@ export interface ProgrammeEntrainement {
   allegement: number;
   mesures: Mesure[];
   modeles: ModeleSeance[];
+  /**
+   * Routine sans date de fin : un bloc de `semaines_par_bloc` semaines s'ajoute à la suite
+   * avant qu'il n'en manque. Absent : un programme qui s'arrête à sa date visée.
+   */
+  sans_fin?: { semaines_par_bloc: number };
 }
 
 /** Résultats d'un test, par nom de mesure. */

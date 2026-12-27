@@ -295,6 +295,7 @@ export default function CreerPlan() {
           <CarteOption key={c.valeur} titre={c.libelle} compacte selectionne={d.semaines === c.valeur} onPress={() => maj({ semaines: c.valeur })} />
         ))}
         <CarteOption titre={Q.semaines.dateImposee} compacte selectionne={d.dateImposee} onPress={() => maj({ dateImposee: !d.dateImposee })} />
+        {!d.dateImposee && !d.dateVisee.trim() && <Texte variante="secondaire">{Q.semaines.detailSansFin}</Texte>}
       </Question>
 
       <Question titre={Q.seances.titre}>

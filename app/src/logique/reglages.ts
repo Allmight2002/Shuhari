@@ -76,6 +76,12 @@ export function dureeMoyenne(plan: Plan): number {
  */
 export function phrasesBienvenue(plan: Plan, cible: DateJour | null, aujourdhui: DateJour): string[] {
   const rythme = plan.rythme.seances_par_semaine;
+  if (plan.programme?.sans_fin) {
+    return [
+      `Des séances d’environ ${dureeMoyenne(plan)} minutes, ${rythme} par semaine.`,
+      'Pas de date de fin : ta routine continue aussi longtemps que tu veux.',
+    ];
+  }
   const phrases = [`${accorder(nombreSeances(plan), 'séance')} d’environ ${dureeMoyenne(plan)} minutes, ${rythme} par semaine.`];
   if (cible) phrases.push(`Arrivée visée le ${jourEnLong(cible, aujourdhui)}.`);
   return phrases;

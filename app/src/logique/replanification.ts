@@ -12,6 +12,7 @@ import {
   calculerEtat,
   decalerDates,
   ecartJours,
+  estSansFin,
   intensifierRythme,
   jourDe,
   optionsDeReplanification,
@@ -92,7 +93,8 @@ export function reglageDe(suivi: Suivi, choix: Choix, aujourdhui: DateJour): Reg
     case 'decaler': {
       const etat = calculerEtat(suivi, aujourdhui);
       const restantes = etat.totalSeances - etat.seancesUtilisateur;
-      const pourLaFin = Math.ceil((restantes * 7) / rythme) - ecartJours(aujourdhui, suivi.plan.date_cible);
+      // Une routine n'a pas de fin à tenir : seul le bloc en cours compte.
+      const pourLaFin = etat.sansFin ? 0 : Math.ceil((restantes * 7) / rythme) - ecartJours(aujourdhui, suivi.plan.date_cible);
       const courante = etat.etapeCourante;
       const pourLeJalon = courante
         ? ecartJours(courante.etape.jalon.date, aujourdhui) +
@@ -188,8 +190,14 @@ export function apercu(suivi: Suivi, choix: Choix, valeur: number, quand: Instan
   const avant = suivi.plan.date_cible;
   const apres = r.valeur.plan.date_cible;
   const rythme = rythmeDu(r.valeur);
-  const fin =
-    apres === avant ? `arrivée toujours prévue le ${dateEnClair(apres)}` : `arrivée prévue le ${dateEnClair(apres)} au lieu du ${dateEnClair(avant)}`;
+  const sansFin = estSansFin(suivi.plan);
+  // Une routine n'a pas d'arrivée : on dit quand tombe le prochain test.
+  const test = sansFin ? prochainTest(r.valeur, jourDe(quand)) : apres;
+  const fin = sansFin
+    ? `prochain test prévu le ${dateEnClair(test)}`
+    : apres === avant
+      ? `arrivée toujours prévue le ${dateEnClair(apres)}`
+      : `arrivée prévue le ${dateEnClair(apres)} au lieu du ${dateEnClair(avant)}`;
   switch (choix) {
     case 'decaler':
       return { ok: true, valeur: `Les dates à venir reculent de ${pluriel(valeur, 'jour')} : ${fin}, toujours ${parSemaine(rythme)}.` };
@@ -199,14 +207,23 @@ export function apercu(suivi: Suivi, choix: Choix, valeur: number, quand: Instan
       return { ok: true, valeur: `Passer à ${parSemaine(rythme)}, jalons resserrés : ${fin}.` };
     case 'refuser': {
       const suite = r.valeur === suivi ? '' : ` Pas de nouvelle proposition avant ${pluriel(SEUILS.delaiApresReponseJours, 'jour')}.`;
-      return { ok: true, valeur: `Le plan reste tel quel : arrivée prévue le ${dateEnClair(avant)}, ${parSemaine(rythme)}.${suite}` };
+      const echeance = sansFin ? `prochain test prévu le ${dateEnClair(test)}` : `arrivée prévue le ${dateEnClair(avant)}`;
+      return { ok: true, valeur: `Le plan reste tel quel : ${echeance}, ${parSemaine(rythme)}.${suite}` };
     }
   }
 }
 
+/** Le jalon du bloc en cours : ce qu'une routine annonce à la place d'une arrivée. */
+export function prochainTest(suivi: Suivi, aujourdhui: DateJour): DateJour {
+  return calculerEtat(suivi, aujourdhui).etapeCourante?.etape.jalon.date ?? suivi.plan.date_cible;
+}
+
 /** Texte affiché une fois le choix enregistré. */
 export function confirmation(choix: Choix, apres: Suivi, nom = 'Ton soi idéal'): string {
-  const plan = `arrivée prévue le ${dateEnClair(apres.plan.date_cible)}, ${parSemaine(rythmeDu(apres))}`;
+  const echeance = estSansFin(apres.plan)
+    ? `prochain test prévu le ${dateEnClair(prochainTest(apres, apres.dateDebut))}`
+    : `arrivée prévue le ${dateEnClair(apres.plan.date_cible)}`;
+  const plan = `${echeance}, ${parSemaine(rythmeDu(apres))}`;
   if (choix === 'refuser') return `C’est noté, le plan ne change pas : ${plan}.`;
   return `Plan replanifié : ${plan}. ${nom} repart de là où tu en es.`;
 }

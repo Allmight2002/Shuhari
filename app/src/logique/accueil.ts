@@ -45,7 +45,17 @@ export interface Compteur {
   legende: string;
 }
 
+/** « 1 séance faite », « 3 séances faites ». */
+const seancesFaites = (n: number) => `${pluriel(n, 'séance')} faite${n > 1 ? 's' : ''}`;
+
 export function compteur(vue: VueDuJour): Compteur {
+  const e = vue.etat;
+  // Une routine n'a pas de total : la barre suit le bloc en cours, jusqu'au prochain test.
+  if (e.sansFin && e.etapeCourante) {
+    const max = e.etapeCourante.fin - e.etapeCourante.debut;
+    const valeur = Math.min(max, Math.max(0, e.seancesUtilisateur - e.etapeCourante.debut));
+    return { valeur, max, legende: seancesFaites(e.seancesUtilisateur) };
+  }
   const max = vue.etat.totalSeances;
   const valeur = Math.min(vue.etat.seancesUtilisateur, max);
   return { valeur, max, legende: `Séance ${valeur} sur ${max}` };
@@ -181,7 +191,7 @@ function detailSeance(p: Parcours, aujourdhui: DateJour) {
   if (!seance || !modele) return null;
   const noms = modele.test ? plan.programme!.mesures.map((m) => m.nom) : [];
   return {
-    repere: `Bloc ${courante.index + 1} sur ${indexerEtapes(plan).length} · test dans ${pluriel(courante.fin - etat.seancesUtilisateur, 'séance')}`,
+    repere: `Bloc ${courante.index + 1}${etat.sansFin ? '' : ` sur ${indexerEtapes(plan).length}`} · test dans ${pluriel(courante.fin - etat.seancesUtilisateur, 'séance')}`,
     semaine: modele.test ? null : (seance.semaine ?? null),
     exercices: exercicesDeSeance(plan, seance, dernieresMesures(p.suivi.journal)),
     mesuresDepart: mesuresDemandees(p, noms),
@@ -278,7 +288,7 @@ export interface EnTeteParcours {
 
 export function enTeteParcours(vue: VueDuJour, aujourdhui: DateJour): EnTeteParcours {
   const e = vue.etat;
-  const lignes = [`${pluriel(e.seancesUtilisateur, 'séance')} sur ${e.totalSeances}.`];
+  const lignes = [e.sansFin ? `${seancesFaites(e.seancesUtilisateur)}.` : `${pluriel(e.seancesUtilisateur, 'séance')} sur ${e.totalSeances}.`];
   if (e.dateProjetee) lignes.push(`Arrivée prévue le ${jourEnLong(e.dateProjetee, aujourdhui).split(' ').slice(1).join(' ')}.`);
   return { lignes };
 }

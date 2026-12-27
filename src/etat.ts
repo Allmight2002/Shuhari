@@ -3,6 +3,7 @@ import { type Palier, palierPersonnage } from "./personnage.js";
 import { type EtapeIndexee, competencesAcquises, indexerEtapes, totalSeances } from "./plan.js";
 import { SEUILS } from "./seuils.js";
 import { estActivite } from "./journal.js";
+import { estSansFin } from "./entrainement.js";
 import { ancreDuSuivi, seancesPrevues } from "./trajectoire.js";
 import type { Suivi } from "./types.js";
 
@@ -37,10 +38,12 @@ export interface Etat {
   situation: Situation;
   competencesAcquises: number;
   palier: Palier;
-  /** Date d'arrivée au rythme réel ; null avant 14 jours de suivi ou sans séance dans les 14 derniers jours. */
+  /** Date d'arrivée au rythme réel ; null avant 14 jours de suivi, sans séance dans les 14 derniers jours, ou pour une routine. */
   dateProjetee: DateJour | null;
   replanificationProposee: boolean;
   termine: boolean;
+  /** Routine sans date de fin : `totalSeances` ne compte que les séances déjà écrites. */
+  sansFin: boolean;
 }
 
 export function calculerEtat(suivi: Suivi, aujourdhui: DateJour): Etat {
@@ -82,7 +85,8 @@ export function calculerEtat(suivi: Suivi, aujourdhui: DateJour): Etat {
   else situation = "ensemble";
 
   const acquises = competencesAcquises(plan, jalonsValides);
-  const dateProjetee = projeterArrivee(suivi, aujourdhui, total - seancesUtilisateur);
+  const sansFin = estSansFin(plan);
+  const dateProjetee = sansFin ? null : projeterArrivee(suivi, aujourdhui, total - seancesUtilisateur);
 
   // Après un refus ou une replanification acceptée, on laisse le temps au nouveau rythme de s'installer.
   const derniereReponse = [...journal]
@@ -121,6 +125,7 @@ export function calculerEtat(suivi: Suivi, aujourdhui: DateJour): Etat {
     dateProjetee,
     replanificationProposee,
     termine,
+    sansFin,
   };
 }
 

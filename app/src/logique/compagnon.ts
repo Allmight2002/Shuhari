@@ -290,10 +290,15 @@ export function vueCompagnon(p: Parcours, vue: VueDuJour): VueCompagnon {
   const sobre = base.registre === 'sobre';
   const totalEtapes = indexerEtapes(p.suivi.plan).length;
   const totalCompetences = p.suivi.plan.competences.length;
-  const part = (n: number) => (etat.totalSeances > 0 ? Math.min(1, Math.max(0, n / etat.totalSeances)) : 0);
+  // Une routine n'a pas de total : les barres suivent le bloc en cours, jusqu'au prochain test.
+  const bloc = etat.sansFin ? etat.etapeCourante : null;
+  const debut = bloc ? bloc.debut : 0;
+  const fin = bloc ? bloc.fin : etat.totalSeances;
+  const part = (n: number) => (fin > debut ? Math.min(1, Math.max(0, (n - debut) / (fin - debut))) : 0);
+  const auTotal = (texte: string) => (etat.sansFin ? '' : ` · ${texte}`);
   const seances = sobre
-    ? `Séances : ${etat.seancesUtilisateur} faites · ${etat.seancesCompagnon} prévues à ce jour · ${etat.totalSeances} au total`
-    : `Toi : ${etat.seancesUtilisateur} séances · ${base.compagnon.nom} : ${etat.seancesCompagnon} · sur ${etat.totalSeances}`;
+    ? `Séances : ${etat.seancesUtilisateur} faites · ${etat.seancesCompagnon} prévues à ce jour${auTotal(`${etat.totalSeances} au total`)}`
+    : `Toi : ${etat.seancesUtilisateur} séances · ${base.compagnon.nom} : ${etat.seancesCompagnon}${auTotal(`sur ${etat.totalSeances}`)}`;
   const competences = `${etat.competencesAcquises} compétence${etat.competencesAcquises > 1 ? 's' : ''} acquise${etat.competencesAcquises > 1 ? 's' : ''} sur ${totalCompetences}`;
   return {
     ...base,
@@ -303,7 +308,7 @@ export function vueCompagnon(p: Parcours, vue: VueDuJour): VueCompagnon {
     message: messageCompagnon(p.suivi, p.reglages, etat),
     chiffres: [
       seances,
-      `Jalons validés : ${etat.jalonsValides} sur ${totalEtapes}` +
+      (etat.sansFin ? `Tests passés : ${etat.jalonsValides}` : `Jalons validés : ${etat.jalonsValides} sur ${totalEtapes}`) +
         (etat.dateProjetee ? ` · arrivée prévue au rythme actuel : ${jourEnClair(etat.dateProjetee)}` : ''),
       sobre ? `Compétences : ${competences}` : `Palier ${etat.palier} sur 5 · ${competences}`,
     ],

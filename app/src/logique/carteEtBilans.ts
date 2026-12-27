@@ -60,7 +60,7 @@ export function resumeCarte(g: Galaxie): string {
   const allumes = g.soleils.filter((s) => s.etat === 'acquise').length;
   const soleils = `${allumes} ${mots.competence(allumes > 1)} ${mots.allumeCompetence(allumes)} sur ${g.soleils.length}`;
   if (g.enCours === null) return `${soleils} · parcours terminé`;
-  return `${soleils} · étape ${g.enCours + 1} sur ${g.planetes.length}`;
+  return `${soleils} · étape ${g.enCours + 1}${g.sansFin ? '' : ` sur ${g.planetes.length}`}`;
 }
 
 /** Contenu de la carte de l'astre sélectionné, sous le dessin. */
