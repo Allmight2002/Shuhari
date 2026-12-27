@@ -272,6 +272,8 @@ export interface Resume {
   depart: DateJour;
   seancesFaites: number;
   seancesTotal: number;
+  /** Routine sans date de fin : `seancesTotal` ne veut alors rien dire à l'écran. */
+  sansFin?: true;
   /** Jour de la dernière activité notée, s'il y en a une. */
   derniereActivite: DateJour | null;
   /** Date de l'export, quand le fichier l'indique (absent pour le parcours en cours). */
@@ -286,6 +288,7 @@ export function resumer(p: Parcours, aujourdhui: DateJour, exporteLe: DateJour |
     depart: p.suivi.dateDebut,
     seancesFaites: etat.seancesUtilisateur,
     seancesTotal: totalSeances(p.suivi.plan),
+    ...(etat.sansFin ? { sansFin: true as const } : {}),
     derniereActivite: dernier ? jourDe(dernier.quand) : null,
     exporteLe,
   };
@@ -371,7 +374,7 @@ export function remplacerPar(importe: Parcours): Transformation {
 export function phraseResume(r: Resume, enClair: (jour: DateJour) => string): string {
   const morceaux = [
     `Départ le ${enClair(r.depart)}`,
-    `${r.seancesFaites} séance${r.seancesFaites > 1 ? 's' : ''} sur ${r.seancesTotal}`,
+    `${r.seancesFaites} séance${r.seancesFaites > 1 ? 's' : ''}${r.sansFin ? '' : ` sur ${r.seancesTotal}`}`,
     r.derniereActivite ? `dernière activité le ${enClair(r.derniereActivite)}` : 'aucune activité notée',
   ];
   if (r.exporteLe) morceaux.push(`exporté le ${enClair(r.exporteLe)}`);

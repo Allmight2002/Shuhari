@@ -1,7 +1,7 @@
 import { assembler, construirePrompt, extraireJson, verifier } from "../outils/plan/commandes.js";
 import { type TypeParcours, TYPES_PARCOURS, ajouterJours, ecartJours } from "../src/index.js";
 import { type CodeErreur, type DemandePlan, LIMITES_DEMANDE, type ParcoursPasse, type ReponseGeneration } from "./contrat.js";
-import { developper, ecartDeSemaines, lireProgramme, semainesDuProgramme } from "./entrainement.js";
+import { demandeDeRoutine, developper, ecartDeSemaines, estRoutine, lireProgramme, semainesDuProgramme } from "./entrainement.js";
 import { MODELE_PROMPT } from "./modele-prompt.js";
 import { SYSTEME_TYPE, promptEntrainement, promptType } from "./prompt-entrainement.js";
 
@@ -206,7 +206,7 @@ export async function genererPlan(d: DemandePlan, fournisseur: Fournisseur, opti
     type = d.type;
   }
   if (type === "apprentissage") return avecType(await planDApprentissage(bornerApprentissage(d), fournisseur, options, debut), type);
-  return programmeDEntrainement(d, type, fournisseur, options, debut);
+  return programmeDEntrainement(estRoutine(d, type) ? demandeDeRoutine(d) : d, type, fournisseur, options, debut);
 }
 
 /** Un petit appel à part : quel type de parcours l'objectif demande. Réponse illisible : apprentissage. */

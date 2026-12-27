@@ -75,6 +75,12 @@ export interface DemandePlan {
   historique?: ParcoursPasse[];
   /** Absent : une application d'avant les entraînements, qui reçoit un plan d'apprentissage. */
   type?: TypeDemande;
+  /**
+   * Aucune date précise ni imposée, et l'application sait suivre une routine : un entraînement
+   * n'a alors pas de date de fin (`date_cible` est ignorée). Absent : une application d'avant,
+   * dont l'entraînement s'arrête à la date visée. Sans effet sur les autres types.
+   */
+  sans_fin?: boolean;
 }
 
 /** Raisons d'un refus, pour que l'application choisisse son message. */
@@ -173,6 +179,8 @@ export function validerDemande(x: unknown): Resultat<DemandePlan, string[]> {
   if (type !== undefined && type !== "auto" && !TYPES_PARCOURS.includes(type as TypeParcours)) {
     erreurs.push("type : « auto », « apprentissage », « entrainement » ou « mixte »");
   }
+  const sansFin = x.sans_fin;
+  if (sansFin !== undefined && typeof sansFin !== "boolean") erreurs.push("sans_fin : booléen attendu");
 
   if (erreurs.length > 0) return { ok: false, erreur: erreurs };
   const demande: DemandePlan = {
@@ -190,6 +198,7 @@ export function validerDemande(x: unknown): Resultat<DemandePlan, string[]> {
   if (niveauVise !== undefined) demande.niveau_vise = niveauVise;
   if (historique !== undefined && historique.length > 0) demande.historique = historique;
   if (type !== undefined) demande.type = type as TypeDemande;
+  if (sansFin === true) demande.sans_fin = true;
   return { ok: true, valeur: demande };
 }
 

@@ -195,6 +195,8 @@ export interface ApercuPlan {
   seancesParSemaine: number;
   /** Entraînement : les compétences sont des phases. */
   entrainement?: true;
+  /** Routine sans date de fin : le nombre de semaines d'un test au suivant. */
+  testToutesLes?: number;
   /** Durée moyenne d'une séance, calculée (arrondie à 5 minutes). */
   dureeMoyenne: number;
   /** Date d'arrivée visée, une fois le plan décalé pour commencer aujourd'hui. */
@@ -209,6 +211,7 @@ export function apercuPlan(source: SourcePlan, aujourdhui: DateJour): ApercuPlan
     seances: nombreSeances(plan),
     seancesParSemaine: plan.rythme.seances_par_semaine,
     ...(plan.programme ? { entrainement: true as const } : {}),
+    ...(plan.programme?.sans_fin ? { testToutesLes: plan.programme.sans_fin.semaines_par_bloc } : {}),
     dureeMoyenne: dureeMoyenne(plan),
     arrivee: ajouterJours(plan.date_cible, ecartJours(source.depart, aujourdhui)),
   };
@@ -218,6 +221,13 @@ const accorder = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 /** Lignes de l'aperçu, une idée chacune. `enClair` écrit une date pour l'écran. */
 export function lignesApercu(a: ApercuPlan, enClair: (jour: DateJour) => string): string[] {
+  if (a.testToutesLes !== undefined) {
+    return [
+      `${accorder(a.competences, 'phase')}, puis ta routine continue.`,
+      `${a.seancesParSemaine} par semaine, d’environ ${a.dureeMoyenne} minutes.`,
+      `Pas de date de fin : un test toutes les ${a.testToutesLes} semaines règle tes répétitions.`,
+    ];
+  }
   return [
     `${accorder(a.competences, a.entrainement ? 'phase' : 'compétence')}, ${accorder(a.seances, 'séance')}.`,
     `${a.seancesParSemaine} par semaine, d’environ ${a.dureeMoyenne} minutes.`,

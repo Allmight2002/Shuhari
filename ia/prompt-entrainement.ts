@@ -1,5 +1,6 @@
 import type { TypeParcours } from "../src/index.js";
 import type { DemandePlan } from "./contrat.js";
+import { estRoutine } from "./entrainement.js";
 
 /**
  * Entraînement (docs/spec-entrainement.md) : les deux prompts ajoutés à côté de celui du plan
@@ -39,6 +40,7 @@ export function promptType(d: DemandePlan): string {
 
 export function promptEntrainement(d: DemandePlan, type: TypeParcours, semaines: number): string {
   const mixte = type === "mixte";
+  const routine = estRoutine(d, type);
   return `# Ton rôle
 
 Tu écris un programme d'entraînement pour Shuhari : des exercices concrets qui reviennent de séance en séance et deviennent plus durs avec le temps. Pas de cours ni de théorie à la place des exercices. L'application déroule ton programme semaine par semaine et affiche à la personne chaque exercice avec ses séries et ses répétitions.
@@ -47,7 +49,11 @@ Tu écris un programme d'entraînement pour Shuhari : des exercices concrets qui
 
 ${entrees(d).join("\n")}
 - Niveau de départ : ${ou(d.niveau, "non précisé")}
-- Durée du programme : ${semaines} semaines, à partir du ${d.depart}
+- Durée du programme : ${
+    routine
+      ? `pas de date de fin. Écris la première année, ${semaines} semaines à partir du ${d.depart}`
+      : `${semaines} semaines, à partir du ${d.depart}`
+  }
 - Séances par semaine : ${d.seances_par_semaine}
 - Durée d'une séance : ${d.duree_seance} minutes
 
@@ -103,7 +109,11 @@ interface Exercice {
 6. Les principaux exercices ont une « mesure » et une « part_du_max » : après chaque test, les séries se règlent sur le résultat de la personne.
 7. Une mesure se fait seul, sans matériel de laboratoire (« Pompes d'affilée », « Gainage tenu »).
 8. Aucun conseil médical, aucune charge risquée ; si les contraintes évoquent une douleur ou un problème de santé, choisis des exercices doux et dis dans « consigne » de demander l'avis d'un soignant.
-9. Langue : français, tutoiement, phrases courtes, aucun emoji.
+9. Langue : français, tutoiement, phrases courtes, aucun emoji.${
+    routine
+      ? "\n10. La routine continue après la première année : la dernière phase se répète sans limite, au même niveau, réglée par les tests. Elle doit rester tenable semaine après semaine, et chacun de ses exercices principaux a une « mesure »."
+      : ""
+  }
 
 # Un exemple court (forme seulement)
 

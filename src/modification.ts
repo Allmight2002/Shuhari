@@ -1,4 +1,5 @@
 import { type DateJour, type Instant, ajouterJours, ecartJours, jourDe, maxDate } from "./dates.js";
+import { prolongerRoutine } from "./entrainement.js";
 import { calculerEtat } from "./etat.js";
 import { type ErreurAction, ajouter, verifierInstant } from "./journal.js";
 import { indexerEtapes } from "./plan.js";
@@ -358,7 +359,9 @@ export function modifierSuivi(suivi: Suivi, quand: Instant, m: ModificationPlan)
     ...("capacite" in m ? { capacite: m.capacite } : {}),
     texte: texteDeLaModification(suivi.plan, m),
   };
-  return { ok: true, valeur: ajouter({ ...suivi, plan: r.valeur }, evenement) };
+  // Une routine sans date de fin garde son avance, même après une étape retirée.
+  const plan = prolongerRoutine(r.valeur, etapesValidees(suivi, jour), jour);
+  return { ok: true, valeur: ajouter({ ...suivi, plan }, evenement) };
 }
 
 /** Ce qui est permis sur une étape, pour l'écran : la renommer, toujours ; la retirer, si elle n'est pas figée. */
